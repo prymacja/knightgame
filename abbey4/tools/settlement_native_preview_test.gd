@@ -184,6 +184,13 @@ func run()->void:
 	var village_data:=data("village")
 	verify_layout(village,village_data,"Village")
 	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Tree_")).size()>=12,"Village uses actual combat-scene trees")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Tree_Oak_")).size()>=15,"One dominant village tree species")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Crate_Stack_")).size()>=10,"Many working crate stacks")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Grain_Sacks_")).size()>=10,"Many grain sacks near working yards")
+	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Prop_04_HewnStone_Trough")).size()==4,"Four village watering troughs")
+	var plant_keys:Array=["Village_Nettles_","Village_Broadleaf_Weeds_","Village_Dry_Grass_","Village_Bramble_","Village_Scraggy_Shrub_","Village_Fern_"]
+	var plants:Array=village_data.objects.filter(func(o):return plant_keys.any(func(k):return str(o.texture).contains("/"+str(k))))
+	check(plants.size()>=70 and plants.all(func(o):return o.collision.is_empty() and not o.occlude),"Low vegetation does not obstruct movement or vision")
 	check(village_data.objects.filter(func(o):return str(o.texture).contains("/Combat_Wagon")).size()>=5,"Village uses scattered actual cargo carts")
 	check(village_data.objects.filter(func(o):return str(o.id).begins_with("village_market_stall")).size()==4,"Four small market stalls")
 	check(village.native_layout.by_id.has("village_market_well") and village.native_layout.by_id.has("village_church"),"Well and independent stone church implemented")

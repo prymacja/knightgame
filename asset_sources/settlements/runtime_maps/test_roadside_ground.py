@@ -31,7 +31,7 @@ def main():
     # Independent engine hash witnesses including negative coordinates.
     for x,y,z,n in [(0,0,1449,11),(1,0,1449,35),(-1,5,1449,98),(123,456,321,66),(3,2,0,49),(0,0,0,92)]:assert round(float(arena_noise(x,y,z))*255)==n
     plan=standin_plan();o=(44*24,55*12);sz=(2112,1116);point=lambda p:(round(p[0]*24)+o[0],round(-p[1]*12)+o[1]);mask=_road_mask(plan,sz,point)
-    im=roadside_ground(plan,o,sz,point);out=np.asarray(im);assert im.mode=='RGB' and im.size==sz
+    im=roadside_ground(plan,o,sz,point,details=False);out=np.asarray(im);assert im.mode=='RGB' and im.size==sz
     again=np.asarray(_masked_ground(mask,sz,seed=1449,strip_height=133));assert np.array_equal(out,again),'ground compiler strip boundaries change pigment'
     signed=distance_transform_edt(mask)-distance_transform_edt(~mask)
     # Outside the finite threshold fringe, ground is EXACT old plains, not a
@@ -41,12 +41,12 @@ def main():
     x,y=_coordinates(sz,(0,0));noise=arena_noise(x,y,1449);exact_dirt=np.asarray(_byte_image(_variation(_source_pixels('dirt_path',x,y)*.95,x,y,noise)));core=signed>7
     assert np.array_equal(out[core],exact_dirt[core]),'road/market center changed from native arena dirt'
     fringe=(signed>=-13)&(signed<=7);assert np.any(np.any(out[fringe]!=exact_grass[fringe],axis=1));assert np.any(np.any(out[fringe]!=exact_dirt[fringe],axis=1))
-    blank=roadside_ground({},o,sz,point);assert np.array_equal(np.asarray(blank),exact_grass),'empty road plan no longer plain arena ground'
+    blank=roadside_ground({},o,sz,point,details=False);assert np.array_equal(np.asarray(blank),exact_grass),'empty road plan no longer plain arena ground'
     print(int(field.sum()),'untouched exact arena grass texels;',int(core.sum()),'exact dirt core texels;',int(fringe.sum()),'bounded weathered fringe;',out.shape[0]*out.shape[1],'total native texels, strip reassembly exact')
     # Optional minority tracks lose color to the same arena grass; no abrupt
     # overlay at shared intersections, and the main lane still matches arena dirt.
     low=standin_plan();high=standin_plan();low['road_polygons'][2]['wear']=.60;low['road_polygons'][3]['wear']=.60;high['road_polygons'][2]['wear']=.85;high['road_polygons'][3]['wear']=.85
-    grades=_road_wear(low,sz,point);lo=np.asarray(roadside_ground(low,o,sz,point));hi=np.asarray(roadside_ground(high,o,sz,point))
+    grades=_road_wear(low,sz,point);lo=np.asarray(roadside_ground(low,o,sz,point,details=False));hi=np.asarray(roadside_ground(high,o,sz,point,details=False))
     minor=(grades>.5)&(grades<.9)&(signed>3)
     assert minor.sum()>100,'stand-in tracks missing'
     grass64=exact_grass.astype(np.int16)
@@ -55,7 +55,7 @@ def main():
     assert np.array_equal(lo[main],exact_dirt[main]) and np.array_equal(hi[main],exact_dirt[main]),'minor tracks altered deep main road/market'
     assert np.array_equal(lo[signed<-18],exact_grass[signed<-18]),'minor wear leaked beyond finite verge'
     # Reversed polygon order preserves the same max-union and color at junctions.
-    rev=dict(low,road_polygons=list(reversed(low['road_polygons'])));assert np.array_equal(np.asarray(roadside_ground(rev,o,sz,point)),lo)
+    rev=dict(low,road_polygons=list(reversed(low['road_polygons'])));assert np.array_equal(np.asarray(roadside_ground(rev,o,sz,point,details=False)),lo)
     alt=np.asarray(_masked_ground(grades>0,sz,seed=1449,strip_height=117,wear=grades));assert np.array_equal(lo,alt),'minor-track strip seam'
     print(int(minor.sum()),'graded minor track texels; wear monotonic, exact main road, exact exterior, order-independent and strip invariant')
     if a.preview_dir:

@@ -2,7 +2,7 @@
   "schema": 1,
   "collection": "Village_Stone_Parish_Church",
   "source": "village_church/Village Church.blend",
-  "source_sha256": "a477669bab12c6a87eb0fe8753fb07e03d0a8578356e0495fcf5a6db91bd145d",
+  "source_sha256": "6d92797f0ffb8d952d81ca3b7125fc1da3aa72d92c37dd67deb20b9a1702094e",
   "px_per_m": 24,
   "elevation_deg": 30,
   "heading_order": [
@@ -19,13 +19,13 @@
         0,
         0,
         166,
-        226
+        232
       ],
       "anchor": [
         83,
-        160
+        166
       ],
-      "opaque_pixels": 28448
+      "opaque_pixels": 29239
     }
   ],
   "metric_bounds": [
@@ -37,12 +37,12 @@
     [
       3.4,
       5.45,
-      7.17
+      10.12
     ]
   ],
   "atlas_size_px": [
     166,
-    226
+    232
   ],
   "pigment": "Village_Stone_Parish_Church.png",
   "material": "Village_Stone_Parish_Church_spec.png",
@@ -91,7 +91,7 @@
       112
     ],
     "size": [
-      200,
+      235,
       181
     ],
     "solar_direction": [

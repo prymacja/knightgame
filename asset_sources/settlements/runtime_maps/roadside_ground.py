@@ -90,7 +90,7 @@ def _road_wear(plan,size,point):
 
 def _road_mask(plan,size,point):return _road_wear(plan,size,point)>0
 
-def roadside_ground(plan,origin,size,point,*,seed=None):
+def roadside_ground(plan,origin,size,point,*,seed=None,details=True):
     """Return RGB native village terrain for its full projected metric extent.
 
     ``size``: (width,height) native texels, not 2x world units.
@@ -102,9 +102,16 @@ def roadside_ground(plan,origin,size,point,*,seed=None):
     Optional road ``wear`` (0–1) lowers minor beaten tracks into coherent
     grass/dirt blends, with softened margins and max-unioned intersections.
     Optional ``plan['seed']`` or explicit seed uses the arena's per-texel hash.
+    ``details=False`` bypasses village-only grass and traffic material detail,
+    preserving the exact original combat-derived pigment for regression tests.
     """
     wear=_road_wear(plan,size,point);mask=wear>0
-    return _masked_ground(mask,size,seed=int(plan.get('seed',DEFAULT_SEED) if seed is None else seed),wear=wear)
+    seed=int(plan.get('seed',DEFAULT_SEED) if seed is None else seed)
+    base=_masked_ground(mask,size,seed=seed,wear=wear)
+    if details:
+        from village_detail import decorate_village_ground
+        return decorate_village_ground(base,plan,point,wear,seed)
+    return base
 
 def _masked_ground(mask,size,seed=DEFAULT_SEED,strip_height=192,wear=None):
     w,h=map(int,size);mask=np.asarray(mask,dtype=bool);assert mask.shape==(h,w)

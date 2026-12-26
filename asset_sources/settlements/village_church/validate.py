@@ -14,7 +14,7 @@ def check(v,reason):
  global checks;checks+=1
  if not v:raise AssertionError(reason)
 check(hashlib.sha256((HERE/'Village Church.blend').read_bytes()).hexdigest()==meta['source_sha256'],'source hash')
-check(c.shape==m.shape==(226,166,4),'pigment/material size')
+check(c.shape==m.shape==(232,166,4),'pigment/material size')
 check(meta['heading_order']==['S'] and meta['angles_deg']==[0],'single fixed front')
 check(meta['px_per_m']==24 and meta['elevation_deg']==30,'native pitch')
 mask=c[:,:,3]!=0
@@ -23,7 +23,7 @@ check(np.all((c[:,:,3]==0)|(c[:,:,3]==255)),'binary pigment alpha')
 check(np.all(c[~mask]==0) and np.all(m[~mask]==0),'transparent exterior')
 check(not(mask[0].any() or mask[-1].any() or mask[:,0].any() or mask[:,-1].any()),'transparent trim gutters')
 frame=meta['frames'][0];ax,ay=frame['anchor']
-check(frame['rect']==[0,0,166,226] and [ax,ay]==[83,160],'native crop and anchor')
+check(frame['rect']==[0,0,166,232] and [ax,ay]==[83,166],'native crop and anchor')
 check(mask.sum()==frame['opaque_pixels']>20000,'native coverage')
 lo,hi=meta['metric_bounds'];check(np.max(abs(np.asarray([lo,hi])-np.asarray([source['local_min_m'],source['local_max_m']])))<.00002,'bounds match manifest')
 pts=list(product(*zip(lo,hi)));xs=[24*p[0] for p in pts];ys=[-12*p[1]-24*math.cos(math.pi/6)*p[2] for p in pts]
@@ -42,11 +42,21 @@ for dy,dx in product(range(3),repeat=2):
  if (dy,dx)!=(1,1):neighbor+=pp[dy:dy+h,dx:dx+w]
 check(not(pair&(neighbor!=0)).any(),'detached two-pixel island')
 s=meta['shadow'];shadow=np.array(Image.open(OUT/s['file']).convert('L'))
-check(list(shadow.shape[::-1])==s['size']==[200,181],'shadow size')
+check(list(shadow.shape[::-1])==s['size']==[235,181],'shadow size')
 check(s['anchor']==[84,112],'shadow anchor')
 check(shadow.min()==0 and shadow.max()==255 and np.any((shadow>0)&(shadow<255)),'shadow feather')
 check(shadow[s['anchor'][1],s['anchor'][0]]==255,'shadow connected to actual ground anchor')
 check(meta['frontage_m']==source['frontage_m'],'actual recessed entrance frontage')
+# The revised tower increases only the vertical extent. All established
+# collision, ground anchor and street approach coordinates remain exact.
+check(lo==[-3.4,-5.45,0.0] and hi[:2]==[3.4,5.45],'unchanged metric XY footprint')
+check(abs(hi[2]-10.12)<1e-5 and abs(source['tower_masonry_extension_m']-2.95)<1e-5,'physical 2.95m tower extension')
+check(abs(meta['frontage_m'][0])<1e-5 and abs(meta['frontage_m'][1]+5.055)<1e-5,'unchanged original street entry')
+# Independent pre-change alpha witness, aligned at the common ground anchor:
+# below the 45th native row of the previous image the building silhouette is
+# exactly the same. The revised crop gained six top rows.
+check(hashlib.sha256(c[51:,:,3].tobytes()).hexdigest()=='5bb15b745d1685bd8a11540b46c7ef7853e8fb89cf2f036d4f7089574e806da0','unchanged aligned lower native silhouette')
+
 count=len(np.unique(c[mask,:3],axis=0))
 check(16<=count<=75,'limited shared Vermis pigment palette')
 check(meta['pigment_finish'].startswith('shared Vermis native-grid'),'actual shared native finish')

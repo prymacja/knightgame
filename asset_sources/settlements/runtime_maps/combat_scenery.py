@@ -21,6 +21,7 @@ import json
 import math
 import numpy as np
 from PIL import Image, ImageFilter
+import village_foliage
 
 REPO = Path(__file__).resolve().parents[3]
 PITCH_X = 24.0
@@ -262,7 +263,7 @@ class CombatScenery:
         self.repo=Path(repo) if repo is not None else REPO
         self.art=self.repo/'abbey4'/'art'
 
-    def owns(self,key):return key in CATALOG
+    def owns(self,key):return key in CATALOG or key in village_foliage.CATALOG
 
     @lru_cache(maxsize=48)
     def _wild_meta(self,key):
@@ -325,6 +326,7 @@ class CombatScenery:
         return *np.floor(lo).astype(int),*np.ceil(hi).astype(int)
 
     def footprint(self,key,x,y,rot=0):
+        if key in village_foliage.CATALOG:return _metric_rect(x,y,village_foliage.bounds_native(key))
         return _metric_rect(x,y,self._bounds(key,rot))
 
     @lru_cache(maxsize=320)
@@ -334,10 +336,12 @@ class CombatScenery:
         return _union_strips([b for a,c,r in self._capsules(key,rot) for b in _capsule_strips(a,c,r)])
 
     def collisions(self,key,x,y,rot=0):
+        if key in village_foliage.CATALOG:return []
         return [_metric_rect(x,y,b) for b in self._strips(key,rot)]
 
     @lru_cache(maxsize=320)
     def pose(self,key,rot=0):
+        if key in village_foliage.CATALOG:return village_foliage.pose(key)
         raw,a,path,rect,h,directions=self._raw_frame(key,rot)
         box=raw.getbbox();crop=raw.crop(box)
         anchor=[int(a[0])-box[0],int(a[1])-box[1]]
@@ -355,6 +359,7 @@ class CombatScenery:
         vector=tuple(float(v) for v in (SETTLEMENT_SOLAR if solar is None else solar))
         if len(vector)!=2 or not all(math.isfinite(v) for v in vector) or math.hypot(*vector)<1.e-6:
             raise ValueError('Solar projection must be a finite nonzero native vector')
+        if key in village_foliage.CATALOG:return village_foliage.shadow(key,vector,bool(feather))
         return self._shadow(key,rot,vector,bool(feather))
 
     @lru_cache(maxsize=320)

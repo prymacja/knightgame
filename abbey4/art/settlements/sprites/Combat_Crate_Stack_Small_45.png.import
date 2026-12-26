@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4v8ydyix3e0c"
-path="res://.godot/imported/Combat_Tree_Beech_0.png-a2c771f7c68ccee4e2caaeacb39ea36d.ctex"
+uid="uid://bc6ts6lbi8gq7"
+path="res://.godot/imported/Combat_Crate_Stack_Small_45.png-a38b447dc76312cf0347c6fe2b6c1c3e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/settlements/sprites/Combat_Tree_Beech_0.png"
-dest_files=["res://.godot/imported/Combat_Tree_Beech_0.png-a2c771f7c68ccee4e2caaeacb39ea36d.ctex"]
+source_file="res://art/settlements/sprites/Combat_Crate_Stack_Small_45.png"
+dest_files=["res://.godot/imported/Combat_Crate_Stack_Small_45.png-a38b447dc76312cf0347c6fe2b6c1c3e.ctex"]
 
 [params]
 

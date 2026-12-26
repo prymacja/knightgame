@@ -8,7 +8,7 @@
       "asset_collection": "Village_Stone_Parish_Church",
       "name": "Village_Stone_Parish_Church",
       "collection": "Village_Stone_Parish_Church",
-      "description": "Original compact rough fieldstone medieval village parish church, low slate-roofed nave and chancel, squat west belfry with true suspended bell and recessed oak door.",
+      "description": "Original compact rough fieldstone medieval village parish church, low slate-roofed nave and chancel, tall west belfry with true suspended bell and recessed oak door.",
       "local_origin_m": [
         0,
         0,
@@ -27,16 +27,16 @@
       "local_max_m": [
         3.4,
         5.45,
-        7.17
+        10.12
       ],
       "dimensions_m": [
         6.8,
         10.9,
-        7.17
+        10.12
       ],
       "objects": 33,
-      "vertices": 37852,
-      "faces": 25736,
+      "vertices": 42962,
+      "faces": 29075,
       "materials": [
         "Village Church \u2022 bell 1",
         "Village Church \u2022 bell 2",
@@ -74,6 +74,8 @@
       ],
       "door_width_m": 1.18,
       "door_height_m": 2.28,
+      "tower_masonry_extension_m": 2.95,
+      "belfry_masonry_height_m": 8.42,
       "exterior_only": true
     }
   ]

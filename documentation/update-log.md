@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-26T02:01:00+01:00 — Enrich the rural village's working yards, church and wet terrain
+
+- Raised the editable fieldstone church tower from 7.17m to 10.12m and rebaked pigment/material/physical shadow at native pitch without changing the horizontal footprint or entrance. Fifteen of eighteen standing trees now use the established oak variants. Expanded the cargo groups, including crate stacks and grain sacks, and placed four stone horse/livestock troughs without obstructing service approaches or Village D's open market.
+- In `asset_sources/settlements/runtime_maps`, composed deterministic broken/curved paired cart ruts, muddy shallow irregular puddles with broken cool glints, hoof/clod scuffs, textured grass tuft clusters and weathered dirt verges, and six editable geometrical native foliage varieties. 93 low nonblocking clumps at roots and building margins receive grounded single-union static solar shadows. Studied reconstruction photographs at [Cosmeston Medieval Village](https://www.valeofglamorgan.gov.uk/en/enjoying/Coast-and-Countryside/cosmeston-lakes-country-park/cosmeston-medieval-village/History-and-Reconstruction.aspx) and [West Stow](https://www.weststow.org/anglo-saxon-village/); no external image pixels were copied.
+- Rebuilt only village ground and scenery assets; Town and combat source pixels remain unchanged. Added registration/accessibility/cargo/foliage/terrain and native gameplay verification, retaining the exact service IDs and 20-member Village D approach test. Native terrain/shadow composition compared at normal scale.
+
 ## 2026-12-26T01:32:00+01:00 — Rebuild rural settlement from actual roadside combat terrain
 
 - Replaced the formal rural strip/croft layout with nineteen varied buildings around a loose earthen market (four stalls, one well), softer branching footpaths and a small native stone parish church with editable Blender source. Removed miniature gardens and ornamental orchard trees. Kept the same map extent, services, open Village D test area and navigation.

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dwf6cmrciuj2p"
-path="res://.godot/imported/Combat_Tree_Hornbeam_0.png-f09cebcee1785e36ca613f558868ae8e.ctex"
+uid="uid://bqus1rgnviuf5"
+path="res://.godot/imported/Combat_Crate_Stack_Four_0.png-79485c8e93a9114357f4354c4c603631.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/settlements/sprites/Combat_Tree_Hornbeam_0.png"
-dest_files=["res://.godot/imported/Combat_Tree_Hornbeam_0.png-f09cebcee1785e36ca613f558868ae8e.ctex"]
+source_file="res://art/settlements/sprites/Combat_Crate_Stack_Four_0.png"
+dest_files=["res://.godot/imported/Combat_Crate_Stack_Four_0.png-79485c8e93a9114357f4354c4c603631.ctex"]
 
 [params]
 

@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://difex7npkh6jt"
-path="res://.godot/imported/Combat_Tree_Willow_0.png-df0d2c0a1c37e615e06823d760c4002b.ctex"
+uid="uid://uu5fopc0xe02"
+path="res://.godot/imported/Village_Bramble_0.png-6baac7faf28ae5b6a499091bb45b228f.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/settlements/sprites/Combat_Tree_Willow_0.png"
-dest_files=["res://.godot/imported/Combat_Tree_Willow_0.png-df0d2c0a1c37e615e06823d760c4002b.ctex"]
+source_file="res://art/settlements/sprites/Village_Bramble_0.png"
+dest_files=["res://.godot/imported/Village_Bramble_0.png-6baac7faf28ae5b6a499091bb45b228f.ctex"]
 
 [params]
 

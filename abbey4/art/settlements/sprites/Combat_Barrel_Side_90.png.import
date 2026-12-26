@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cksdr28v7bor5"
-path="res://.godot/imported/Combat_Tree_Chestnut_0.png-e0d8787595074170f9af075b698800e5.ctex"
+uid="uid://dqg3bhtv3qxra"
+path="res://.godot/imported/Combat_Barrel_Side_90.png-5c9a3c0c6497212e290cb422fd48a1c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://art/settlements/sprites/Combat_Tree_Chestnut_0.png"
-dest_files=["res://.godot/imported/Combat_Tree_Chestnut_0.png-e0d8787595074170f9af075b698800e5.ctex"]
+source_file="res://art/settlements/sprites/Combat_Barrel_Side_90.png"
+dest_files=["res://.godot/imported/Combat_Barrel_Side_90.png-5c9a3c0c6497212e290cb422fd48a1c8.ctex"]
 
 [params]
 

@@ -30,8 +30,11 @@ bounds=[[min(v[i] for v in vs) for i in range(3)],[max(v[i] for v in vs) for i i
 for target,result in zip([meta['local_min_m'],meta['local_max_m']],bounds):
  check(max(abs(a-b) for a,b in zip(target,result))<.0001,'actual metric geometry bounds',target,result)
 dims=[b-a for a,b in zip(*bounds)]
-check(bounds[0][2]==0 and 6<=dims[0]<=7 and 8<=dims[1]<=11 and 5<=dims[2]<=7.2,'rural parish metric proportions')
+check(bounds[0][2]==0 and 6<=dims[0]<=7 and 8<=dims[1]<=11 and 9.9<=dims[2]<=10.3,'rural parish metric proportions')
 check(meta['door_width_m']>1.0 and meta['door_height_m']>2.0,'human-size doorway')
+check(abs(dims[0]-6.8)<.0001 and abs(dims[1]-10.9)<.0001,'unchanged original footprint')
+check(abs(meta['frontage_m'][0])<.0001 and abs(meta['frontage_m'][1]+5.055)<.0001,'unchanged original entrance frontage')
+extra=meta['tower_masonry_extension_m'];check(abs(extra-2.95)<.0001 and abs(dims[2]-10.12)<.0001,'physical original height plus 2.95m masonry')
 tree=BVHTree.FromPolygons(vs,fs)
 x,y=meta['frontage_m']
 for dx in (-.18,0,.18):
@@ -52,10 +55,24 @@ bell_y=(min(v.y for v in p)+max(v.y for v in p))/2
 dir=Vector((0,math.cos(math.pi/6),-math.sin(math.pi/6)))
 visible=0
 for dx in (-.24,-.12,0,.12,.24):
- for zz in (4.50,4.59,4.68,4.77):
+ for zz in (4.50+extra,4.59+extra,4.68+extra,4.77+extra):
   dst=Vector((dx,bell_y-.23,zz))
   hit=tree.ray_cast(dst-dir*6,dir,12)
   if hit[0] is not None and 'bell' in groups[hit[2]].lower() and 'frame' not in groups[hit[2]].lower():visible+=1
 check(visible>=4,'actual visible bell at native camera',visible)
+# Crown, skirt and lower lip are suspended on the same axis. They must not
+# drift rearward or separate as the chamber is elevated.
+cy=lambda o:(min((o.matrix_world@p.co).y for p in o.data.vertices)+max((o.matrix_world@p.co).y for p in o.data.vertices))/2
+for name in ('Weathered bronze bell crown','Bell rolled lip'):
+ check(abs(cy(bpy.data.objects[name])-bell_y)<.0001,'bell parts aligned after tower elevation',name)
+# The tower cross must now genuinely project above the nave roof at the
+# native perspective, an observable consequence of actual added height.
+cr=bpy.data.objects['Cross and devotional emblems']
+project=lambda v:-12*v.y-24*math.cos(math.pi/6)*v.z
+cproj=min(project(cr.matrix_world@p.co) for p in cr.data.vertices)
+roof=bpy.data.objects['Laid overlapping roof courses']
+rproj=min(project(roof.matrix_world@p.co) for p in roof.data.vertices)
+check(cproj<rproj-1,'raised tower cross projects above the old slate nave',cproj,rproj)
+
 check(bpy.data.objects.get('Hand-split irregular fieldstone facings') is not None,'irregular native model masonry')
 print(checks,'village church physical-source checks, 0 failures; visible actual bronze-bell rays:',visible)
