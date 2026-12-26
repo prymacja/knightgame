@@ -74,6 +74,23 @@ func ordinary_face(stage,normal:Vector2)->Dictionary:
 			for fixture:Dictionary in stage.plan.fixtures+stage.plan.gates:
 				if fixture.position.distance_to(foot)<70.:occupied=true
 			if occupied:continue
+			# The new generation puts different solid props near doors.
+			# Choose a genuinely unobstructed physical wall witness
+			# without looking at or filtering the resulting material tags.
+			var eye:Vector2=from.snapped(Vector2.ONE*stage.LIGHT_CELL)+stage.EYE_OFFSET
+			for prop:Dictionary in stage.plan.props:
+				if not stage.prop_active(prop):continue
+				for offset in range(-32,33,4):
+					for z in range(12,145,8):
+						var base_point:=foot+along*offset
+						var projected:Vector2=eye+(base_point-eye)/(1.-float(z)/stage.EYE_HEIGHT)
+						var native_center:=Vector2((projected*.5).floor())*2.+Vector2.ONE
+						if stage.DungeonProps.sample(prop,native_center).a>.5:
+							occupied=true
+							break
+					if occupied:break
+				if occupied:break
+			if occupied:continue
 			return {"id":id,"foot":foot,"normal":normal,"from":from,"along":along}
 	return {}
 func authored_face(stage,id:int,foot:Vector2,normal:Vector2)->Dictionary:

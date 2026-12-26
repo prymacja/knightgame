@@ -1,7 +1,16 @@
 shader_type canvas_item;
 
 // Retain the ink contours while filtering high-frequency detail on the reduced sprites.
-varying vec4 tint;
+varying vec4 encoded_tint;
+// One native paired pigment/material draw may carry the physical ground
+// depth of a visible enemy or freestanding brazier. Never clip ordinary
+// unmarked art; outdoor and standalone arena passes stay exact.
+uniform bool view_occlusion=false;
+// Independent renderer audit can bypass depth without changing tint.
+uniform bool view_depth_test=true;
+uniform vec2 view_feet[60];
+uniform vec2 view_canvas_offset;
+varying vec2 view_position;
 varying vec2 canvas_position;
 uniform vec4 walls[15];
 #include "res://wall_projection.gdshaderinc"
@@ -42,11 +51,41 @@ bool cut_jamb_cap(vec4 box, vec2 point, float t, vec2 normal) {
 }
 
 void vertex() {
-	tint = COLOR;
+	encoded_tint = COLOR;
 	canvas_position = VERTEX;
+	// Sprite draw transforms include a local pivot and native magnification.
+	// Convert through the actual canvas model matrix, then remove only
+	// the camera translation, to recover the same world point as masonry.
+	view_position=(MODEL_MATRIX*vec4(VERTEX,0.,1.)).xy-view_canvas_offset;
+}
+
+// The billboard faces the eye on a vertical ground-depth plane. Its
+// ray parameter at the authored feet is independent of sprite height;
+// compare that plane to the same actual wall prism drawn behind it.
+bool hidden_by_masonry(vec2 foot,vec2 point) {
+	vec2 ground=foot-eye;
+	vec2 ray=point-eye;
+	float denom=dot(ground,ray);
+	if (denom<=.00001 || dot(ground,ground)<.01) return false;
+	float limit=min(1.,dot(ground,ground)/denom);
+	vec2 inv=inverse_ray(ray);
+	for (int i=0;i<15;i++) {
+		vec2 side;
+		float t=wall_entry(walls[i],eye,inv,side);
+		if (t<=limit && !cut_jamb_cap(walls[i],point,t,side)) return true;
+	}
+	return false;
 }
 
 void fragment() {
+	vec4 tint=encoded_tint;
+	int view_slot=-1;
+	// Green has only an integer marker added. Restore the exact input
+	// tint before ordinary wall/prop/actor material and status decoding.
+	if (view_occlusion && tint.g>=16.) {
+		view_slot=int(floor((tint.g-16.)*.25));
+		tint.g-=16.+float(view_slot)*4.;
+	}
 	bool prop_material = materials && (abs(tint.b-.212)<.001 || abs(tint.b-.215)<.001 || abs(tint.b-.22)<.001 || abs(tint.b-.27)<.001 || abs(tint.b-.285)<.001);
 	bool prop_pigment = !materials && tint.b==0. && tint.r>=1. && tint.g>=1.;
 	if (tint.r==0. && tint.b==1. && tint.a<1. && (tint.g==0. || tint.g==1.)) {
@@ -194,4 +233,8 @@ void fragment() {
 			COLOR.a = step(0.42, giant ? texel.a : COLOR.a);
 		}
 	}
+	// Only actual covered marked sprite texels need the wall rays; empty
+	// atlas padding and all unrelated draw commands take the original path.
+	if (view_depth_test && view_slot>=0 && view_slot<60 && COLOR.a>0. &&
+			hidden_by_masonry(view_feet[view_slot],view_position)) discard;
 }

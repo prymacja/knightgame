@@ -73,8 +73,8 @@ func _nearest_offsets()->Array[Vector2i]:
 	return nearest
 
 func _stamp(painter,texture:Texture2D,source:Rect2,destination:Rect2,lift:float)->void:
-	painter.draw_texture_rect_region(texture,destination,source,Color(1.,1.,0.))
-	RenderingServer.canvas_item_add_texture_rect_region(painter.surface_canvas,destination,texture.get_rid(),source,Color(clampf(lift/100.,0.,1.),0.,Burn.MATERIAL_TAG))
+	painter.draw_texture_rect_region(texture,destination,source,painter.view_clip_tint(Color(1.,1.,0.)))
+	RenderingServer.canvas_item_add_texture_rect_region(painter.surface_canvas,destination,texture.get_rid(),source,painter.view_clip_tint(Color(clampf(lift/100.,0.,1.),0.,Burn.MATERIAL_TAG)))
 
 func draw_actor(painter,actor,foot:Vector2,hero:=false)->void:
 	if actor.hp<=0. or not Burn.active(actor):return

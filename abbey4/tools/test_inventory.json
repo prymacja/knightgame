@@ -291,6 +291,16 @@
       "args": [], "expected": ["Multi hit probe checks", "failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "snake_solar_shadow_test.gd", "gpu_only": false,
+      "reason": "Physical native serpent model surface projections, exact ground contact and all four species on actual outdoor arena solar path.",
+      "args": ["--preview"], "expected": ["Serpent solar audit: 21 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "projected_actor_occlusion_test.gd", "gpu_only": false,
+      "reason": "Real generated corner: paired native enemy and brazier partial masonry occlusion with exact unrelated material and pigment.",
+      "args": ["--preview"], "expected": ["Projected actor occlusion audit: 9 checks, failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "snake_motion_test.gd", "gpu_only": false,
       "reason": "Refined four-species serpent gait timing and all canonical shadow poses, actual eight-heading Studio hood/wing and gameplay captures.",
       "args": [], "expected": ["Snake motion audit: 12 checks, 0 failures"], "timeout_seconds": 300

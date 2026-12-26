@@ -47,3 +47,18 @@ Exact baked contact-sheet evidence: the `*_turnaround.png` files show Idle, Walk
 - Final revised native raster: 400 frames per species; actual vertex-to-sprite bounds max/median native errors 2.043/.667, 2.043/.662 and 2.043/.672. No clipping or remaining disconnected raster components; each species removes at most one isolated subpixel fleck per frame.
 - Packed atlas sizes 768x1129, 768x1200 and 768x1190, eliminating 82.72%, 81.63% and 81.79% of the larger padded safety atlas texels. All 400 frames in all three planes per creature were reconstructed byte-for-byte against the original native safety cell.
 - Actual headless Game Flow / Dungeon arena painting resource loader and imported native asset/mask audit: 115 checks, zero failures, including axial tail extent behind the unchanged body pivot and exact wing membrane visibility throughout locomotion. Existing enemy profiles, game attack reach and movement behavior remain unchanged. Native contact sheets are separate from actual in-game screenshots.
+
+## Physical outdoor solar stamp data
+
+Rebuild the four species' signed native 3D surface point bank from the same
+canonical Blender mesh poses and packing order as the existing color atlases:
+
+```sh
+blender -b --python asset_sources/snakes/bake_solar_points.py -- /tmp/serpent-solar
+godot --headless --path abbey4 --script res://tools/pack_snake_solar_points.gd -- /tmp/serpent-solar
+```
+
+The generated compressed `abbey4/art/snake_solar_points.res` stores 50 frames
+per species, in canonical east-facing native coordinates; runtime rotates and
+projects geometric height into the common sun-shadow mask. Existing color
+atlases and dungeon lamp-shadow voxels are not overwritten.

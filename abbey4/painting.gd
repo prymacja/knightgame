@@ -58,9 +58,19 @@ var surface_canvas := surfaces.get_canvas_item()
 # Outdoor-only shadow pigment node, always above the floor/stain pages
 # but below every actor and solid object regardless of their draw order.
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
+const SnakeSolar=preload("res://expedition/snake_solar_shadow.gd")
 var outdoor_shadow_layer:Node2D
 var solar_shadow_cache:Dictionary={}
 var outdoor_shadow_records:Array=[]
+# Mark only the affected normal indoor draws. Existing geometry, actor
+# damage masks, material encodings and lighting remain independent.
+var view_clip_slot:=-1
+var view_clip_enabled:=false
+func view_clip_tint(color:Color)->Color:
+	if view_clip_slot>=0 and view_clip_slot<60:
+		color.g+=16.+float(view_clip_slot)*4.
+	return color
+
 var solar_bake_count:=0
 var solar_bake_usec:=0
 var solar_bake_peak_usec:=0
@@ -1062,6 +1072,22 @@ func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2
 		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
 	_submit_solar_shadow(foot,key,solar_shadow_cache[key],contact,opacity)
 
+func _cached_snake_solar(foot:Vector2,actor)->void:
+	if outdoor_shadow_layer==null or game.daylight()<=0.:return
+	var info:=enemy_shadow_pose(actor)
+	if info.is_empty():return
+	var kind:String=actor.creature
+	var key:=["serpent",kind,info.frame,info.heading,game.solar_slot()]
+	if not solar_shadow_cache.has(key):
+		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
+		var started:=Time.get_ticks_usec()
+		solar_shadow_cache[key]=SnakeSolar.cast(kind,info.frame,info.heading,game.solar_vector())
+		var elapsed:=Time.get_ticks_usec()-started
+		solar_bake_count+=1
+		solar_bake_usec+=elapsed
+		solar_bake_peak_usec=maxi(solar_bake_peak_usec,elapsed)
+	_submit_solar_shadow(foot,key,solar_shadow_cache[key])
+
 func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: float, flip: float, tint: Color, squash := 1.0, tilt := 0.0, tag := 0.4, response: Texture2D = null) -> void:
 	var dest := Rect2(Vector2(-pivot,-region.size.y),region.size)
 	var pose := Transform2D(tilt,Vector2(scale_by*flip,scale_by*squash),0.0,at.snapped(Vector2(2,2)))
@@ -1081,6 +1107,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				var actor=game.enemies[id]
 				if actor.creature=="bandit" and actor.bandit_rig!=null:_cached_image_solar(actor.pos,actor.bandit_rig,0.,10.)
 				elif Skeletons.modular(actor) and actor.skeleton_rig!=null:_cached_image_solar(actor.pos,actor.skeleton_rig,0.,9.)
+				elif actor.creature in SnakeSolar.IDS:_cached_snake_solar(actor.pos,actor)
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7),Bees.opacity(actor))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
@@ -1100,12 +1127,12 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	if burning:pigment.b+=Burn.OVERLAY_MARKER
 	if poisoned:pigment.b+=Poison.OVERLAY_MARKER
 	draw_set_transform_matrix(pose)
-	draw_texture_rect_region(tex,dest,region,pigment)
+	draw_texture_rect_region(tex,dest,region,view_clip_tint(pigment))
 	draw_set_transform(Vector2.ZERO)
 	# Emit both commands together, preserving depth, coverage and flipping.
 	# Damage flashes, dust and warnings are absent from the material buffer.
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,(response if response else MAPS[tex]).get_rid(),region,Color(1,1,tag,tint.a))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,(response if response else MAPS[tex]).get_rid(),region,view_clip_tint(Color(1,1,tag,tint.a)))
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
 
 const PROP_SURFACE := .215
@@ -1201,9 +1228,9 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	if outdoor_shadow_layer!=null:
 		var pose:=Transform2D(0.,Vector2(2.,2.),0.,dest.position)
 		_cached_atlas_solar(prop.position,DungeonProps.atlas_texture(prop),source,pose,Vector2.ZERO,8.)
-	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,Color(1.,1.,0.))
+	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,view_clip_tint(Color(1.,1.,0.)))
 	var metadata:=Color(float(index)/255.,1.,.235)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,metadata)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,view_clip_tint(metadata))
 
 # Prone bodies are real floor props, not enemy actors (no hitboxes,
 # combat tags, artificial walls or light emitters).
@@ -1299,12 +1326,12 @@ func _draw_held_embers(p:Vector2,active:bool) -> void:
 
 func draw_prop_flame(points: PackedVector2Array, foot: Vector2, tip: Vector2,
 		support: int, ground_y: float) -> void:
-	draw_colored_polygon(points,Color("f2994e"))
-	draw_line(foot,foot.lerp(tip,.54),Color("ffcd82"),2.)
+	draw_colored_polygon(points,view_clip_tint(Color("f2994e")))
+	draw_line(foot,foot.lerp(tip,.54),view_clip_tint(Color("ffcd82")),2.)
 	var coverage := PackedColorArray()
 	for point in points:
 		var tag := _fixture_material(support,true,ground_y-point.y)
-		coverage.append(tag)
+		coverage.append(view_clip_tint(tag))
 	RenderingServer.canvas_item_add_polygon(surface_canvas,points,coverage)
 
 func _draw() -> void:
@@ -1328,6 +1355,14 @@ func _draw() -> void:
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
 	var radial: bool = game.has_method("draw_wall_details")
+	view_clip_enabled=radial and not game.is_wilderness()
+	view_clip_slot=-1
+	var view_feet:=PackedVector2Array()
+	if view_clip_enabled:
+		view_feet.resize(60)
+		for index in mini(game.enemies.size(),12):
+			view_feet[index]=game.enemies[index].pos.snapped(Vector2(2,2))
+
 	game.throwables.draw_ground(self,view)
 	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):
@@ -1335,7 +1370,12 @@ func _draw() -> void:
 			var foot: Vector2 = prop[0]
 			var data: Dictionary = prop[1]
 			var base: Vector2 = data.get("sort_position",foot)
-			if radial and not game.in_sight(base):
+			var brazier:bool=_brazier_view_slot(data)>=0
+			if brazier:view_feet[_brazier_view_slot(data)]=base.snapped(Vector2(2,2))
+			# A freestanding brazier's foot can be behind a corner while
+			# part of its ironwork or flame is visible. The same per-native
+			# pixel wall test now admits only the actually visible area.
+			if radial and not brazier and not game.in_sight(base):
 				continue
 			# A campsite is a ground decal, not a standing prop. Draw its
 			# stones, bedrolls and logs now, before all shadows and actors.
@@ -1436,6 +1476,12 @@ func _draw() -> void:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,ContactShadow.PLAYER_SIZE)
 	wet_motion.draw_drops(self,view)
+	# Bind the same occlusion state to both native buffers.
+	for shader:ShaderMaterial in [material,surfaces.material]:
+		shader.set_shader_parameter("view_occlusion",view_clip_enabled)
+		if view_clip_enabled:
+			shader.set_shader_parameter("view_feet",view_feet)
+			shader.set_shader_parameter("view_canvas_offset",position)
 	# Ground shadows must never overwrite projected material IDs.
 	if radial:
 		for shader: ShaderMaterial in [material,surfaces.material,game.light]:
@@ -1484,8 +1530,7 @@ func _draw() -> void:
 			"fire":
 				_brazier(p)
 			"enemy":
-				_draw_devil(obj[2])
-				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
+				_draw_visible_enemy(obj[2])
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
@@ -1519,8 +1564,7 @@ func _draw() -> void:
 			"wall": _draw_stone(obj[2])
 			"prop": _draw_fixture(obj[2])
 			"enemy":
-				_draw_devil(obj[2])
-				burn_visuals.draw_actor(self,obj[2],obj[2].pos)
+				_draw_visible_enemy(obj[2])
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
@@ -1583,11 +1627,20 @@ func _draw_archways(view: Rect2) -> void:
 		var page := masonry.colors if i==0 else masonry.relief
 		RenderingServer.canvas_item_add_texture_rect(canvas,view,page.get_texture().get_rid(),false,Color(0,0,1,.5))
 
+# Registered physical material slots already bound the 48 solid props.
+# A malformed/overflow debug prop retains the original centre visibility.
+func _brazier_view_slot(data:Dictionary)->int:
+	if not view_clip_enabled or data.get("kind")!="solid" or data.prop.get("kind")!="brazier":return -1
+	var index:int=int(data.get("index",-1))
+	return 12+index if index>=0 and index<48 else -1
+
 func _draw_fixture(item: Array) -> void:
 	var data: Dictionary = item[1]
+	view_clip_slot=_brazier_view_slot(data)
 	game.draw_prop(self,item[0],data)
 	if data.get("lit",false):
 		game.draw_prop_flame(self,item[0],data)
+	view_clip_slot=-1
 
 func _draw_stone(i:int) -> void:
 	var box:=masonry.bounds[i]
@@ -2128,7 +2181,7 @@ func _draw_bandit(d)->void:
 	if not mask_only and d.mode=="wind" and Bandits.wind_frame(d)>=4 and bandit_trails.has(d):
 		var trail:Texture2D=bandit_trails[d]
 		var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
-		draw_texture_rect(trail,Rect2(top,trail.get_size()*2.),false,Color(1,1,1,.55))
+		draw_texture_rect(trail,Rect2(top,trail.get_size()*2.),false,view_clip_tint(Color(1,1,1,.55)))
 
 func release_skeleton_masks(d)->void:
 	if d.skeleton_body!=null:masks.erase(d.skeleton_body.art)
@@ -2190,6 +2243,17 @@ func _draw_creature(d)->void:
 	# death/dispersal passes still retain their genuine status effects.
 	_pose(d.pos+Vector2(0,2.*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,2.,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
 
+func _draw_visible_enemy(d)->void:
+	# The explicit debug highlight remains an intentional X-ray mode.
+	# Normal actors and their attached pigment/material effects use the
+	# same paired per-pixel projected masonry depth test.
+	if view_clip_enabled and not game.settings.highlight_enemies:
+		var index:int=game.enemies.find(d)
+		view_clip_slot=index if index>=0 and index<12 else -1
+	_draw_devil(d)
+	burn_visuals.draw_actor(self,d,d.pos)
+	view_clip_slot=-1
+
 func _draw_devil(d) -> void:
 	if not d.creature.is_empty():
 		_draw_creature(d)
@@ -2236,8 +2300,8 @@ func _draw_devil(d) -> void:
 func _health(d,p: Vector2) -> void:
 	if d.hp > 0 and d.hp < d.max_hp and game._clear_path(game.player,d.pos):
 		var length := 34 if d.elite else 23
-		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),Color("130f0a"))
-		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/d.max_hp,2),Color("d04835"))
+		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),view_clip_tint(Color("130f0a")))
+		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/d.max_hp,2),view_clip_tint(Color("d04835")))
 
 func _ritual(at: Vector2, progress: float, detonating: bool) -> void:
 	var ink := Color(1.0,0.31,0.12,0.55+0.45*progress)
