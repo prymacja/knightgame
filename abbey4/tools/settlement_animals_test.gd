@@ -90,12 +90,30 @@ func run()->void:
 			var horse:=Horse.pose(Vector2.from_angle(float(h)*TAU/8.),moving,(float(key.y-Horse.IDLE_FRAMES)+.1)/Horse.RUN_FRAMES,(key.y+.1)/2.,rider.horse_coat)
 			var base:Image=horse.texture.get_image().get_region(Rect2i(horse.region))
 			var native_mask:BitMap=rider.pose.hover_mask
+			var mask_origin:=Vector2i(Vector2(rider.pose.offset)*.5)
+			var mask_bounds:=Rect2i(Vector2i.ZERO,native_mask.get_size())
 			for y in base.get_height():
 				for x in base.get_width():
 					if base.get_pixel(x,y).a<=.5:continue
-					var cell:=Vector2i(x,y)-Horse.ANCHOR-Vector2i(Vector2(rider.pose.offset)*.5)
-					if not Rect2i(Vector2i.ZERO,native_mask.get_size()).has_point(cell) or not native_mask.get_bitv(cell):valid=false
-			all_poses=all_poses and valid and rider.pose.size.x>=48. and rider.pose.size.y>=90.
+					var cell:=Vector2i(x,y)-Horse.ANCHOR-mask_origin
+					if not mask_bounds.has_point(cell) or not native_mask.get_bitv(cell):valid=false
+			# The actual outfit, weapon, hairstyle and mount heading may
+			# legitimately change the crop dimensions. Compare every native
+			# rider alpha witness too, instead of an arbitrary minimum box.
+			var rig=pop._renderer("male")
+			var body:Image=rig.pixels
+			var body_origin:=Vector2i(Vector2(horse.rider)*.5)-Vector2i(rig.ANCHOR)
+			var used:=body.get_used_rect()
+			var rider_only:=0
+			for y in range(used.position.y,used.end.y):
+				for x in range(used.position.x,used.end.x):
+					if body.get_pixel(x,y).a<=.5:continue
+					var local:=Vector2i(x,y)+body_origin
+					var cell:=local-mask_origin
+					if not mask_bounds.has_point(cell) or not native_mask.get_bitv(cell):valid=false
+					var horse_cell:=local+Horse.ANCHOR
+					if not Rect2i(Vector2i.ZERO,base.get_size()).has_point(horse_cell) or base.get_pixelv(horse_cell).a<=.5:rider_only+=1
+			all_poses=all_poses and valid and rider_only>=8
 	check(all_poses,"Sixteen exact native mounted silhouettes and alpha masks including armored knight equipment")
 	# Reset deterministic scene before testing ordinary in-game movement.
 	town._populate_settlement(883,false);pop=town.inhabitants

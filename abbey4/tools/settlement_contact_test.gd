@@ -1,6 +1,8 @@
 extends SceneTree
 
 const Pop=preload("res://settlement_population.gd")
+const Animals=preload("res://settlement_animals.gd")
+const Drive=preload("res://horse_drive.gd")
 const Store=preload("res://expedition/run_store.gd")
 var checks:=0
 var failures:=0
@@ -14,13 +16,26 @@ func _initialize()->void:run.call_deferred()
 func resident(role:String,at:Vector2)->Dictionary:
 	return {"role":role,"body":"male","position":at,"target":at,"home":at,"heading":0,"wait":1.,"phase":0.,"walking":false,"at_ease":false,"speed":60.,"cache":{},"pose":{}}
 
+# Mounted inhabitants are actual longitudinal capsules, not the broad
+# radius used to cheaply reject potential crowd contacts.
+func contact_radius(pop:Pop,a:Dictionary)->float:
+	return Drive.SETTLEMENT_BODY_RADIUS if pop._mounted(a) else pop._radius(a)
+
 func no_overlaps(pop:Pop,player:Vector2)->bool:
+	var player_axis:Vector2=(pop.player_contact_axis/Pop.COLLISION_ASPECT).normalized()*Drive.SETTLEMENT_HALF_LENGTH
 	for i in pop.actors.size():
 		var a:Dictionary=pop.actors[i]
-		if pop._blocked(a.position) or pop._gap(a.position,player)<Pop.PLAYER_RADIUS+pop._radius(a)-.001:return false
+		var axis_a:=pop._resident_axis(a)
+		if pop._mounted(a):
+			if pop.mounted_path_clear.is_valid() and not pop.mounted_path_clear.call(a.position,a.position,true,Vector2.from_angle(float(a.heading)*TAU/8.)):return false
+		elif pop._blocked(a.position):return false
+		if Animals.gap(a.position,axis_a,player,player_axis)<pop.player_contact_radius+contact_radius(pop,a)-.001:return false
 		for k in range(i+1,pop.actors.size()):
 			var b:Dictionary=pop.actors[k]
-			if pop._gap(a.position,b.position)<pop._radius(a)+pop._radius(b)-.001:return false
+			if Animals.gap(a.position,axis_a,b.position,pop._resident_axis(b))<contact_radius(pop,a)+contact_radius(pop,b)-.001:return false
+		for animal:Dictionary in pop.ambient.actors:
+			if Animals.gap(a.position,axis_a,animal.position,Animals.long_axis(animal))<contact_radius(pop,a)+Animals.radius(animal)-.001:return false
+	if not pop.ambient.clear_step(player,player,pop.player_contact_radius,player_axis):return false
 	return true
 
 func audit_geometry()->void:
@@ -66,6 +81,14 @@ func audit_geometry()->void:
 	pop.actors.assign([resident("man",Vector2(120,100))])
 	after=pop.move_player(Vector2(90,80),Vector2(160,80))
 	check(after.is_equal_approx(Vector2(160,80)) and pop.actors[0].position==Vector2(120,100),"Projected feet permit passing close to a tall sprite without false contact")
+	# A rider remains solid but cannot be shoved like a pedestrian.
+	# Its two long-axis endpoints stay outside the walking footprint.
+	var mount:=resident("knight",Vector2(180,100))
+	mount.mounted=true;mount.heading=0
+	pop.actors.assign([mount])
+	after=pop.move_player(Vector2(100,100),Vector2(180,100))
+	check(after.x<123. and mount.position==Vector2(180,100) and no_overlaps(pop,after),"Mounted resident stops physical contact without being displaced")
+	check(pop.move_player(after,Vector2(95,100)).is_equal_approx(Vector2(95,100)),"Knight can retreat from a mounted resident")
 	# Repeated random movement through a crowded patch, including long
 	# sampled frames, cannot penetrate another ellipse or create runaway pushes.
 	pop.area=Rect2(50,50,350,240)
@@ -95,9 +118,10 @@ func find_lane(pop:Pop,index:int)->Vector2:
 			var clear:=true
 			for step in range(0,126,5):
 				var at:=start+Vector2(step,0)
-				if pop._blocked(at):clear=false;break
+				if pop._blocked(at) or not pop.ambient.clear_step(at,at,48.):clear=false;break
 				for n in pop.actors.size():
-					if n!=index and pop._gap(pop.actors[n].position,at)<40.:clear=false;break
+					var other:Dictionary=pop.actors[n]
+					if n!=index and Animals.gap(other.position,pop._resident_axis(other),at,Vector2.ZERO)<contact_radius(pop,other)+29.:clear=false;break
 				if not clear:break
 			if clear:return start
 	return Vector2.INF
@@ -114,7 +138,11 @@ func audit_stage(stage,label:String)->void:
 	stage.set_process(false)
 	var pop:Pop=stage.inhabitants
 	check(pop!=null and pop.actors.size()>0,label+" actual settlement owns inhabitants")
-	var index:int=pop.actors.find_custom(func(a):return a.role=="man")
+	# Choose an actual pedestrian, not a random mounted male. Keep the
+	# original pushable contact requirement and leave riders/dogs in view.
+	var index:int=pop.actors.find_custom(func(a):return a.role=="man" and not a.get("mounted",false))
+	if index<0:index=pop.actors.find_custom(func(a):return a.body=="male" and a.role not in ["leper","knight"] and not a.get("mounted",false))
+	if index<0:check(false,label+" no eligible on-foot contact witness");return
 	var start:=find_lane(pop,index)
 	check(start.is_finite(),label+" open lane for actual walking test")
 	if not start.is_finite():return
