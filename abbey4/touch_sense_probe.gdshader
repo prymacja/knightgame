@@ -38,7 +38,8 @@ float exposure_at(vec2 player,float height) {
 	int static_sources=fixture_count+active_roof;
 	int total=static_sources+dynamic_fixture_count+throwable_fire_count;
 	vec2 surface=player-vec2(0.,height);
-	for (int i=0;i<total;i++) {
+	for (int i=0;i<total+extra_count;i++) {
+		bool extra=i>=total;
 		bool mobile=i>=static_sources;
 		bool daylight_source=!mobile && i>=fixture_count;
 		int source_index=clamp(i-fixture_count,0,2);
@@ -53,13 +54,38 @@ float exposure_at(vec2 player,float height) {
 		vec2 opening=roof_fissures[source_index].xy+roof_source_offset;
 		vec4 lamp=mobile ? vec4(moving.xy-vec2(0.,moving.z),radius,moving.z) : (daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index]);
 		vec3 ground=mobile ? vec3(moving.xy,-1.) : (daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index]);
-		vec2 offset=ground.xy-player;
-		vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
-		float gap=lamp.z<100. && (ground.z<0. || ground.z>=15.) ? distance(surface,lamp.xy) : length(ray);
-		if (gap>=lamp.z) continue;
-		float seen=soft_visibility(ground.xy,player,-1,int(ground.z),vec2(lamp.w,height));
+		float gap;
+		float reach=0.;
+		if (extra) {
+			vec2 center=extra_lamps[i-total];
+			gap=length(vec3(center-player,39.-height));
+			reach=length(vec2(267.*(1.+(wick.z-1.)*.68),39.));
+			if (gap>reach*1.23) continue;
+			ground=vec3(center,-1.);
+			lamp.w=39.;
+			caster=-1;
+		} else {
+			vec2 offset=ground.xy-player;
+			vec3 ray=vec3(offset.x,lamp.w-height,offset.y);
+			gap=lamp.z<100. && (ground.z<0. || ground.z>=15.) ? distance(surface,lamp.xy) : length(ray);
+			if (gap>=lamp.z) continue;
+		}
+		// One visibility call site, one direct fixture ray or the exact
+		// eight rim samples of an extra area emitter, in original order.
+		vec2 offset=extra ? vec2(5.88471,1.17054) : vec2(0.);
+		float seen=0.;
+		for (int k=0;k<(extra?8:1);k++) {
+			seen+=soft_visibility(ground.xy+offset,player,-1,int(ground.z),vec2(lamp.w,height));
+			offset=vec2(offset.x-offset.y,offset.x+offset.y)*.70710678;
+		}
+		if (extra) seen*=.125;
 		if (seen<=0.) continue;
 		seen*=actor_visibility_from(ground.xy,player,-1,caster,vec2(lamp.w,height));
+		if (extra) {
+			float fall=light_falloff(gap,reach);
+			energy+=brightness*wick.z*seen*(.65*fall*fall+.67*fall);
+			continue;
+		}
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness;
 		if (daylight_source) {
 			strength*=.88*campfire_power*roof_daylight*roof_power_scale;
@@ -73,16 +99,6 @@ float exposure_at(vec2 player,float height) {
 			if (!mobile && fixture_extra_power[fixture_index]>0.) strength*=1.+fixture_extra_power[fixture_index];
 		}
 		energy+=strength;
-	}
-	for(int i=0;i<extra_count;i++) {
-		vec2 center=extra_lamps[i];
-		float gap=length(vec3(center-player,39.-height));
-		float reach=length(vec2(267.*(1.+(wick.z-1.)*.68),39.));
-		if (gap>reach*1.23) continue;
-		float fall=light_falloff(gap,reach);
-		float seen=area_visibility(center,player,-1,height);
-		if(seen>0.) seen*=actor_visibility(center,player,-1,vec2(39.,height));
-		energy+=brightness*wick.z*seen*(.65*fall*fall+.67*fall);
 	}
 	return energy;
 }

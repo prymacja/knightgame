@@ -7,6 +7,13 @@ var game
 var demo
 var graphical:=false
 var output:String
+var reference_probe:SubViewport
+var reference_material:ShaderMaterial
+var parity_cases:=0
+var parity_mismatch:=0
+var full_contact_seen:=false
+var blocked_probe_material:ShaderMaterial
+var blocked_reference_material:ShaderMaterial
 
 func check(ok:bool,label:String)->void:
 	checks+=1
@@ -16,11 +23,37 @@ func check(ok:bool,label:String)->void:
 func _initialize()->void:
 	run.call_deferred()
 
+func setup_reference()->void:
+	reference_probe=SubViewport.new();reference_probe.size=Vector2i.ONE
+	reference_probe.disable_3d=true;reference_probe.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	var cell:=ColorRect.new();cell.size=Vector2.ONE
+	reference_material=ShaderMaterial.new();reference_material.shader=preload("res://tools/touch_probe_reference.gdshader")
+	cell.material=reference_material;reference_probe.add_child(cell);root.add_child(reference_probe)
+func prepare_reference()->void:
+	if not graphical or not game.touch_sense.overlay.visible:return
+	var candidate:ShaderMaterial=game.touch_sense.probe_material
+	for entry:Dictionary in reference_material.shader.get_shader_uniform_list():
+		var key:String=entry.name
+		var value:Variant=candidate.get_shader_parameter(key)
+		if value!=null:reference_material.set_shader_parameter(key,value)
+	reference_probe.render_target_update_mode=SubViewport.UPDATE_ONCE
+func compare_probe()->void:
+	if not graphical or not game.touch_sense.overlay.visible:return
+	var candidate:ShaderMaterial=game.touch_sense.probe_material
+	parity_cases+=1
+	if int(candidate.get_shader_parameter("contact_count"))==52:full_contact_seen=true
+	if reference_probe.get_texture().get_image().get_data()!=game.touch_sense.probe.get_texture().get_image().get_data():
+		parity_mismatch+=1
+		print("Touch probe parity mismatch on contact count ",candidate.get_shader_parameter("contact_count"))
 func settle()->void:
 	game._process(0.)
 	game.painting.queue_redraw()
-	for i in 3:await process_frame
-	if graphical:await RenderingServer.frame_post_draw
+	for i in 3:
+		if i==2 and graphical:prepare_reference()
+		await process_frame
+	if graphical:
+		await RenderingServer.frame_post_draw
+		compare_probe()
 
 func probe()->float:
 	return game.touch_sense.probe.get_texture().get_image().get_pixel(0,0).r
@@ -94,8 +127,10 @@ func warning_frame()->Image:
 	return game.frame.get_texture().get_image()
 
 func probe_frame()->float:
+	prepare_reference()
 	await process_frame
 	await RenderingServer.frame_post_draw
+	compare_probe()
 	return probe()
 
 func edge_overlap()->void:
@@ -154,10 +189,45 @@ func edge_overlap()->void:
 	game.floor_state.lit_fixtures.clear()
 	game._sync_fixtures()
 
+func profile_pair(view:SubViewport,cell:ColorRect,label:String,prior:ShaderMaterial,actual:ShaderMaterial)->void:
+	var before:Array[float]=[];var after:Array[float]=[]
+	for index in 4:
+		var old:=index==0 or index==3
+		cell.material=prior if old else actual
+		view.render_target_update_mode=SubViewport.UPDATE_ALWAYS
+		for i in 3:await process_frame;await RenderingServer.frame_post_draw
+		var witness:=view.get_texture().get_image().get_pixel(0,0).r
+		for i in 20:
+			var begin:=Time.get_ticks_usec()
+			await process_frame;await RenderingServer.frame_post_draw
+			view.get_texture().get_image()
+			var elapsed:=float(Time.get_ticks_usec()-begin)*.001
+			if old:before.append(elapsed)
+			else:after.append(elapsed)
+		print("Touch profile ",label," prior ",old," actual contacts ",cell.material.get_shader_parameter("contact_count")," exposure ",witness)
+	before.sort();after.sort()
+	print("Touch profile ",label," prior/new median ",before[20],"/",after[20],"ms p95 ",before[37],"/",after[37],"ms")
+func profile_probe()->void:
+	var actual:ShaderMaterial=game.touch_sense.probe_material.duplicate()
+	var prior:ShaderMaterial=reference_material.duplicate()
+	var view:=SubViewport.new();view.size=Vector2i.ONE;view.disable_3d=true;view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	var cell:=ColorRect.new();cell.size=Vector2.ONE;view.add_child(cell);root.add_child(view)
+	current_scene.queue_free()
+	await process_frame
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED);Engine.max_fps=0
+	reference_probe.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	await profile_pair(view,cell,"real mixed scene",prior,actual)
+	await profile_pair(view,cell,"real cross-wall scene",blocked_reference_material,blocked_probe_material)
+	# Out-of-range stress diagnostic, not representative gameplay:
+	# force all contacts to execute even through eight nearby torches.
+	for material:ShaderMaterial in [prior,actual]:material.set_shader_parameter("brightness",.00001)
+	await profile_pair(view,cell,"forced sub-threshold",prior,actual)
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	output=OS.get_temp_dir().path_join("knightgame-darkness")
-	if graphical:DirAccess.make_dir_recursive_absolute(output)
+	if graphical:
+		DirAccess.make_dir_recursive_absolute(output)
+		setup_reference()
 	change_scene_to_file("res://game_flow.tscn")
 	await process_frame
 	await process_frame
@@ -328,6 +398,8 @@ func run()->void:
 		if graphical:
 			check(probe()<.01,"A close source occluded by actual masonry cannot disable contact view")
 			capture("03b-wall-blocked-lamp")
+			blocked_probe_material=game.touch_sense.probe_material.duplicate()
+			blocked_reference_material=reference_material.duplicate()
 		game.placed_lights.clear()
 		break
 	check(across_wall,"Actual generated wall supplies a valid cross-wall exposure test")
@@ -395,5 +467,31 @@ func run()->void:
 		game.placed_lights.append(game.player+Vector2(-16.,20.))
 		await settle()
 		check(probe()>=.995,"External light returns to the selected normal Age of Harvest style")
+	if graphical:
+		# Place an actual extra emitter outside its finite range in the
+		# broadest open room. Its presence enables the 52 native contacts
+		# without allowing an early illuminated sample to skip the rest.
+		game.placed_lights=PackedVector2Array([Vector2(-9999.,-9999.)])
+		for room:Vector2 in game.plan.rooms:
+			game.player=game._resolve_player(room)
+			await settle()
+			if full_contact_seen:break
+		check(full_contact_seen and probe()<.01,"Actual open-room 52-contact probe stays dark outside a physical source's reach")
+		# Simultaneously exercise direct fixture, roof and mobile flame
+		# branches, plus placed lamps in the same 52-contact field.
+		game.placed_lights=PackedVector2Array()
+		for i in 8:game.placed_lights.append(game.player+Vector2.from_angle(float(i)*TAU/8.)*float(32+16*i))
+		game.floor_state.lit_fixtures[location.fixture.id]=true
+		game._sync_fixtures()
+		game.throwables._shatter("flame_flask",game.player+Vector2(12.,16.))
+		game.enemies[0].pos=game._resolve(game.player+Vector2(42.,0.),game.enemies[0].radius)
+		game.ignite_enemy(game.enemies[0])
+		demo.run.minutes=720.
+		await settle()
+		var sources:Dictionary=game.touch_sense.probe_values
+		check(int(sources.fixture_count)>0 and int(sources.extra_count)==8 and int(sources.throwable_fire_count)>0 and int(sources.dynamic_fixture_count)>0 and probe()>=.995,"Mixed real fixed, placed, flask and burning-actor sources reach actual field")
+
+		check(parity_cases>=15 and parity_mismatch==0,"Original independent shader matches every real probe (including 52 contacts, center-only and perimeter toggles): %d/%d"%[parity_cases-parity_mismatch,parity_cases])
+	if graphical and "--profile" in OS.get_cmdline_user_args():await profile_probe()
 	print("Darkness navigation audit: ",checks," checks, failures ",failures)
 	quit(failures)

@@ -216,3 +216,7 @@ full-screen area-visibility calls reduced isolated cold compilation
 4.577→3.763s, but repeatedly worsened lit gameplay frames by roughly
 5–7%; rejected. Another body-part ray factoring had inconsistent gains
 and was also rejected. No lighting resolution or shader effect was dropped.
+
+## December 27 Touch Sense cold shader follow-up
+
+Factored only the one-cell exposure sensor's duplicated source ray call sites, not the full-resolution scene lighting. Real paired isolated compile/readback mean 936→470 ms, two reverse-order actual cold first-floor pointer pairs mean 11.440→11.047 s and largest frame mean 8.783→8.293 s; reused cache unchanged within noise. Exact dark navigation including all 52 contacts and 25 independent prior-shader native cell comparisons, real mixed/occluded frame-time profiles, full feature/physics and threshold retained. See [lighting](lighting.md#december-27-one-cell-touch-sense-compile-refinement). The separate full-screen area-visibility sharing and human-part loop candidates were rejected due repeatable runtime regression or inconclusive compilation gains.

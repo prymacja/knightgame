@@ -949,7 +949,7 @@
     {
       "script": "darkness_navigation_test.gd", "gpu_only": false,
       "reason": "Physical light overlap across the projected footprint, wick-flicker stability, exact binary contact field, masonry occlusion, fixture input and normal-light equivalence.",
-      "args": [], "expected": ["Darkness navigation audit: 33 checks, failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Darkness navigation audit: 36 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "wolf_pack_test.gd", "gpu_only": false,

@@ -8,6 +8,9 @@ func run()->void:
 		quit(1);return
 	await process_frame
 	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	if "--touch" in OS.get_cmdline_user_args():
+		await touch_probe()
+		quit();return
 	var t:=Time.get_ticks_usec()
 	var shader:Shader=load("res://lantern.gdshader")
 	if "--dungeon" in OS.get_cmdline_user_args():shader=load("res://expedition/dungeon_light_shader.gd").specialize(shader)
@@ -26,3 +29,20 @@ func run()->void:
 		root.get_texture().get_image()
 	print("SHADER actual first draw + readback ms ",(Time.get_ticks_usec()-t)/1000.)
 	quit()
+
+
+# Separate one-cell exposure shader. It is not prewarmed by the game and
+# should never draw on the live World Map merely to move compilation cost.
+func touch_probe()->void:
+	var t:=Time.get_ticks_usec()
+	var shader:Shader=load("res://touch_sense_probe.gdshader")
+	print("TOUCH source load ms ",(Time.get_ticks_usec()-t)/1000.)
+	var view:=SubViewport.new();view.size=Vector2i.ONE
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	var cell:=ColorRect.new();cell.size=Vector2.ONE
+	var material:=ShaderMaterial.new();material.shader=shader;cell.material=material
+	view.add_child(cell);root.add_child(view)
+	t=Time.get_ticks_usec();view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	await process_frame;await RenderingServer.frame_post_draw
+	view.get_texture().get_image()
+	print("TOUCH actual first draw + readback ms ",(Time.get_ticks_usec()-t)/1000.)
