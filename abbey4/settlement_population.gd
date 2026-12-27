@@ -8,6 +8,9 @@ signal leper_contacted
 const Leper=preload("res://leper_art.gd")
 const Stinky=preload("res://stinky_status.gd")
 const HorseDrive=preload("res://horse_drive.gd")
+const HorseArt=preload("res://horse_art.gd")
+const SettlementAnimals=preload("res://settlement_animals.gd")
+const MountedArt=preload("res://settlement_mounted_art.gd")
 const Male=preload("res://wardrobe.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
@@ -42,6 +45,10 @@ const PLAYER_RADIUS:=13.
 var player_contact_radius:=PLAYER_RADIUS
 var player_contact_axis:=Vector2.ZERO
 var player_path_clear:Callable
+var mounted_path_clear:Callable
+var ambient:=SettlementAnimals.new()
+var mounted_art:=MountedArt.new()
+var mount_rng:=RandomNumberGenerator.new()
 var parked_mount:=Vector2.INF
 var parked_mount_heading:=Vector2.DOWN
 const RESIDENT_RADIUS:=11.
@@ -138,7 +145,7 @@ func _blocked(p:Vector2,ignore_parked:=false)->bool:
 # An actor already within the conservative parked margin can leave
 # monotonically, but cannot move deeper into the occupied footprint.
 func _blocked_step(at:Vector2,next:Vector2)->bool:
-	return _blocked(next,true) or (parked_mount.is_finite() and _parked_gap(next)<HorseDrive.SETTLEMENT_BODY_RADIUS+FOOT_RADIUS and _parked_gap(next)<=_parked_gap(at))
+	return not ambient.clear_step(at,next,FOOT_RADIUS) or _blocked(next,true) or (parked_mount.is_finite() and _parked_gap(next)<HorseDrive.SETTLEMENT_BODY_RADIUS+FOOT_RADIUS and _parked_gap(next)<=_parked_gap(at))
 
 func _spot(player:Vector2)->Vector2:
 	# Best-of-candidates fills the open map rather than clustering all
@@ -147,7 +154,7 @@ func _spot(player:Vector2)->Vector2:
 	var best_gap:=-1.
 	for i in 64:
 		var p:=Vector2(rng.randf_range(area.position.x,area.end.x),rng.randf_range(area.position.y,area.end.y)).snapped(Vector2(2,2)) if resident_spawns.is_empty() else resident_spawns[rng.randi_range(0,resident_spawns.size()-1)]
-		if _blocked(p): continue
+		if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS): continue
 		var gap:=p.distance_squared_to(player)
 		for actor:Dictionary in actors: gap=minf(gap,p.distance_squared_to(actor.position))
 		if gap>best_gap:
@@ -157,7 +164,7 @@ func _spot(player:Vector2)->Vector2:
 	# from a valid map. Only on that rare miss scan the same legal area.
 	if not best.is_finite() or best_gap<64.*64.:
 		for p:Vector2 in resident_spawns:
-			if _blocked(p):continue
+			if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS):continue
 			var gap:=p.distance_squared_to(player)
 			for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
 			if gap>best_gap:best=p;best_gap=gap
@@ -165,7 +172,7 @@ func _spot(player:Vector2)->Vector2:
 		for y:int in range(ceili(area.position.y),floori(area.end.y),12):
 			for x:int in range(ceili(area.position.x),floori(area.end.x),12):
 				var p:=Vector2(x,y).snapped(Vector2(2,2))
-				if _blocked(p):continue
+				if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS):continue
 				var gap:=p.distance_squared_to(player)
 				for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
 				if gap>best_gap:best=p;best_gap=gap
@@ -283,6 +290,100 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 		_prepare_pose(actor,_pose_key(actor))
 	initial_ms=float(Time.get_ticks_usec()-initial_started)/1000.
 
+# Mount ordinary male civilians only after completing the original
+# resident/offer identity stream. Additional dice do not consume its RNG.
+func configure_ambient(town:bool,layout:Dictionary,player:Vector2)->void:
+	mount_rng.seed=hash([entry_seed,0x4d4f554e])
+	if town:
+		var knights:Array[Dictionary]=[]
+		var burghers:Array[Dictionary]=[]
+		var common:Array[Dictionary]=[]
+		for actor:Dictionary in actors:
+			if actor.body!="male":continue
+			if actor.role=="knight":knights.append(actor)
+			elif actor.role=="man":
+				if actor.look.get("wardrobe_set","")=="burgher_man":burghers.append(actor)
+				else:common.append(actor)
+		for group:Array in [knights,burghers,common]:
+			for i in range(group.size()-1,0,-1):
+				var j:=mount_rng.randi_range(0,i)
+				var swap=group[i];group[i]=group[j];group[j]=swap
+		_mount_group(knights,mount_rng.randi_range(3,4),player)
+		_mount_group(burghers,2,player)
+		if mount_rng.randf()<.20:_mount_group(common,1,player)
+	ambient.populate(town,layout,self,player,entry_seed)
+
+func _mount_group(group:Array[Dictionary],count:int,player:Vector2)->void:
+	for actor:Dictionary in group:
+		if count<=0:break
+		actor.mounted=true
+		var point:=_mount_site(actor,player)
+		if not point.is_finite():actor.erase("mounted");continue
+		actor.position=point;actor.home=point;actor.target=point
+		actor.horse_coat=HorseArt.COATS[mount_rng.randi_range(0,HorseArt.COATS.size()-1)]
+		actor.mount_gait=mount_rng.randf()
+		actor.mount_speed=mount_rng.randf_range(70.,90.)
+		actor.walking=false;actor.at_ease=false;actor.wait=mount_rng.randf_range(.8,2.4)
+		actor.cache.clear()
+		_prepare_pose(actor,_pose_key(actor))
+		count-=1
+
+func _mounted(actor:Dictionary)->bool:return bool(actor.get("mounted",false))
+func _resident_axis(actor:Dictionary,heading:=-1)->Vector2:
+	if not _mounted(actor):return Vector2.ZERO
+	var h:int=actor.heading if heading<0 else heading
+	return (Vector2.from_angle(h*TAU/8.)/COLLISION_ASPECT).normalized()*HorseDrive.SETTLEMENT_HALF_LENGTH
+
+func _mount_site(actor:Dictionary,player:Vector2)->Vector2:
+	var previous:Vector2=actor.position
+	var best:=Vector2.INF
+	var score:=INF
+	var points:Array=resident_spawns.duplicate()
+	points.push_front(previous)
+	for p:Vector2 in points:
+		var distance:=p.distance_squared_to(previous)
+		if distance>=score:continue
+		if _resident_player_gap(actor,p,player)<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius+16.:continue
+		if not _resident_clear(actor,p,p,actor.heading):continue
+		if not _crowd_clear(actor,p,actor.heading):continue
+		best=p;score=distance
+		if score<.1:break
+	return best
+
+func _resident_clear(actor:Dictionary,from:Vector2,to:Vector2,heading:int)->bool:
+	if not _mounted(actor):return not _blocked_step(from,to)
+	if not area.has_point(to) or not mounted_path_clear.is_valid():return false
+	var direction:=Vector2.from_angle(float(heading)*TAU/8.)
+	if not mounted_path_clear.call(from,to,true,direction):return false
+	var axis:=_resident_axis(actor,heading)
+	if parked_mount.is_finite():
+		var parked_axis:Vector2=(parked_mount_heading/COLLISION_ASPECT).normalized()*HorseDrive.SETTLEMENT_HALF_LENGTH
+		if SettlementAnimals.gap(to,axis,parked_mount,parked_axis)<HorseDrive.SETTLEMENT_BODY_RADIUS*2.:return false
+	return ambient.clear_step(from,to,HorseDrive.SETTLEMENT_BODY_RADIUS,axis)
+
+func _crowd_clear(actor:Dictionary,to:Vector2,heading:int)->bool:
+	var axis:=_resident_axis(actor,heading)
+	for other:Dictionary in actors:
+		if is_same(actor,other):continue
+		var gap:=SettlementAnimals.gap(to,axis,other.position,_resident_axis(other))
+		var radius:=_radius(other) if _crawler(other) else _player_resident_radius(other)
+		if gap<_player_resident_radius(actor)+radius+3.:return false
+	return true
+
+func recover_ambient(player:Vector2,layout:Dictionary)->void:
+	for actor:Dictionary in actors:
+		if not _mounted(actor):continue
+		if _resident_clear(actor,actor.position,actor.position,actor.heading):continue
+		var at:=_mount_site(actor,player)
+		if at.is_finite():
+			actor.position=at;actor.target=at;actor.home=at;actor.walking=false
+		else:
+			# Editor's legal foot-only layout may offer no safe horse area.
+			# Preserve the human identity rather than wedge or erase them.
+			actor.mounted=false;actor.cache.clear();actor.pose={}
+			_prepare_pose(actor,_pose_key(actor))
+	ambient.recover(self,player,layout)
+
 # This action is independent of animation and illness. It can be started
 # on any leper, including ordinary towns if a later gameplay event asks
 # for it. Village D starts with this action active for all 20 residents.
@@ -335,6 +436,7 @@ func _clear_segment(a:Vector2,b:Vector2)->bool:
 	# Parked horses use the existing monotonic escape rule for every sample.
 	var inside:=area.grow(-.02)
 	if samples>3 and not parked_mount.is_finite() and inside.has_point(a) and inside.has_point(b):
+		if not ambient.clear_path(a,b,FOOT_RADIUS):return false
 		var broad:=Rect2(a,b-a).abs().grow(.02)
 		var candidates:Array[Rect2]=[]
 		for box:Rect2 in obstacles:
@@ -356,12 +458,13 @@ func _crawler(actor:Dictionary)->bool:
 	return actor.role=="leper" and int(actor.look.variant)>=6
 
 func _radius(actor:Dictionary)->float:
+	if _mounted(actor):return HorseDrive.SETTLEMENT_BODY_RADIUS+HorseDrive.SETTLEMENT_HALF_LENGTH
 	if _crawler(actor):return 14.
 	return KNIGHT_RADIUS if actor.role=="knight" else ELDER_RADIUS if actor.role in ["elder","bishop"] else RESIDENT_RADIUS
 
 func _player_resident_radius(actor:Dictionary)->float:
 	# The prone witness already subtracts each anatomical part's radius.
-	return 0. if _crawler(actor) else _radius(actor)
+	return HorseDrive.SETTLEMENT_BODY_RADIUS if _mounted(actor) else 0. if _crawler(actor) else _radius(actor)
 
 func _gap(a:Vector2,b:Vector2)->float:
 	return ((a-b)/COLLISION_ASPECT).length()
@@ -408,6 +511,9 @@ func _crawler_witness(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1)->D
 	return result
 
 func _resident_player_gap(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1)->float:
+	if _mounted(actor):
+		var player_axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()*HorseDrive.SETTLEMENT_HALF_LENGTH
+		return SettlementAnimals.gap(at,_resident_axis(actor,heading),center,player_axis)
 	if not _crawler(actor):return _player_gap(at,center)
 	return _crawler_witness(actor,at,center,heading).gap
 
@@ -417,7 +523,7 @@ func _resident_player_gap(actor:Dictionary,at:Vector2,center:Vector2,heading:=-1
 func foot_position_clear(at:Vector2)->bool:
 	var prior_axis:=player_contact_axis
 	player_contact_axis=Vector2.ZERO
-	var clear:=true
+	var clear:=ambient.clear_step(at,at,PLAYER_RADIUS)
 	for actor:Dictionary in actors:
 		if _resident_player_gap(actor,actor.position,at)<PLAYER_RADIUS+_player_resident_radius(actor)+CONTACT_MARGIN:
 			clear=false
@@ -449,7 +555,7 @@ func _normal(a:Vector2,b:Vector2,fallback:Vector2)->Vector2:
 # and settlement bounds remain solid for residents, and every displacement
 # is limited to a small multiple of the knight's own walking step.
 func _shift(index:int,desired:Vector2,positions:Array[Vector2],original:Array[Vector2],player_at:Vector2,limit:float,visited:Array[int])->bool:
-	if visited.has(index) or desired.distance_to(original[index])>limit or not _clear_segment(positions[index],desired):return false
+	if _mounted(actors[index]) or visited.has(index) or desired.distance_to(original[index])>limit or not _clear_segment(positions[index],desired):return false
 	if _resident_player_gap(actors[index],desired,player_at)<_player_resident_radius(actors[index])+player_contact_radius:return false
 	var trial:Array[Vector2]=positions.duplicate()
 	var chain:Array[int]=visited.duplicate()
@@ -468,6 +574,8 @@ func _shift(index:int,desired:Vector2,positions:Array[Vector2],original:Array[Ve
 func _push_step(from:Vector2,to:Vector2)->bool:
 	if from.is_equal_approx(to):return true
 	if player_path_clear.is_valid() and not player_path_clear.call(from,to):return false
+	var player_axis:Vector2=(player_contact_axis/COLLISION_ASPECT).normalized()*HorseDrive.SETTLEMENT_HALF_LENGTH
+	if not ambient.clear_step(from,to,player_contact_radius,player_axis):return false
 	var parked_gap:=_parked_gap(to)
 	if parked_gap<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius and parked_gap<=_parked_gap(from):return false
 	var needs_push:=false
@@ -702,7 +810,46 @@ func _update_approach(actor:Dictionary,dt:float,player:Vector2)->void:
 	# Approach action pending rather than switching into ordinary wandering.
 	actor.walking=false
 
+func _update_mounted(actor:Dictionary,dt:float,player:Vector2)->void:
+	actor.pushed_for=0.
+	if not actor.walking:
+		actor.wait-=dt
+		if actor.wait<=0.:
+			for i in 12:
+				var axis:=Vector2.from_angle(mount_rng.randf_range(0.,TAU))
+				var point:Vector2=actor.position+axis*mount_rng.randf_range(64.,220.)
+				if point.distance_to(actor.home)>420.:continue
+				var heading:=posmod(roundi(axis.angle()*8./TAU),8)
+				if not _resident_clear(actor,actor.position,actor.position,heading):continue
+				if not _crowd_clear(actor,actor.position,heading):continue
+				if _resident_player_gap(actor,actor.position,player,heading)<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius+2.:continue
+				var path_clear:=true
+				var checks:=ceili(actor.position.distance_to(point)/8.)
+				for step in range(1,checks+1):
+					var q:Vector2=Vector2(actor.position).lerp(point,float(step)/float(checks))
+					if not _resident_clear(actor,q,q,heading):path_clear=false;break
+				if not path_clear:continue
+				actor.target=point;actor.heading=heading;actor.walking=true
+				break
+			if not actor.walking:actor.wait=mount_rng.randf_range(.5,1.8)
+	if actor.walking:
+		# Do not move down a new heading while the previous native mounted
+		# silhouette is still displayed by the shared pose-build budget.
+		if actor.pose.get("key",Vector3i(-1,0,0)).x!=actor.heading:return
+		var at:Vector2=actor.position
+		var next:=at.move_toward(actor.target,float(actor.mount_speed)*dt)
+		var heading:int=actor.heading
+		if not _resident_clear(actor,at,next,heading) or not _crowd_clear(actor,next,heading) or _resident_player_gap(actor,next,player,heading)<HorseDrive.SETTLEMENT_BODY_RADIUS+player_contact_radius or next.distance_to(actor.target)<.5:
+			actor.walking=false;actor.target=at;actor.wait=mount_rng.randf_range(1.6,4.)
+		else:
+			actor.position=next
+			actor.mount_gait=fposmod(float(actor.mount_gait)+at.distance_to(next)/HorseDrive.STRIDE_DISTANCE,1.)
+	actor.phase+=dt*2.
+
 func _update_actor(actor:Dictionary,dt:float,player:Vector2)->void:
+	if _mounted(actor):
+		_update_mounted(actor,dt,player)
+		return
 	actor.pushed_for=maxf(0.,float(actor.get("pushed_for",0.))-dt)
 	if actor.get("approach_state","")==APPROACHING:
 		_update_approach(actor,dt,player)
@@ -758,6 +905,9 @@ func _advance_actor_phase(actor:Dictionary,dt:float)->void:
 		actor.phase+=dt*(cadence if actor.walking or actor.pushed_for>0. else 1.7)
 
 func _pose_key(actor:Dictionary)->Vector3i:
+	if _mounted(actor):
+		var frame:=clampi(floori(fposmod(float(actor.mount_gait),1.)*HorseArt.RUN_FRAMES),0,HorseArt.RUN_FRAMES-1)+HorseArt.IDLE_FRAMES if actor.walking else posmod(floori(actor.phase),HorseArt.IDLE_FRAMES)
+		return Vector3i(actor.heading,frame,3)
 	if actor.get("at_ease",false): return Vector3i(actor.heading,0,2)
 	var stride:=2 if actor.body=="male" else 1
 	var in_motion:bool=actor.walking or float(actor.get("pushed_for",0.))>0.
@@ -779,19 +929,29 @@ func _prepare_pose(actor:Dictionary,key:Vector3i)->void:
 	var pose_started:=Time.get_ticks_usec()
 	var rig=_renderer(actor.body)
 	rig.look=actor.look.duplicate(true)
-	rig.render("Walk" if key.z==1 else ("AtEase" if key.z==2 else "Idle"),key.y,key.x,0.)
-	# Crest pigment is native too. Storing doubled nearest-neighbor cells
-	# wastes three texels per real pixel without changing the displayed art.
-	var pixels:Image=rig.pixels
-	var used:=pixels.get_used_rect()
-	if not used.has_area(): return
 	var pitch:=NATIVE_PITCH
-	var crop:=pixels.get_region(used)
+	var crop:Image
+	var offset:Vector2
+	if _mounted(actor):
+		var combined:=mounted_art.build(rig,actor,key)
+		if combined.is_empty():return
+		crop=combined.pixels;offset=combined.offset
+	else:
+		if actor.body=="male":
+			rig.mounted_heading=-1;rig.mount_cape_frame=-1;rig.mount_stirrups=PackedVector2Array()
+		rig.render("Walk" if key.z==1 else ("AtEase" if key.z==2 else "Idle"),key.y,key.x,0.)
+		# Crest pigment is native too. Storing doubled nearest-neighbor cells
+		# wastes three texels per real pixel without changing the displayed art.
+		var pixels:Image=rig.pixels
+		var used:=pixels.get_used_rect()
+		if not used.has_area():return
+		crop=pixels.get_region(used)
+		offset=Vector2(used.position)*pitch-Vector2(rig.ANCHOR)*pitch
 	# Compact CPU-only alpha mask made from the same crop, once per cached
 	# pose; hover needs no texture readback or raster generation.
 	var mask:=BitMap.new()
 	mask.create_from_image_alpha(crop,.5)
-	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"hover_mask":mask,"offset":Vector2(used.position)*pitch-Vector2(rig.ANCHOR)*NATIVE_PITCH,"size":Vector2(used.size)*pitch,"key":key,"pitch":pitch}
+	var pose:Dictionary={"texture":ImageTexture.create_from_image(crop),"hover_mask":mask,"offset":offset,"size":Vector2(crop.get_size())*pitch,"key":key,"pitch":pitch}
 	var cache:Dictionary=actor.cache
 	if cache.size()>=CACHE_LIMIT: cache.erase(cache.keys()[0])
 	cache[key]=pose
@@ -802,6 +962,7 @@ func _prepare_pose(actor:Dictionary,key:Vector3i)->void:
 	samples.append(float(Time.get_ticks_usec()-pose_started)/1000.)
 
 func advance(dt:float,player:Vector2)->void:
+	if not ambient.actors.is_empty():ambient.advance(dt,self,player)
 	if actors.is_empty(): return
 	for actor:Dictionary in actors:
 		# True ground contact also catches a stationary overlap or a player

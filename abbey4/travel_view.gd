@@ -377,7 +377,7 @@ func _ready() -> void:
 
 
 func _valid_party_position(at:Vector2)->bool:
-	return _settlement_ground(at) and _scenery_clear(at,at) and _parked_gap(at)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS
+	return _settlement_ground(at) and _scenery_clear(at,at) and _parked_gap(at)>=HorseDrive.SETTLEMENT_BODY_RADIUS+SettlementPopulation.FOOT_RADIUS and (inhabitants==null or inhabitants.ambient.clear_step(at,at,SettlementPopulation.FOOT_RADIUS))
 
 func set_party(records:Array)->void:
 	party=records
@@ -670,7 +670,9 @@ func reload_settlement_layout()->bool:
 		inhabitants.approach_grid=null
 		if not _leper_test():inhabitants.resident_spawns.assign(updated.resident_spawns)
 		inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
+		inhabitants.recover_ambient(player,updated)
 		for actor:Dictionary in inhabitants.actors:
+			if inhabitants._mounted(actor):continue
 			if actor.has("approach_path"):actor.approach_path=PackedVector2Array();actor.approach_replan=0.
 			if not inhabitants._blocked(actor.position):continue
 			var at:=inhabitants._spot(player)
@@ -927,6 +929,7 @@ func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	chatter=SettlementChatter.new()
 	chatter.reset()
 	inhabitants.player_path_clear=_building_clear
+	inhabitants.mounted_path_clear=_scenery_clear
 	inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
 	var population_area:=_walking_bounds()
 	if leper_test:
@@ -937,6 +940,8 @@ func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 	inhabitants.leper_contacted.connect(_contract_disease)
 	inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if uses_horse() else SettlementPopulation.PLAYER_RADIUS
 	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
+	if not leper_test and not native_layout.is_empty():
+		inhabitants.configure_ambient(mode=="town",native_layout,player)
 
 func _contract_disease()->void:
 	if diseased:return
@@ -990,7 +995,11 @@ func _draw_surface_shadows(include_residents:=true)->void:
 		if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
 	if include_residents and inhabitants!=null:
 		for actor:Dictionary in inhabitants.actors:
-			if not actor.pose.is_empty():ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
+			if actor.pose.is_empty():continue
+			if inhabitants._mounted(actor):HorseArt.draw_surface_shadow(self,actor.position,Vector2.from_angle(float(actor.pose.key.x)*TAU/8.))
+			else:ContactShadow.draw(self,actor.position,ContactShadow.FOLLOWER_SIZE)
+		for animal:Dictionary in inhabitants.ambient.actors:
+			inhabitants.ambient.draw_shadow(self,animal)
 
 func _draw_settlement()->void:
 	_draw_surface_shadows()
@@ -1007,6 +1016,8 @@ func _draw_settlement()->void:
 	if inhabitants!=null:
 		for actor:Dictionary in inhabitants.actors:
 			if visible.has_point(actor.position):ordered.append({"kind":"inhabitant","y":actor.position.y,"record":actor})
+		for animal:Dictionary in inhabitants.ambient.actors:
+			if visible.has_point(animal.position):ordered.append({"kind":"ambient_animal","y":animal.position.y,"record":animal})
 	ordered.sort_custom(func(a,b):return float(a.y)<float(b.y))
 	var nearest:=_nearest_landmark()
 	for entry:Dictionary in ordered:
@@ -1017,6 +1028,7 @@ func _draw_settlement()->void:
 				HorseArt.draw(self,parked_mount,HorseArt.inventory_pose(pose,inventory))
 			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
+			"ambient_animal": inhabitants.ambient.draw_actor(self,entry.record)
 			"scenery": _draw_settlement_scenery(entry.record)
 			"marker":
 				var marker:Dictionary=entry.record
@@ -1142,6 +1154,10 @@ func hovered_npc(point:Vector2)->Dictionary:
 	if inhabitants==null or mode not in ["town","village"] or not can_process() or is_instance_valid(prompt_layer) or entry_pending:return {}
 	var actor:=inhabitants.actor_at(point)
 	if actor.is_empty():return {}
+	# Incidental animals have no human labels and can mask a resident
+	# behind their actual visible native silhouette, just like scenery.
+	for animal:Dictionary in inhabitants.ambient.actors:
+		if animal.position.y>actor.position.y and inhabitants.ambient.opaque_at(animal,point):return {}
 	# Sorted opaque house fronts cover residents standing further north.
 	# Exclude those visible surfaces instead of selecting hidden actors.
 	for scenery:Dictionary in _settlement_scenery():
@@ -1164,7 +1180,10 @@ func npc_nameplate(actor:Dictionary)->Dictionary:
 	var width:=ceilf(font.get_string_size(label,HORIZONTAL_ALIGNMENT_LEFT,-1,NAMEPLATE_FONT_SIZE).x/2.)*2.
 	var foot:=settlement_world_to_screen(Vector2(actor.position).snapped(Vector2(2,2)))
 	var box_size:=Vector2(width+16.,26.)
-	var top:=Vector2(foot.x-box_size.x*.5,foot.y+10.).snapped(Vector2(2,2))
+	var below_feet:=10.
+	if actor.get("mounted",false):
+		below_feet=maxf(below_feet,(float(actor.pose.offset.y)+float(actor.pose.size.y))*settlement_zoom+6.)
+	var top:=Vector2(foot.x-box_size.x*.5,foot.y+below_feet).snapped(Vector2(2,2))
 	# Keep long names readable at viewport edges; the usual anchor remains
 	# directly beneath the actual feet, and never scales with the terrain.
 	top.x=clampf(top.x,4.,MAP_SIZE.x-box_size.x-4.)

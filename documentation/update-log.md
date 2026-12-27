@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:06:01+01:00 — Settlement dogs, grazing horses and mounted residents
+
+- `settlement_animals.gd`, `settlement_population.gd`, `settlement_mounted_art.gd`, `travel_view.gd`: four Town and three ordinary Village dogs, plus four Village pasture horses with quiet graze/walk/gesture poses. Three to four existing knights, up to two eligible male burghers and rarely a common man ride in Town. Original 35/20 human counts, clergy/women restrictions, Tavern identity and Village D leper test remain intact. Independently seeded animal/horse choices, physical capsules, low-speed dog yielding, current editor obstacle recovery, original native coats and exact mounted saddle/stirrup/forehead depth and shield/polearm overlay. Mounted hover uses the combined native silhouette; ordinary dogs/horses never receive human names or alter saved ownership.
+- `settlement_animals_test.gd`, `tools/test_inventory.json`, `documentation/world-map.md`: actual Game Demo town/village audit 17/17 headless and 21/21 graphical, sixteen native horse/rider mask poses checked, actual mounted knight, Town dog, grazing horse and Village dog captures reviewed. Headless existing settlement population 88/88, contact 32/32, horse 38/38, editor navigation 29/29, chatter 28/28, nameplates 22/22, scroll 138/138, sampled segment audit 22/22; Compatibility names 26/26 and chatter 30/30. Physical Windows/remote CI unverified.
+
 ## 2026-12-27T17:01:49+01:00 — Exact projected-corner brazier and flame regression
 
 - Reproduced the sole failed remote Compatibility fixture at `377cdac`: its camera stood inside the authored arch and the later lintel projection had already concealed the brazier's unequivocal wall-face pixels even with depth disabled. Of 99 before/after owner pixels, all 73 cap pixels were in the intended jamb reveal and 26 physically clear. The paired native material images were identical, so this witness could not test partial solid-face clipping.
