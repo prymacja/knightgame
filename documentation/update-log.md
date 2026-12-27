@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T18:39:10+01:00 — Exact surface-entry caches and regression registration repair
+
+- `abbey4/world_region.gd` retains only immutable authored data and shader input texture references, copies private image handles and prop/bridge dictionaries, and rereads user extras on each entry. Actual native fields/prop/bridge pigment, independent material uniforms and edits, and pre-CRT World A/B/A are byte-identical. Paired actual Compatibility authored setup median 25.03 → 4.30 ms, not total screen entry time.
+- `abbey4/settlement_population.gd` caches exact fixed clearance and incremental nearest-actor gaps during seeded initial position selection only, bounded by the authored spawn count. Compatibility placement-only medians Town 27.30 → 15.58 and Village 23.12 → 6.05 ms; full raster roster time varies, so the original initial pose order is unchanged. `tools/settlement_entry_test.gd`, `tools/world_entry_cache_test.gd`, and opt-in `tools/surface_transition_profile.gd` cover exact native evidence, actual view, editor isolation, and repeated entry timings.
+- Renamed registered `encounter_terrain_profile.gd` and UID to `encounter_terrain_test.gd` (manual encounter entry profile stays manual). All three strict graphical list partitions enumerate successfully. Updated the seasonal actual mounted-settlement release regression to require normal time throughout a bounded physical coast, not immediate stopping, retaining foot/World, dungeon and wilderness checks. Seasonal 54/56 headless/Compatibility, terrain 16/16 both. No production clock or momentum change.
+- Updated `documentation/{world-map,testing,wilderness-encounters}.md`. Physical Windows renderer benchmarking remains separate.
+
 ## 2026-12-27T18:22:08+01:00 — Revert Intel UHD visual downgrade
 
 - Restored `abbey4/abbey.gd`, `abbey4/lantern.gdshader`, and the lighting audit tool to the full-resolution implementation from the parent commit. The 640×360 lighting fallback and its source-pixel override are removed.

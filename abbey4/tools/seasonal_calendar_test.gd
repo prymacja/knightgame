@@ -156,7 +156,21 @@ func run()->void:
 			var old:float=demo.run.minutes
 			stage._process(1./60.)
 			demo._process(1./60.)
-			check(not stage.is_walking and absf(float(demo.run.minutes)-old-rate/60.)<.001,place+" immediately returns to normal rate when stationary")
+			check(absf(float(demo.run.minutes)-old-rate/60.)<.001,place+" input release immediately restores normal time rate")
+			if mounted and place!="world":
+				# Physical braking intentionally continues after input ends. Each
+				# coast frame must still advance only normal settlement time.
+				var coast_start:Vector2=stage.player
+				var coast_clock:=true
+				var steps:=0
+				while stage.is_walking and steps<120:
+					old=demo.run.minutes
+					stage._process(1./60.)
+					demo._process(1./60.)
+					coast_clock=coast_clock and absf(float(demo.run.minutes)-old-rate/60.)<.001
+					steps+=1
+				check(coast_clock and not stage.is_walking and steps<120 and stage.player.distance_to(coast_start)<=speed*speed/(2.*stage.LOCAL_BRAKE_DECEL)+1.,place+" mounted coast retains normal clock and reaches bounded stop")
+			else:check(not stage.is_walking,place+" stops immediately without settlement momentum")
 		if place=="world":
 			for x in range(int(stage.map_extent.x/2.)-1,0,-1):
 				if stage.region.walkable(Vector2i(x,533)):

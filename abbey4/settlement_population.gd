@@ -81,6 +81,11 @@ var obstacles:Array[Rect2]=[]
 # Optional authored open street/croft witnesses. Only real settlements
 # supply them; isolated tests and the Leper arena preserve uniform sampling.
 var resident_spawns:Array[Vector2]=[]
+# Fixed geometry and parked/ambient bodies do not change during the
+# initial roster roll. Keep the exact sampled point verdict locally.
+var _spawn_clearance:Dictionary={}
+var _spawn_gaps:Dictionary={}
+var _cache_spawn_clearance:=false
 var renderers:Dictionary={}
 var render_cursor:=0
 var last_build_count:=0
@@ -147,6 +152,26 @@ func _blocked(p:Vector2,ignore_parked:=false)->bool:
 func _blocked_step(at:Vector2,next:Vector2)->bool:
 	return not ambient.clear_step(at,next,FOOT_RADIUS) or _blocked(next,true) or (parked_mount.is_finite() and _parked_gap(next)<HorseDrive.SETTLEMENT_BODY_RADIUS+FOOT_RADIUS and _parked_gap(next)<=_parked_gap(at))
 
+func _spawn_clear(p:Vector2)->bool:
+	if not _cache_spawn_clearance:return not _blocked(p) and ambient.clear_step(p,p,FOOT_RADIUS)
+	if _spawn_clearance.has(p):return _spawn_clearance[p]
+	var clear:=not _blocked(p) and ambient.clear_step(p,p,FOOT_RADIUS)
+	if _spawn_clearance.size()<resident_spawns.size()+64:_spawn_clearance[p]=clear
+	return clear
+
+func _spawn_gap(p:Vector2,player:Vector2)->float:
+	var gap:=p.distance_squared_to(player)
+	var begin:=0
+	# During populate, the actor list only grows and the player never
+	# moves. Continue the exact previous minimum with just the appended
+	# residents; a fresh query performs the original full scan.
+	if _cache_spawn_clearance and _spawn_gaps.has(p):
+		var saved:Array=_spawn_gaps[p]
+		begin=int(saved[0]);gap=float(saved[1])
+	for i in range(begin,actors.size()):gap=minf(gap,p.distance_squared_to(actors[i].position))
+	if _cache_spawn_clearance and (_spawn_gaps.has(p) or _spawn_gaps.size()<resident_spawns.size()+64):_spawn_gaps[p]=[actors.size(),gap]
+	return gap
+
 func _spot(player:Vector2)->Vector2:
 	# Best-of-candidates fills the open map rather than clustering all
 	# inhabitants in the middle or the first accessible corner.
@@ -154,9 +179,8 @@ func _spot(player:Vector2)->Vector2:
 	var best_gap:=-1.
 	for i in 64:
 		var p:=Vector2(rng.randf_range(area.position.x,area.end.x),rng.randf_range(area.position.y,area.end.y)).snapped(Vector2(2,2)) if resident_spawns.is_empty() else resident_spawns[rng.randi_range(0,resident_spawns.size()-1)]
-		if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS): continue
-		var gap:=p.distance_squared_to(player)
-		for actor:Dictionary in actors: gap=minf(gap,p.distance_squared_to(actor.position))
+		if not _spawn_clear(p): continue
+		var gap:=_spawn_gap(p,player)
 		if gap>best_gap:
 			best=p
 			best_gap=gap
@@ -164,17 +188,15 @@ func _spot(player:Vector2)->Vector2:
 	# from a valid map. Only on that rare miss scan the same legal area.
 	if not best.is_finite() or best_gap<64.*64.:
 		for p:Vector2 in resident_spawns:
-			if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS):continue
-			var gap:=p.distance_squared_to(player)
-			for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
+			if not _spawn_clear(p):continue
+			var gap:=_spawn_gap(p,player)
 			if gap>best_gap:best=p;best_gap=gap
 	if not best.is_finite():
 		for y:int in range(ceili(area.position.y),floori(area.end.y),12):
 			for x:int in range(ceili(area.position.x),floori(area.end.x),12):
 				var p:=Vector2(x,y).snapped(Vector2(2,2))
-				if _blocked(p) or not ambient.clear_step(p,p,FOOT_RADIUS):continue
-				var gap:=p.distance_squared_to(player)
-				for actor:Dictionary in actors:gap=minf(gap,p.distance_squared_to(actor.position))
+				if not _spawn_clear(p):continue
+				var gap:=_spawn_gap(p,player)
 				if gap>best_gap:best=p;best_gap=gap
 	return best
 
@@ -248,6 +270,8 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 	var name_rng:=RandomNumberGenerator.new()
 	name_rng.seed=entry_seed ^ 0x4e50434e
 	var titles:=Names.knight_titles()
+	_spawn_clearance.clear();_spawn_gaps.clear()
+	_cache_spawn_clearance=not resident_spawns.is_empty()
 	for wardrobe_role:String in roles:
 		var role:=wardrobe_role.get_slice("_",1) if wardrobe_role.begins_with("burgher_") or wardrobe_role.begins_with("peasant_") else wardrobe_role
 		var at:=_spot(player)
@@ -288,6 +312,8 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 		# Everyone has a stable first frame before the settlement is shown.
 		# Subsequent misses are serviced by the per-frame budget.
 		_prepare_pose(actor,_pose_key(actor))
+	_cache_spawn_clearance=false
+	_spawn_clearance.clear();_spawn_gaps.clear()
 	initial_ms=float(Time.get_ticks_usec()-initial_started)/1000.
 
 # Mount ordinary male civilians only after completing the original

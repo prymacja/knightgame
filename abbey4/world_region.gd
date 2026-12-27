@@ -14,14 +14,19 @@ const ROAD_FEATHER_NATIVE:=14.
 const ROAD_RADII:=[2,4,8,12]
 const ROAD_DIAGONALS:=[1,3,6,8]
 
-var spec: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ROOT + "map.json"))
+# The authored overview is unchanged between journeys. Keep one exact
+# base snapshot, not any user's extras or live editor/material state.
+static var authored_template:Dictionary={}
+static var authored_text:=""
+var spec: Dictionary
 var material := ShaderMaterial.new()
+var _ground_parameters:Dictionary={}
 var navigation: Image
 var road_field:Image
 var biome_field:Image
 var settlement_field:Image
-var solids := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
-var decks := Image.create_empty(SIZE.x, SIZE.y, false, Image.FORMAT_L8)
+var solids:Image
+var decks:Image
 var textures := {}
 var anchors := {}
 var bridges := []
@@ -32,18 +37,53 @@ var extras_path: String
 static func point(pair: Array) -> Vector2:
 	return Vector2(pair[0], pair[1])
 
-func _init(path := EXTRAS) -> void:
-	extras_path = path
+func _init(path := EXTRAS,use_authored_cache:=true) -> void:
+	extras_path=path
+	var source:=FileAccess.get_file_as_string(ROOT+"map.json")
+	spec=JSON.parse_string(source)
+	if use_authored_cache and source==authored_text and not authored_template.is_empty():
+		material.shader=GROUND
+		_ground_parameters=authored_template.ground_parameters.duplicate()
+		for key:String in _ground_parameters:material.set_shader_parameter(key,_ground_parameters[key])
+		navigation=authored_template.navigation.duplicate() as Image
+		road_field=authored_template.road_field.duplicate() as Image
+		biome_field=authored_template.biome_field.duplicate() as Image
+		settlement_field=authored_template.settlement_field.duplicate() as Image
+		solids=authored_template.solids.duplicate() as Image
+		decks=authored_template.decks.duplicate() as Image
+		textures=authored_template.textures.duplicate()
+		anchors=authored_template.anchors.duplicate()
+		bridges=authored_template.bridges.duplicate(true)
+		props=authored_template.props.duplicate(true)
+	else:
+		_build_authored()
+		if use_authored_cache:
+			authored_text=source
+			authored_template={"ground_parameters":_ground_parameters.duplicate(),"navigation":navigation.duplicate(),"road_field":road_field.duplicate(),"biome_field":biome_field.duplicate(),"settlement_field":settlement_field.duplicate(),"solids":solids.duplicate(),"decks":decks.duplicate(),"textures":textures.duplicate(),"anchors":anchors.duplicate(),"bridges":bridges.duplicate(true),"props":props.duplicate(true)}
+	# User edits are deliberately read afresh, independent of the cache.
+	if FileAccess.file_exists(extras_path):
+		var saved=JSON.parse_string(FileAccess.get_file_as_string(extras_path))
+		if saved is Array:
+			for entry in saved:
+				if entry is Dictionary and anchors.has(entry.get("kind")) and entry.get("position") is Array and entry.position.size()==2:extras.append(entry)
+	_refresh_props()
+
+func _build_authored()->void:
+	solids=Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_L8)
+	decks=Image.create_empty(SIZE.x,SIZE.y,false,Image.FORMAT_L8)
 	material.shader = GROUND
 	navigation = preload("res://art/world_map/fields/navigation.png").get_image()
 	for key in ["biome", "roads", "settlement", "shore"]:
 		var field: Texture2D = load(ROOT + "fields/" + key + ".png")
 		material.set_shader_parameter(key, field)
+		_ground_parameters[key]=field
 		if key=="roads": road_field=field.get_image()
 		elif key=="biome": biome_field=field.get_image()
 		elif key=="settlement": settlement_field=field.get_image()
 	for key in ["forest_floor", "grass", "wheatfield", "dirt_path", "cobblestone", "cobble_road", "river", "lake"]:
-		material.set_shader_parameter(key, load(ROOT + "repeat_tiles/" + key + ".png"))
+		var tile:Texture2D=load(ROOT + "repeat_tiles/" + key + ".png")
+		material.set_shader_parameter(key,tile)
+		_ground_parameters[key]=tile
 	_build_walls()
 	for crossing in spec.bridges:
 		var texture := _texture(crossing.sprite)
@@ -76,13 +116,6 @@ func _init(path := EXTRAS) -> void:
 		if lot != Vector2i.ZERO:
 			var start := Vector2i(pos.round()) - Vector2i(lot.x >> 1, lot.y - 1)
 			solids.fill_rect(Rect2i(start, lot), Color.WHITE)
-	if FileAccess.file_exists(extras_path):
-		var saved = JSON.parse_string(FileAccess.get_file_as_string(extras_path))
-		if saved is Array:
-			for entry in saved:
-				if entry is Dictionary and anchors.has(entry.get("kind")) and entry.get("position") is Array and entry.position.size() == 2:
-					extras.append(entry)
-	_refresh_props()
 
 func _texture(kind: String) -> Texture2D:
 	if not textures.has(kind):

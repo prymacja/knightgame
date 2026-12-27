@@ -1,6 +1,16 @@
 {
   "graphical": [
     {
+      "script": "world_entry_cache_test.gd", "gpu_only": false,
+      "reason": "Exact authored world reuse, private image/material state, fresh editor extras and actual frozen A/B/A map entry.",
+      "args": [], "expected": ["World entry cache audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
+      "script": "settlement_entry_test.gd", "gpu_only": false,
+      "reason": "Exact uncached placement oracle, RNG, native first poses, hover masks, paired seeded populations and placement-only passes and actual pre-CRT views.",
+      "args": [], "expected": ["Settlement entry audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "diagonal_wall_test.gd", "gpu_only": false,
       "reason": "Actual diagonal prism, both faces, wall collision, ray/route and save/persistent seed checks.",
       "args": ["--quick"], "expected": ["Diagonal wall audit:", "0 failures"], "timeout_seconds": 240
@@ -156,7 +166,7 @@
       "args": [], "expected": ["Decorative hat art:", "0 failures"], "timeout_seconds": 240
     },
     {
-      "script": "encounter_terrain_profile.gd", "gpu_only": false,
+      "script": "encounter_terrain_test.gd", "gpu_only": false,
       "reason": "Exact independent historical ground recipe for 12 wide and three old terrain/seed/heading cases, cancellation, paired CPU timings.",
       "args": [], "expected": ["Encounter terrain audit: 16 checks, 0 failures"], "timeout_seconds": 180
     },
