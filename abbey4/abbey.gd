@@ -218,8 +218,6 @@ var follower_party=null
 var wolf_pack:=WolfPack.new()
 var hud
 var light := ShaderMaterial.new()
-var reduced_light_viewport: SubViewport
-var reduced_light_composite: TextureRect
 # One world texel covers two game units in every camera preset.
 var current_distance := -1
 var zoom_distance := -1.
@@ -567,14 +565,6 @@ func _new_buffer() -> SubViewport:
 func lantern_shader()->Shader:
 	return LANTERN
 
-func _use_reduced_lighting_resolution() -> bool:
-	var adapter:=RenderingServer.get_video_adapter_name().to_lower()
-	if not adapter.contains("intel") or not adapter.contains("uhd"):
-		return false
-	# Native-buffer assertions remain unchanged for scripted graphical tests.
-	# An explicit override lets the production audit exercise this fallback.
-	return "--script" not in OS.get_cmdline_args() or OS.get_environment("KNIGHTGAME_FORCE_REDUCED_LIGHTING")=="1"
-
 func _ready() -> void:
 	throwables.game=self
 	pointer=get_local_mouse_position()
@@ -609,34 +599,10 @@ func _ready() -> void:
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	light.shader = lantern_shader()
 	light.set_shader_parameter("material_map", surface_buffer.get_texture())
-	light.set_shader_parameter("source_pixel_size",Vector2(1./(VIEW.x*2.),1./(VIEW.y*2.)))
 	light.set_shader_parameter("campfire_power",1.65)
 	light.set_shader_parameter("wall_height",wall_face_height())
 	display.material = light
-	if _use_reduced_lighting_resolution():
-		# Only the expensive world-light shader runs at one sample per authored
-		# sprite texel. Keep all source buffers, overlays and the final frame full.
-		reduced_light_viewport=SubViewport.new()
-		reduced_light_viewport.size=Vector2i(VIEW)
-		reduced_light_viewport.disable_3d=true
-		reduced_light_viewport.render_target_update_mode=SubViewport.UPDATE_ALWAYS
-		add_child(reduced_light_viewport)
-		move_child(reduced_light_viewport,lit.get_index())
-		display.size=VIEW*2.
-		display.stretch_mode=TextureRect.STRETCH_SCALE
-		display.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		display.scale=Vector2.ONE*.5
-		reduced_light_viewport.add_child(display)
-		reduced_light_composite=TextureRect.new()
-		reduced_light_composite.texture=reduced_light_viewport.get_texture()
-		reduced_light_composite.size=VIEW
-		reduced_light_composite.stretch_mode=TextureRect.STRETCH_SCALE
-		reduced_light_composite.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
-		reduced_light_composite.mouse_filter=Control.MOUSE_FILTER_IGNORE
-		reduced_light_composite.scale=Vector2.ONE*2.
-		lit.add_child(reduced_light_composite)
-	else:
-		lit.add_child(display)
+	lit.add_child(display)
 	incense=IncenseRuntime.new()
 	incense.setup(self)
 	lit.add_child(incense)

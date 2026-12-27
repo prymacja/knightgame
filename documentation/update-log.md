@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T18:22:08+01:00 — Revert Intel UHD visual downgrade
+
+- Restored `abbey4/abbey.gd`, `abbey4/lantern.gdshader`, and the lighting audit tool to the full-resolution implementation from the parent commit. The 640×360 lighting fallback and its source-pixel override are removed.
+- Relaunched the original game path through `abbey4/Play.cmd`. The user requested this rollback after reviewing the lighting quality; performance notes now mark the temporary measurements as reverted.
+
 ## 2026-12-27T18:09:27+01:00 — Intel UHD lighting pass performance fallback
 
 - `abbey4/abbey.gd` and `abbey4/lantern.gdshader`: regular launches on Intel UHD render only the expensive world-light shader at 640×360, then nearest-upscale into the unchanged 1280×720 compositor. World/material buffers, actors, incense, HUD and final frame stay native size. The source-pixel uniform preserves world-coordinate mapping. Script-driven graphical tests stay full resolution unless explicitly forced.

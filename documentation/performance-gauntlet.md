@@ -2,16 +2,16 @@
 
 Baseline: `e61a03a`. Changes were evaluated in separate isolated worktrees, with paired measurements where practical, original-output oracles, regression checks and integrated rechecks. Timings are local Windows Godot 4.8 Intel Compatibility/CPU workload measurements, not guaranteed game FPS. No gameplay, art, save format or major architectural redesign was approved by this pass.
 
-## 27 December follow-up — Intel UHD lighting resolution
+## 27 December follow-up — Intel UHD lighting experiment (reverted)
 
-This PC reports OpenGL API 3.3 Compatibility on Intel UHD Graphics. The ordinary game launch now shades only the world-light pass at 640×360 and nearest-upscales it into the existing 1280×720 compositor. World pigment, material, actors, incense, HUD and final frame remain 1280×720. The explicit `source_pixel_size` keeps the shader's world mapping tied to the 1280×720 source texture while the light pass uses half as many samples per axis. The fallback is limited to Intel UHD regular game launches; graphical test scripts keep their established native lighting buffer unless `KNIGHTGAME_FORCE_REDUCED_LIGHTING=1` is set.
+A temporary 640×360 Intel UHD lighting pass was tested on this PC and then reverted after review: the coarser light blocks damaged the intended image. The active renderer is restored to the original full-resolution 1280×720 lighting path. The historical comparison below does not describe the current build.
 
 | Actual Intel UHD Compatibility workload | Full-resolution median / p95 | Reduced-light median / p95 |
 |---|---:|---:|
 | Dungeon night | 53.106 / 76.783 ms | 39.508 / 40.558 ms |
 | Eight close fire zones | 86.902 / 119.220 ms | 65.940 / 76.371 ms |
 
-These are fenced render/readback samples, not measured game FPS. A second full-resolution run varied substantially (dungeon 64.726 / 85.677 ms; close fire 73.862 / 103.848 ms), so treat the reduction as a local observation under shared machine load, not a hardware-wide guarantee. The low-resolution final 1280×720 captures were inspected at normal scale: wall and actor shapes, nearby fire, and overlays stay aligned and legible, with visibly coarser lighting at native sprite-texel scale. The graphical lighting audit passed with zero failures for day/night response, distant and nearby fire, repeated night, and blood reflection. Its optional `--capture-frame` saves the final zoomed composite for review. Actual combat-with-actors frame timing was not isolated in this audit.
+These are fenced render/readback samples, not measured game FPS. A second full-resolution run varied substantially (dungeon 64.726 / 85.677 ms; close fire 73.862 / 103.848 ms), so the local measurements were noisy. The user rejected the visible quality loss and requested rollback. The original lighting shader, full-resolution render path, and audit tool were restored; no reduced-resolution fallback is active.
 
 ## Accepted, measured improvements
 
