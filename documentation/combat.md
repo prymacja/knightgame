@@ -112,11 +112,11 @@ The focused `tools/thrust_pose_test.gd` checks the northern carries, mirrored ti
 
 ### At-ease inactivity
 
-The armed idle appearance is a native eight-direction single-frame pose. The player enters it only after more than ten seconds without input, movement, knockback, attacks, guard or dodge, while carrying a sword, spear or mace in either hand. Physical pointer motion, keyboard/button events, or a pause immediately resets this runtime-only clock. It does not affect damage, stamina, equipment, save records, or recovery. It also works in local settlements, overland travel, and the isolated male Sprite Studio play-test. The existing Town knights can briefly plant their weapons for 5–18 seconds between wander segments; non-knight inhabitants and recruited companions keep their normal behavior. Cached NPC poses use the existing bounded per-frame rendering budget.
+The armed idle appearance is a native eight-direction single-frame pose. The player enters it only after more than ten seconds without input, movement, knockback, attacks, guard or dodge, while carrying a sword, spear or mace in either hand. Physical pointer motion, keyboard/button events, or a pause immediately resets this runtime-only clock. It does not affect damage, stamina, equipment, save records, or recovery. It also works in local settlements, overland travel, and the isolated male Sprite Studio play-test. The existing on-foot Town knights can briefly plant their weapons for 5–18 seconds between wander segments; knights riding horses retain their independent saddle poses while pausing and wandering, and non-knight inhabitants and recruited companions keep their normal behavior. Cached NPC poses use the existing bounded per-frame rendering budget.
 
 For the far-side rear diagonal (right-held NW, left-held NE), derive the planted weapon point from the same foot contact used by the leg raster, and draw the held weapon behind the body so its shaft is mostly concealed; do not extend the ground anchor behind the foot line.
 
-Regression: `res://tools/at_ease_runtime_test.gd` validates the strict threshold, supported hands, runtime interruption, Town/World/Dungeon/Studio paths, ephemeral NPC pause duration and inventory invariance.
+Regression: `res://tools/at_ease_runtime_test.gd` validates the strict threshold, supported hands, runtime interruption, Town/World/Dungeon/Studio paths, ephemeral on-foot NPC pause duration over three real population entries, mounted saddle-pose independence, and inventory invariance.
 
 ### Approved ordinary-pose artwork B
 

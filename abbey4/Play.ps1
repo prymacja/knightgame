@@ -310,6 +310,7 @@ try {
         Invoke-GodotCheck 'Follower Tavern hiring and save persistence' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/follower_roster_test.gd') 'failures 0'
         Invoke-GodotCheck 'Surface followers breadcrumb and camp composition' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/surface_party_test.gd') 'Surface party audit 25 checks, 0 failures'
         Invoke-GodotCheck 'Dungeon follower targeting combat and calm-floor regroup' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/follower_party_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Named dog recruitment native combat and persistence' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/hire_dog_test.gd') 'failures 0'
         Invoke-GodotCheck 'Native pole weapon art and contact geometry' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/pole_weapon_art_test.gd') 'failures 0'
         Invoke-GodotCheck 'Halberd, axe, and orange hit effects integration' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/weapon_expansion_test.gd') 'failures 0'
         Invoke-GodotCheck 'New weapon detached Studio Test actions' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/new_weapon_studio_test.gd') 'failures 0'

@@ -33,6 +33,27 @@ func location_for(stage:Travel)->Vector2:
 		if stage.landmarks.any(func(m):return at.distance_to(m.position)<140.):continue
 		if stage._scenery_clear(at,at,true,Vector2.DOWN):return at
 	return Vector2.INF
+func label_edge_camera(stage:Travel,service:Dictionary)->Vector2:
+	var scenery:Dictionary=stage.native_layout.by_id[service.object_id]
+	var art:=stage._settlement_texture(scenery.path).get_image()
+	if scenery.has("texture_region"):art=art.get_region(Rect2i(scenery.texture_region))
+	var used:=art.get_used_rect()
+	var y:=used.position.y
+	while y<used.end.y and art.get_pixel(used.end.x-1,y).a<=0.:y+=1
+	var box:Rect2=scenery.rect
+	# Camera left edge meets exactly the old rightmost opaque texel's end.
+	# Shifting real art four units east exposes it while the marker may
+	# have been visible throughout.
+	return Vector2(box.position.x+used.end.x*2.,box.position.y+y*2.-100.).snapped(Vector2(2,2))
+
+func service_has_label(stage:Travel,service:Dictionary,at:Vector2)->bool:
+	var zoom:=stage.settlement_zoom
+	var camera:=stage.camera_offset
+	stage.settlement_zoom=3.;stage.camera_offset=at
+	var shown:=stage.settlement_labels().any(func(v):return v.marker.object_id==service.object_id)
+	stage.settlement_zoom=zoom;stage.camera_offset=camera
+	return shown
+
 func check_model(mode:String,stage:Travel)->void:
 	var model:=Model.new()
 	if not model.open(mode):check(false,mode+" catalogue: "+model.last_error);return
@@ -105,12 +126,16 @@ func check_model(mode:String,stage:Travel)->void:
 	if packed_origin.is_finite():stage.parked_mount=packed_origin;stage.parked_mount_heading=Vector2.DOWN;stage.parked_mount_delay=2.5
 	stage._sync_mount_contacts()
 	var people:=signature(stage)
+	var edge:=label_edge_camera(stage,service)
+	check(not service_has_label(stage,service,edge),mode+" old shop artwork beyond the camera hides the title")
+	check(model.move(object.id,position+Vector2(4,4)),mode+" small protected shop movement included in editor save")
 	var count:=stage.inhabitants.actors.size()
 	var offers:Array=demo.hire_offers.duplicate(true)
 	check(model.save(),mode+" validated native terrain + object revision published "+model.last_error)
 	if not FileAccess.file_exists(Layout.override_path(mode)):return
 	check(Layout.read(mode).by_id.has(id),mode+" effective loader reads published revision")
 	check(stage.reload_settlement_layout() and stage.native_layout.by_id.has(id),mode+" actual live settlement sees edited map immediately")
+	check(service_has_label(stage,service,edge),mode+" moved shop enters cropped viewport and title immediately follows live edition")
 	check(stage.player!=at and stage._scenery_clear(stage.player,stage.player,stage.uses_horse(),stage.facing),mode+" obstructed player safely recovered")
 	check(stage.inhabitants.actors.size()==count and signature(stage)==people and demo.hire_offers==offers,mode+" existing residents and hiring roster preserved")
 	var moved:Dictionary=stage.native_layout.by_id[id]
@@ -138,6 +163,7 @@ func check_model(mode:String,stage:Travel)->void:
 	check(reopened.open(mode) and reopened.record(id).id==id and reopened.data.terrain_strokes.size()==stroke_count,mode+" durable edit and terrain reopen")
 	check(reopened.reset_defaults() and reopened.save() and not FileAccess.file_exists(Layout.override_path(mode)),mode+" explicit Reset+Save restores original manifest")
 	check(stage.reload_settlement_layout() and not stage.native_layout.by_id.has(id),mode+" reset effective live geometry")
+	check(not service_has_label(stage,service,edge),mode+" reset hides absent shop again, no stale cached visibility")
 	check(Layout.read_raw(mode)==Layout.read_raw(mode,true),mode+" reset byte-equivalent source manifest")
 	stage.parked_mount=old_parked;stage.set_horse_owned(old_owned)
 

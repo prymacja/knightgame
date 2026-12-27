@@ -259,6 +259,7 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 	vec2 side=vec2(-axis.y,axis.x);
 	vec2 lo=min(src,target), hi=max(src,target);
 	float visibility=1.;
+#ifndef LANTERN_OUTDOOR_ONLY
 	for(int i=0;i<15;i++) {
 		vec4 box=walls[i];
 		// Reject separated segments before measuring the silhouette. The
@@ -304,6 +305,7 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
 		visibility=min(visibility,smoothstep(0.,penumbra,gap));
 	}
+#endif
 	for(int i=0;i<11;i++) {
 		vec3 rock=rocks[i];
 		if(i+15==owner || i+15==source_support || rock.z<=0.) continue;

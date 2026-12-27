@@ -562,6 +562,9 @@ func _new_buffer() -> SubViewport:
 	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE*0.5)
 	return viewport
 
+func lantern_shader()->Shader:
+	return LANTERN
+
 func _ready() -> void:
 	throwables.game=self
 	pointer=get_local_mouse_position()
@@ -594,7 +597,7 @@ func _ready() -> void:
 	display.texture = world_buffer.get_texture()
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	light.shader = LANTERN
+	light.shader = lantern_shader()
 	light.set_shader_parameter("material_map", surface_buffer.get_texture())
 	light.set_shader_parameter("campfire_power",1.65)
 	light.set_shader_parameter("wall_height",wall_face_height())
@@ -2072,6 +2075,7 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	elif weapon=="mace":damage=Cut.MACE_DAMAGE
 	elif weapon=="halberd":damage=SWORD_BODY_DAMAGE
 	elif weapon=="battle_axe":damage=Cut.AXE_DAMAGE
+	elif weapon=="dog_bite":damage=float(EnemyKind.profile("dog").damage)/Bandits.DAMAGE_UNIT
 	var applied_damage:=damage*.76
 	if _skeleton_blocks(d,origin):
 		_guard_sound(Skeletons.shield(d))
@@ -2087,13 +2091,13 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 	applied_damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
 	d.hp-=applied_damage
-	if applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut",-18.)
+	if applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch","dog_bite"] else "cut",-18.)
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12
 	d.hit_stun=maxf(d.hit_stun,.32)
 	var committed:=d.mode in ["wind","lunge","chant"] or (Skeletons.modular(d) and d.mode in ["dormant","reanimate"])
 	if not committed:
-		d.velocity=axis*(Cut.SPEAR_THRUST_PUSH if weapon=="spear" else (125. if tip else 78.))*(.55 if d.elite else 1.)
+		d.velocity=axis*(Cut.SPEAR_THRUST_PUSH if weapon=="spear" else (34. if weapon=="dog_bite" else (125. if tip else 78.)))*(.55 if d.elite else 1.)
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:

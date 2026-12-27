@@ -6,6 +6,10 @@ const VisibleRig=preload("res://expedition/follower_visual_rig.gd")
 const ContactRig=preload("res://expedition/follower_contact_rig.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
+const Dog=preload("res://expedition/dog_follower_rig.gd")
+const Kind=preload("res://enemy_kind.gd")
+const Canid=preload("res://canid_tactics.gd")
+const GroundDust=preload("res://ground_dust.gd")
 const Gear=preload("res://equipment_data.gd")
 const Blade=preload("res://blade.gd")
 const HorseDrive=preload("res://horse_drive.gd")
@@ -27,6 +31,10 @@ class Actor:
 	var goal:=Vector2.INF
 	var target
 	var attack_time:=-1.
+	var dog_leap:=false
+	var dog_leap_ready:=true
+	var dog_leap_speed:=0.
+	var dog_landing_slide:=Vector2.ZERO
 	var recovery:=0.
 	var hit:Dictionary={}
 	var burn_remaining:=0.
@@ -51,6 +59,8 @@ class Actor:
 		return float(record.get("hp",0.))>0.
 	func combat()->bool:
 		return bool(record.get("combat",false))
+	func dog()->bool:
+		return record.get("body","")=="dog" and record.get("role","")=="dog"
 var game
 var actors:Array[Actor]=[]
 var entry:=Vector2.ZERO
@@ -83,6 +93,7 @@ func configure(host,records:Array,start:Vector2)->void:
 		match str(raw.get("body","male")):
 			"female": a.rig=Female.new()
 			"elder","elderly": a.rig=Elder.new()
+			"dog":a.rig=Dog.new();a.weapon="dog_bite"
 			_: a.rig=VisibleRig.new()
 		a.rig.look.merge(raw.get("look",{}),true)
 		if a.rig is Rig:
@@ -135,7 +146,7 @@ func _combat_target(a:Actor)->Variant:
 	var best=null
 	var score:=INF
 	for d in game.enemies:
-		if d.hp<=0. or d.flight_state=="spared" or d.mode in ["beg","helpless"] or d.incidental_wildlife or d.creature=="bee_swarm" or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
+		if d.hp<=0. or d.flight_state=="spared" or d.mode in ["beg","helpless"] or d.incidental_wildlife or d.creature=="bee_swarm" or (a.dog() and Kind.loose_swarm(d.creature)) or d.pos.distance_to(game.player)>LEASH+50. or d.pos.distance_to(a.pos)>LEASH: continue
 		var distance:float=d.pos.distance_to(a.pos)
 		var clear:bool=game._clear_path(a.pos,d.pos)
 		var rank:=distance+(0. if clear else 48.)
@@ -171,14 +182,129 @@ func receive(d,a:Actor)->void:
 		if id!=armor: reduction+=float(Gear.ITEMS.get(id,{}).get("protection",0.))
 	a.record.hp=maxf(0.,float(a.record.hp)-maxf(1.,raw*maxf(.25,1.-reduction)))
 	a.invulnerable=.62
-	game._sfx("gasp",-16.-minf(24.,game.player.distance_to(a.pos)*.08))
+	game._sfx("bark" if a.dog() else "gasp",-16.-minf(24.,game.player.distance_to(a.pos)*.08),.86 if a.dog() else 1.)
 	a.hit_stun=.28
 	a.velocity=d.pos.direction_to(a.pos)*120.
 	a.attack_time=-1.
+	a.dog_leap_speed=0.
+	a.dog_landing_slide=Vector2.ZERO
 	a.recovery=.32
 	a.target=null
 	game.painting.bleed(a.pos,1.,true)
-	game.painting.burst(a.pos-Vector2(0,22),d.pos.direction_to(a.pos),false)
+	game.painting.burst(a.pos-Vector2(0,12 if a.dog() else 22),d.pos.direction_to(a.pos),false)
+func _dog_profile(a:Actor,leap:bool)->Dictionary:
+	return Kind.canine_attack_profile(Dog.variant(a.rig.look),leap)
+
+func _dog_start(a:Actor,d)->bool:
+	var distance:float=a.pos.distance_to(d.pos)
+	var ordinary:=_dog_profile(a,false)
+	var extra:=maxf(0.,float(d.radius)-11.)
+	if distance>float(ordinary.contact)+extra+12.:a.dog_leap_ready=true
+	if a.recovery>0. or not game._clear_path(a.pos,d.pos):return false
+	var leap:=a.dog_leap_ready and distance>float(d.radius)+10.+8.
+	var profile:=_dog_profile(a,leap)
+	var axis:Vector2=a.pos.direction_to(d.pos)
+	if leap:
+		var travel:=minf(float(profile.leap_distance),maxf(0.,distance-float(d.radius)-10.))
+		var landing:Vector2=a.pos+axis*travel
+		# Same full-body corridor condition as ordinary canine attacks.
+		if travel<=0. or not game._actor_position_clear(landing,10.) or not game._clear_path(a.pos,landing,9.5):
+			leap=false
+			profile=ordinary
+	if distance>float(profile.trigger if leap else profile.contact)+extra or axis.is_zero_approx():return false
+	a.facing=axis
+	a.dog_leap=leap
+	a.dog_leap_speed=0.
+	a.dog_landing_slide=Vector2.ZERO
+	a.dog_leap_ready=false
+	a.hit.clear()
+	a.attack_time=0.
+	a.trail_texture=null
+	a.trail_frame=-1
+	_pose(a,"Leap" if leap else "Strike",0,a.facing)
+	game._sfx("snarl",-18.-minf(24.,game.player.distance_to(a.pos)*.08))
+	return true
+
+func _dog_phase(profile:Dictionary,elapsed:float,leap:bool)->float:
+	var phase:float=Canid.CONTACT_PHASE if leap else float(profile.contact_phase)
+	return clampf(elapsed/float(profile.wind)*phase,0.,phase) if elapsed<=float(profile.wind) else clampf(lerpf(phase,1.,(elapsed-float(profile.wind))/float(profile.recover)),phase,1.)
+
+# Shared by airborne travel and grounded follow-through. Every microstep
+# tests the actual dog-sized footprint and the mounted rider's capsule,
+# not just the intended landing point or the enemy originally pursued.
+func _dog_sweep(a:Actor,axis:Vector2,distance:float)->float:
+	var origin:=a.pos
+	if distance<=.0001:return 0.
+	var count:=maxi(1,ceili(distance/Canid.SWEEP_STEP))
+	for i in count:
+		var p:Vector2=a.pos+axis*(distance/count)
+		if not game._actor_position_clear(p,10.) or not game._clear_path(a.pos,p,9.5):break
+		if p.distance_to(game.player)<21. or (game.player_mounted() and not HorseDrive.follower_clear(p,game.player,game.mount_heading())):break
+		var blocked:=false
+		for other in actors:
+			if other!=a and other.alive() and p.distance_to(other.pos)<21.:blocked=true;break
+		if blocked:break
+		for enemy in game.enemies:
+			if enemy.hp>0. and not Kind.loose_swarm(enemy.creature) and p.distance_to(enemy.pos)<10.+float(enemy.radius)-.01:blocked=true;break
+		if blocked:break
+		a.pos=p
+	return maxf(0.,(a.pos-origin).dot(axis))
+
+func _dog_leap_step(a:Actor,d,profile:Dictionary,before:float,after:float,dt:float)->void:
+	var requested:=float(profile.leap_distance)*maxf(0.,Canid.flight_progress(after)-Canid.flight_progress(before))
+	# Keep the committed heading even when the target dies or moves away.
+	# An extant target still limits contact-plane travel; physical blockers
+	# (including other actors) always take precedence.
+	if d!=null and d.hp>0.:
+		requested=minf(requested,maxf(0.,Vector2(d.pos-a.pos).dot(a.facing)-float(d.radius)-10.))
+	var moved:=_dog_sweep(a,a.facing,requested)
+	var flight_time:=dt
+	if after>Canid.LAND_PHASE and before<Canid.LAND_PHASE:
+		flight_time*=clampf((Canid.LAND_PHASE-before)/maxf(after-before,.00001),0.,1.)
+	if before<Canid.LAND_PHASE:
+		a.dog_leap_speed=maxf(maxf(0.,a.dog_leap_speed-flight_time*GroundDust.LEAP_MEMORY_DECEL),moved/maxf(flight_time,.00001))
+	if before<Canid.LAND_PHASE and after>=Canid.LAND_PHASE:
+		game.painting._dust_pair(a.pos,a.facing,5.8,.68,"landing")
+		a.dog_landing_slide=a.facing*minf(GroundDust.SLIDE_CAP,a.dog_leap_speed*.26)
+		a.dog_leap_speed=0.
+	if after>=Canid.LAND_PHASE and a.dog_landing_slide.length_squared()>.01:
+		var grounded:=dt if before>=Canid.LAND_PHASE else maxf(0.,dt-flight_time)
+		var prior:=a.dog_landing_slide.length()
+		var duration:=minf(grounded,prior/GroundDust.SLIDE_DECEL)
+		var next:=maxf(0.,prior-GroundDust.SLIDE_DECEL*duration)
+		var travel:=(prior+next)*.5*duration
+		var axis:=a.dog_landing_slide.normalized()
+		var slide:=_dog_sweep(a,axis,travel)
+		a.dog_landing_slide=axis*next if slide>=travel-.01 else Vector2.ZERO
+
+func _dog_attack(a:Actor,dt:float)->void:
+	var profile:=_dog_profile(a,a.dog_leap)
+	var before:=a.attack_time
+	var elapsed:=minf(float(profile.wind)+float(profile.recover),before+dt)
+	a.attack_time=elapsed
+	var phase:=_dog_phase(profile,elapsed,a.dog_leap)
+	var old_phase:=_dog_phase(profile,before,a.dog_leap)
+	var target=a.target
+	if a.dog_leap:_dog_leap_step(a,target,profile,old_phase,phase,elapsed-before)
+	var clip:="Leap" if a.dog_leap else "Strike"
+	var frames:int=a.rig.frame_count(clip)
+	_pose(a,clip,clampi(floori(phase*frames),0,frames-1),a.facing)
+	# Exactly one authored canine contact attempt at the wind/recovery
+	# boundary. An evading, occluded or already dead target is a miss.
+	if before<float(profile.wind) and elapsed>=float(profile.wind) and target!=null and target.hp>0. and game.enemies.has(target) and not a.hit.has(target) and not target.incidental_wildlife and target.flight_state!="spared" and target.mode not in ["beg","helpless"] and not Kind.loose_swarm(target.creature):
+		var offset:Vector2=target.pos-a.pos
+		var reach:float=float(profile.contact)+maxf(0.,float(target.radius)-11.)
+		if offset.length()<=reach and a.facing.dot(offset.normalized())>float(profile.alignment) and game._clear_path(a.pos,target.pos):
+			a.hit[target]=true
+			game.painting.follower_contact_point=a.pos+a.facing*minf(22.,offset.length())-Vector2(0,12.)
+			game.apply_follower_hit(target,a.pos,a.facing,"dog_bite",1)
+	if elapsed>=float(profile.wind)+float(profile.recover):
+		a.attack_time=-1.
+		a.dog_leap_speed=0.
+		a.dog_landing_slide=Vector2.ZERO
+		a.recovery=maxf(.12,float(profile.cooldown)-float(profile.recover))
+		a.target=null
+
 func _reach(a:Actor,d)->float:
 	return (65. if a.weapon=="halberd" else (60. if a.weapon=="spear" else (42. if a.weapon=="mace" else 45.)))+float(d.radius)*.65
 func _formation(a:Actor)->Vector2:
@@ -302,7 +428,7 @@ func _warm_committed_contact()->void:
 	# recovery. Select the earliest missing future exact frame across
 	# all eight knights; never predict arbitrary idle aim angles.
 	for a in actors:
-		if not a.alive() or not a.combat() or a.waiting or a.hit_stun>0. or a.attack_time<0.:continue
+		if not a.alive() or not a.combat() or a.dog() or a.waiting or a.hit_stun>0. or a.attack_time<0.:continue
 		var next_frame:=maxi(4,floori(a.attack_time/CONTACT_TIME*14.)+1)
 		var left:bool=a.rig.look.left_arm==a.weapon and a.rig.look.right_arm!=a.weapon
 		var offhand:String=a.rig.look.right_arm if left else a.rig.look.left_arm
@@ -370,17 +496,25 @@ func advance(dt:float)->void:
 			a.waiting=false
 		if a.hit_stun>0.:
 			_move(a,a.pos,dt,0.)
-			_pose(a,"Idle",0,a.facing)
+			_pose(a,"Recoil" if a.dog() else "Idle",clampi(floori((.28-a.hit_stun)/.28*4.),0,3) if a.dog() else 0,a.facing)
 			continue
 		if a.attack_time>=0.:
-			_attack(a,dt)
+			if a.dog():_dog_attack(a,dt)
+			else:_attack(a,dt)
 			continue
 		if a.combat() and a.pos.distance_to(game.player)<LEASH+40.:
 			a.target=_combat_target(a)
 			if a.target!=null:
 				var d=a.target
 				var distance:float=a.pos.distance_to(d.pos)
-				if distance<=_reach(a,d) and game._clear_path(a.pos,d.pos):
+				if a.dog():
+					if _dog_start(a,d):continue
+					if distance>float(_dog_profile(a,false).contact)+maxf(0.,float(d.radius)-11.) or not game._clear_path(a.pos,d.pos):_move(a,d.pos,dt,128.)
+					else:
+						a.facing=a.pos.direction_to(d.pos)
+						_pose(a,"Idle",0,a.facing)
+						continue
+				elif distance<=_reach(a,d) and game._clear_path(a.pos,d.pos):
 					a.facing=a.pos.direction_to(d.pos)
 					if a.recovery<=0.:
 						a.hit.clear()
@@ -390,15 +524,15 @@ func advance(dt:float)->void:
 						continue
 					_pose(a,"Idle",0,a.facing)
 					continue
-				_move(a,d.pos,dt,112.)
+				elif not a.dog():_move(a,d.pos,dt,112.)
 		else:a.target=null
 		if a.target==null or not a.combat():
 			var goal:=_formation(a)
 			if a.pos.distance_to(goal)>14.:
-				var rate:=122. if a.combat() else (88. if a.record.get("body","")!="elder" else 74.)
+				var rate:=136. if a.dog() else 122. if a.combat() else (88. if a.record.get("body","")!="elder" else 74.)
 				if a.pos.distance_to(game.player)>150.:rate=maxf(rate,120.)
 				_move(a,goal,dt,rate)
-		_pose(a,"Walk" if a.moving else "Idle",floori(a.walk_time)%8 if a.moving else 0,a.facing)
+		_pose(a,"Walk" if a.moving else "Idle",posmod(floori(a.walk_time),12 if a.dog() else 8) if a.moving else (posmod(floori(game.clock*4.),8) if a.dog() else 0),a.facing)
 	# Do not stack speculative generation behind a real cold contact or
 	# a costly routing/AI tick. One spare tick can warm one future frame.
 	if contact.cache_misses==real_misses and Time.get_ticks_usec()-started<PREWARM_BUDGET_USEC:_warm_committed_contact()
@@ -440,6 +574,7 @@ func render_entries()->Array:
 				match str(a.record.get("body","male")):
 					"female":a.camp_rig=Female.new()
 					"elder","elderly":a.camp_rig=Elder.new()
+					"dog":a.camp_rig=Dog.new()
 					_:a.camp_rig=VisibleRig.new()
 				a.camp_rig.look=a.rig.look.duplicate(true)
 				if a.camp_rig is Rig:
@@ -449,7 +584,7 @@ func render_entries()->Array:
 			model=a.camp_rig
 			var bard:bool=a.record.get("role","")=="bard"
 			var camp_clock:float=float(game.get("camp_visual_clock")) if game.get("camp_visual_clock")!=null else game.clock
-			model.render("SitLute" if bard else "Sit",posmod(floori(camp_clock*6.),8) if bard else 0,posmod(roundi(facing.angle()*8./TAU),8),camp_clock)
+			model.render("Idle" if a.dog() else "SitLute" if bard else "Sit",posmod(floori(camp_clock*6.),8) if bard else (posmod(floori(camp_clock*3.),8) if a.dog() else 0),posmod(roundi(facing.angle()*8./TAU),8),camp_clock)
 		result.append({"position":point,"index":a.index,"rig":model,"actor":a,"camp":camping})
 	return result
 func snapshot()->void:

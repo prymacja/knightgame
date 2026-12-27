@@ -6,51 +6,71 @@ const Hair=preload("res://long_hair_art.gd")
 const Cloth=preload("res://natural_cloth.gd")
 const BEARD_MAT:=Color(.022,.36,0.,1.)
 
+# Five head-relative native plates share the very-long hairstyle between
+# ordinary men and Angels. East-facing masters reflect anatomically;
+# crown rows are solid hair, never a skin-colored part or tonsure. The
+# rear drape reaches both shoulders, while separate frontal locks leave
+# the eyes, nose and mouth exposed. Digits are discrete strand pigments.
+const MALE_LONG_FRONT:=[
+	"...233...", "..23322..", ".2332221.", ".2322321.",
+	".23...21.", ".23...21.", ".23...21.", ".23...21.",
+	".23...21.", ".23...21.", ".23...21.", "..23.21..",
+	"..23.21..", "..2...1..", "..2...1..", "...2.....",
+]
+const MALE_LONG_QUARTER:=[
+	"...233...", "..23322..", ".2332221.", "23323221.",
+	"2332..21.", "232...21.", "232...21.", "232...21.",
+	"232...21.", "232...21.", "232...21.", "232...21.",
+	".232..21.", ".23....1.", "..2....1.", "..1......",
+]
+const MALE_LONG_PROFILE:=[
+	"...233...", "..23322..", ".2332221.", "2332322..",
+	"2332.....", "2322.....", "2322.....", "2332.....",
+	"2322.....", "2322.....", "2332.....", "2322.....",
+	".232.....", ".23......", "..21.....", "..1......",
+]
+const MALE_LONG_REAR_QUARTER:=[
+	"...233...", "..23322..", ".2332221.", "23323221.",
+	"23322221.", "23233221.", "23232321.", "23232321.",
+	"23232321.", "23323221.", "23232321.", "23233221.",
+	".233221..", ".23221...", "..21.1...", "..1......",
+]
+const MALE_LONG_REAR:=[
+	"...233...", "..23322..", ".2332221.", ".2322321.",
+	"233222321", "232332321", "232323221", "232323221",
+	"232323221", "233232321", "232323221", "232332221",
+	".2332321.", ".2323211.", "..21.21..", "..1...1..",
+]
+
 static func male_hair(ink:Image,mat:Image,o:Vector2i,n:Vector2,fore:Vector2,dye:Color,covered:bool,mirrored:bool)->void:
-	var rear:=fore.y<-.4
 	var profile:=absf(fore.x)>.95
-	var lean:=roundi(fore.x)
+	var quarter:=absf(fore.x)>.35
+	var rear:=fore.y<-.4
+	var rows:Array=MALE_LONG_REAR_QUARTER if rear and quarter else MALE_LONG_REAR if rear else MALE_LONG_PROFILE if profile else MALE_LONG_QUARTER if quarter else MALE_LONG_FRONT
+	var flip:=1 if fore.x>=0. else -1
 	var lit:=1 if mirrored else -1
-	n=n.round()
-	# Rear hair has true breadth at the nape, follows shoulder plane,
-	# and tapers into uneven ends. From the front it is only visible
-	# around the sides; in profile it falls behind the face and neck.
-	for y in range(-1,8):
-		var mid:=roundi(-fore.x*(1.5+maxf(y,0.)*.16))
-		var w:=3 if y<6 else 2
-		for x in range(-w,w+1):
-			if not rear and abs(mid+x-lean)<(2 if profile else 3):continue
-			if not rear and profile and (mid+x)*fore.x>0:continue
-			if not rear and y<-0 and x==w:continue
-			if y==7 and (abs(x)!=1):continue
-			var ridge:=posmod(x+floori(y*.4),4)
-			var level:=2+int(ridge==1)-int(ridge==0)-int(x*lit<0)-int(y>=6)
-			Hair.dot(ink,mat,o,n+Vector2(mid+x,y),Cloth.shade(dye,level))
-	# Two independent face-framing strands. One at profile, both at
-	# frontal/quarter views. Match the upper head and avoid the eyes.
-	if not rear:
-		for side in [-1,1]:
-			if profile and side!=lean:continue
-			var sx:float=3.*side if not profile else -fore.x*1.5
-			if not profile and absf(fore.x)>.35: sx+=fore.x*.65
-			for y in range(-1,7):
-				var t:=float(y+1)/7.
-				var cx:=roundi(sx+side*sin(t*PI)*.5)
-				var level:=2+int(side==lit)-int(y>=5)
-				if y in [2,3] and not profile:
-					Hair.dot(ink,mat,o,n+Vector2(cx-side,y),Cloth.shade(dye,level-1))
-				Hair.dot(ink,mat,o,n+Vector2(cx,y),Cloth.shade(dye,level))
-	# For bare heads, part the crown rather than using a short blunt fringe.
-	# Top headgear is composed afterward and hides this area.
+	var crown_y:=-4
 	if not covered:
-		var rows:=["..233..",".233221","233.221"] if not profile else ["..233..",".233221","233222."]
-		for y in rows.size():
-			var row:String=rows[y]
+		# The old 7x7 face stamp solves at half-cell coordinates. Paint
+		# its exact upper three scalp scanlines as hair first; the larger
+		# directional crown then supplies the textured silhouette. This
+		# closes one-pixel skin leaks on fractional Guard pivots without
+		# inflating the crown or painting over the forehead/eyes.
+		var scalp:Array=["..222..",".23332.","2433321" if rear else ".23222."]
+		for y in scalp.size():
+			var row:String=scalp[y]
 			for i in row.length():
 				if row[i]==".":continue
-				var x:=i-3
-				var level:=int(row[i])+int(x*lit>0)-int(x*lit<0)
-				Hair.dot(ink,mat,o,n+Vector2(x,y-4),Cloth.shade(dye,level))
+				var x:float=(float(i)-3.5)*flip
+				Hair.dot(ink,mat,o,n+Vector2(x,float(y)-3.5),Cloth.shade(dye,2+int(x*lit>0)-int(x*lit<0)))
+	n=n.round()
+	for y in range(5 if covered else 0,rows.size()):
+		var row:String=rows[y]
+		for i in row.length():
+			if row[i]==".":continue
+			var x:=(i-4)*flip
+			var level:=int(row[i])+int(x*lit>0)-int(x*lit<0)
+			Hair.dot(ink,mat,o,n+Vector2(x,y+crown_y),Cloth.shade(dye,level))
 
 static func elder_beard(rig:RefCounted,head:Vector2,fore:Vector2,length:String,dye:Color)->void:
 	if length=="none":return

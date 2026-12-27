@@ -477,6 +477,19 @@ static func ground_image(plan:Dictionary,extent:Rect2,source:Array[Image],cancel
 	var grass_height:=grass.get_height()
 	var dirt_width:=dirt.get_width()
 	var dirt_height:=dirt.get_height()
+	# The unmodified plains/road base is an exact repeated native tile.
+	# Blit it in C++ once per tile instead of one get/set Color conversion
+	# per texel. The rare original dither edits still use the same math.
+	if not is_forest:
+		for tile_y in range(0,dims.y,base_height):
+			if cancelled.is_valid() and cancelled.call():return null
+			for tile_x in range(0,dims.x,base_width):
+				out.blit_rect(base,Rect2i(0,0,mini(base_width,dims.x-tile_x),mini(base_height,dims.y-tile_y)),Vector2i(tile_x,tile_y))
+	var meadow_cells:=PackedColorArray()
+	if is_forest:
+		meadow_cells.resize(grass_width*grass_height)
+		for y in grass_height:
+			for x in grass_width:meadow_cells[y*grass_width+x]=grass.get_pixel(x,y).darkened(.07)
 	for y in dims.y:
 		if y%8==0 and cancelled.is_valid() and cancelled.call():return null
 		var base_y:=y%base_height
@@ -485,26 +498,33 @@ static func ground_image(plan:Dictionary,extent:Rect2,source:Array[Image],cancel
 		var vein_y:=sin(float(y)*.028)*2.
 		var vein_cos:=cos(float(y)*.049)
 		for x in dims.x:
-			var world:=extent.position+Vector2(x,y)*2.
-			var local:=world-center
 			var noise:=posmod(hash(Vector3i(x,y,seed_value)),256)/255.
-			var pixel:=base.get_pixel(x%base_width,base_y)
+			# Vein math cannot affect the other 97% of texels.
+			var lighter:=noise>.97 and sin(float(x)*.037+vein_y)*vein_cos>.38
+			var darker:=noise<.014
+			var pixel:Color
 			if is_forest:
-				var meadow:=grass.get_pixel(x%grass_width,grass_y).darkened(.07)
-				pixel=pixel.lerp(meadow,forest_grass_mix(forest_cover,local))
-			if is_road:
-				var along:=local.dot(axis)
-				var across:=absf(local.cross(axis)-7.*sin(along*.025))
-				if across<30.+8.*sin(along*.037)+noise*8.:
-					pixel=dirt.get_pixel(x%dirt_width,dirt_y)
-					pixel=pixel.darkened(.05)
-				elif across<46. and noise>.78: pixel=pixel.darkened(.15)
-			# Sparse clusters and short grass blades at true native pitch,
-			# with restrained value changes rather than map-scale details.
-			var vein:=sin(float(x)*.037+vein_y)*vein_cos
-			if vein>.38 and noise>.97:
-				pixel=pixel.lightened(.045)
-			elif noise<.014: pixel=pixel.darkened(.055)
+				var local:=extent.position+Vector2(x,y)*2.-center
+				pixel=base.get_pixel(x%base_width,base_y).lerp(meadow_cells[grass_y*grass_width+x%grass_width],forest_grass_mix(forest_cover,local))
+			else:
+				var road_dirt:=false
+				var road_edge:=false
+				if is_road:
+					var local:=extent.position+Vector2(x,y)*2.-center
+					var cross:=local.cross(axis)
+					# The meander is at most 7 and both effects terminate
+					# by 46. Preserve the exact old equations near either
+					# edge; distant texels cannot possibly be affected.
+					if absf(cross)<53.01:
+						var along:=local.dot(axis)
+						var across:=absf(cross-7.*sin(along*.025))
+						road_dirt=across<30.+8.*sin(along*.037)+noise*8.
+						road_edge=not road_dirt and across<46. and noise>.78
+				if not road_dirt and not road_edge and not lighter and not darker:continue
+				pixel=dirt.get_pixel(x%dirt_width,dirt_y).darkened(.05) if road_dirt else base.get_pixel(x%base_width,base_y)
+				if road_edge:pixel=pixel.darkened(.15)
+			if lighter:pixel=pixel.lightened(.045)
+			elif darker:pixel=pixel.darkened(.055)
 			out.set_pixel(x,y,pixel)
 	return out
 

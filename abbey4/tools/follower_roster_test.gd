@@ -40,6 +40,19 @@ func button_for(demo,offer:Dictionary)->Button:
 		if child is Button and child.text.begins_with(Roster.label(offer)+"   |"):
 			return child
 	return null
+# Container geometry is deferred. Check all real rows, including the
+# separately offered dog and Back, after an actual frame layout pass.
+func rows_fit(demo)->bool:
+	var buttons:Array=demo.content.get_children().filter(func(child):return child is Button)
+	var expected:int=demo.hire_offers.size()+1+int(not demo.dog_hire_offer.is_empty())
+	if buttons.size()!=expected:return false
+	var previous_end:=-INF
+	for button:Button in buttons:
+		var box:=button.get_global_rect()
+		if not button.is_visible_in_tree() or not box.has_area() or box.position.y<previous_end-.01 or not root.get_visible_rect().encloses(box):return false
+		previous_end=box.end.y
+	return true
+
 func frames(n:=2)->void:
 	for i in n:await process_frame
 func snap(name:String)->void:
@@ -219,7 +232,7 @@ func run()->void:
 				all_previews=all_previews and clear
 		else:
 			all_previews=all_previews and preview.displayed_gear.is_empty()
-	check(all_previews,"Every knight gear cell and every noncombat portrait fits the preview without clipping")
+	check(all_previews and rows_fit(demo),"Every knight gear cell, noncombat portrait and real hire row (including dog and Back) fits without clipping")
 	check(poses_match,"All real hire portraits exactly match south-facing pose rasters: AtEase knights and Idle civilians")
 	point(Vector2(8,8))
 	await frames()
@@ -232,7 +245,7 @@ func run()->void:
 		var previous_size:=root.size
 		root.size=Vector2i(1024,576)
 		await frames(4)
-		check(root.get_visible_rect().encloses(preview.get_global_rect()) and root.get_visible_rect().encloses(knight_button.get_global_rect()),"Smaller window preserves right-hand preview and list within viewport")
+		check(root.get_visible_rect().encloses(preview.get_global_rect()) and root.get_visible_rect().encloses(knight_button.get_global_rect()) and rows_fit(demo),"Smaller window preserves right-hand preview and every hire row within viewport")
 		root.size=previous_size
 		await frames(4)
 
@@ -278,10 +291,22 @@ func run()->void:
 	check(demo._hire_offer(woman.id),"Recruit noncombat woman alongside knight")
 	check(demo.run.followers.size()==2 and demo.run.followers[0].combat and not demo.run.followers[1].combat,"Party persists combat and noncombat roles")
 	var before_bard_gold:int=demo.inventory.gold
+	# Successful hiring rebuilds the actual menu. Wait for deferred Godot
+	# Container sorting just as a user sees the next rendered input frame,
+	# rather than clicking a brand-new Button's pre-layout global rect.
+	await frames(3)
 	var hire_bard_button:=button_for(demo,bard_offer)
-	click(hire_bard_button.get_global_rect().get_center())
-	await frames()
-	check(demo.run.followers.size()==3 and demo.run.followers[2].role=="bard" and demo.run.followers[2].look==bard_offer.look and demo.inventory.gold==before_bard_gold-int(bard_offer.price),"Bard real row click recruits exact appearance and one charge")
+	var usable:=is_instance_valid(hire_bard_button) and not hire_bard_button.disabled and rows_fit(demo)
+	var bard_hovered:=false
+	if usable:
+		var target:=hire_bard_button.get_global_rect().get_center()
+		point(target)
+		await frames()
+		var current_preview=demo.dialog.find_child("HirePreview",true,false)
+		bard_hovered=is_instance_valid(current_preview) and current_preview.visible and current_preview.displayed_id==bard_offer.id
+		click(target)
+		await frames()
+	check(usable and bard_hovered and demo.run.followers.size()==3 and demo.run.followers[2].role=="bard" and demo.run.followers[2].look==bard_offer.look and demo.inventory.gold==before_bard_gold-int(bard_offer.price),"Bard visible laid-out row receives actual pointer hover/click, recruits exact appearance and one charge")
 	check(demo.stage.inhabitants.actors.filter(func(actor):return actor.role=="bard").is_empty() and not demo._hire_offer(bard_offer.id),"Bard leaves wandering population and cannot be charged twice")
 	check(demo.checkpoint(),"Checkpoint recruitments")
 	var saved:Dictionary=demo.store.load_slot(demo.run.slot)

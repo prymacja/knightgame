@@ -209,9 +209,11 @@ func bandit_attack_witness(d,frame:int)->Dictionary:
 		var ally=d.ally_target
 		if not ally.alive():return {"hit":false,"guard_hit":Vector2.INF}
 		if ally.pose_signature.is_empty():game.follower_party.prepare_visual(ally)
-		body.look=ally.rig.look.duplicate(true)
-		body.lantern_mounted=ally.rig.lantern_mounted
-		body.lantern_lit=ally.rig.lantern_lit
+		if ally.dog():body=ally.rig
+		else:
+			body.look=ally.rig.look.duplicate(true)
+			body.lantern_mounted=ally.rig.lantern_mounted
+			body.lantern_lit=ally.rig.lantern_lit
 		clip=ally.clip
 		pose_frame=ally.frame
 		heading=int(ally.pose_signature[2])
@@ -1716,11 +1718,13 @@ func _draw() -> void:
 	var follower_feet:=PackedVector2Array()
 	follower_feet.resize(8)
 	var follower_count:=0
+	var dog_mask:=0
 	if game.follower_party!=null:
 		for entry:Dictionary in game.follower_party.render_entries():
 			var foot:Vector2=entry.position
 			var index:int=entry.index
 			follower_feet[index]=foot
+			if entry.actor.dog():dog_mask |= 1<<index
 			follower_count=maxi(follower_count,index+1)
 			if not view.grow(100.).has_point(foot) or (radial and not game.in_sight(foot)):continue
 			_shade(foot,ContactShadow.FOLLOWER_SIZE)
@@ -1729,6 +1733,7 @@ func _draw() -> void:
 			else:objects.append(item)
 	game.light.set_shader_parameter("follower_count",follower_count)
 	game.light.set_shader_parameter("follower_feet",follower_feet)
+	game.light.set_shader_parameter("follower_dogs",dog_mask)
 	if game.eruption_time > 0:
 		_ritual(game.eruption,game.eruption_time/0.34,true)
 	_shade(game.player,ContactShadow.PLAYER_SIZE)
@@ -2091,7 +2096,7 @@ func _draw_follower(entry:Dictionary)->void:
 	var foot:Vector2=entry.position
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
 	var tag:float=(58.+float(entry.index)+float(int(entry.index)>=2))/255.
-	if outdoor_shadow_layer!=null:_cached_image_solar(foot,model,0.,10.)
+	if outdoor_shadow_layer!=null:_cached_image_solar(foot,model,0.,7. if entry.actor.dog() else 10.)
 	var ink:=Color.WHITE
 	var burning:bool=Burn.active(entry.actor)
 	if burning:ink.b+=Burn.OVERLAY_MARKER
@@ -2107,7 +2112,7 @@ func _draw_follower(entry:Dictionary)->void:
 	# The ally's authored active sweep is independent of the player's
 	# global reticle/trail slot. Draw only the tiny native local ribbon.
 	var a=entry.actor
-	if not entry.get("camp",false) and a.combat() and a.clip!="Jab" and a.attack_time>=0. and a.frame>=4 and a.frame<=10 and a.trail_texture!=null:
+	if not entry.get("camp",false) and a.combat() and not a.dog() and a.clip!="Jab" and a.attack_time>=0. and a.frame>=4 and a.frame<=10 and a.trail_texture!=null:
 		var texture:Texture2D=a.trail_texture
 		var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
 		draw_texture_rect(texture,Rect2(top,texture.get_size()*2.),false,Color(1,1,1,.6))
