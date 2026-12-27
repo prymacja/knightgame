@@ -246,7 +246,7 @@ func debt() -> void:
 				c._diamond(p,7,accent if j<=g.wave else bright.darkened(.68))
 	text_at(level,640,61,17,paper,true)
 
-func draw(canvas: Node2D,game,title: String) -> void:
+func draw(canvas: Node2D,game,title: String,show_vitals:=true) -> void:
 	c=canvas
 	g=game
 	key=g.arena_style
@@ -257,21 +257,25 @@ func draw(canvas: Node2D,game,title: String) -> void:
 	bright=Color(palette[4])
 	font=Menu.FONT
 	frame(c,key,base,accent,bright)
-	match key:
-		"Age of Harvest": harvest()
-		"Cyclopean: The Great Abyss","Cyclopean II: The Dreamlands": cyclopean()
-		"Darkwood": darkwood()
-		"Dungeon Lurker": lurker()
-		"Fear & Hunger": hunger()
-		"Ichorous": ichorous()
-		"Mondrayn": mondrayn()
-		"Scorched Sun": sun()
-		"Your Debt Is Paid": debt()
-	var status_origin:Vector2=Vector2(360,60) if (g.is_wilderness() or c.uses_dungeon_clock()) and key=="Your Debt Is Paid" else STATUS_ORIGINS.get(key,Vector2(282,14))
-	StatusIcons.draw(c,status_origin,StatusIcons.actor_active(g))
-	if g.god_mode():
-		var y := 142 if g.is_wilderness() or c.uses_dungeon_clock() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
-		text_at("God mode",1149,y,14,bright,true)
+	if show_vitals:
+		match key:
+			"Age of Harvest": harvest()
+			"Cyclopean: The Great Abyss","Cyclopean II: The Dreamlands": cyclopean()
+			"Darkwood": darkwood()
+			"Dungeon Lurker": lurker()
+			"Fear & Hunger": hunger()
+			"Ichorous": ichorous()
+			"Mondrayn": mondrayn()
+			"Scorched Sun": sun()
+			"Your Debt Is Paid": debt()
+		var status_origin:Vector2=Vector2(360,60) if (g.is_wilderness() or c.uses_dungeon_clock()) and key=="Your Debt Is Paid" else STATUS_ORIGINS.get(key,Vector2(282,14))
+		StatusIcons.draw(c,status_origin,StatusIcons.actor_active(g))
+		if g.god_mode():
+			var y := 142 if g.is_wilderness() or c.uses_dungeon_clock() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
+			text_at("God mode",1149,y,14,bright,true)
+	else:
+		text_at(level,640,36,17,bright,true)
+		if g.god_mode():text_at("God mode",116,34,16,bright,true)
 	if g.phase in [g.Phase.DEAD,g.Phase.WON]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(INK,.76))
 		if not g.paused:

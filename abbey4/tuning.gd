@@ -69,6 +69,9 @@ var expedition_navigation_available:=false
 var resume_button: Button
 var cycle_picker:=OptionButton.new()
 var admin_buttons: Array[Button] = []
+var vitals_debug_toggle:CheckButton
+var vitals_debug_sliders:Dictionary={}
+var vitals_debug_readouts:Dictionary={}
 var spawn_destructibles_button:Button
 var god_button:Button
 var limitless_button: Button
@@ -251,7 +254,13 @@ func _ready() -> void:
 	_build_controls(controls)
 	tabs.tab_changed.connect(func(index:int):
 		if index!=controls_tab_index: _cancel_binding())
-	var admin := _tab("Admin Commands")
+	var admin_tab := _tab("Admin Commands")
+	var admin_scroll:=ScrollContainer.new()
+	admin_scroll.horizontal_scroll_mode=ScrollContainer.SCROLL_MODE_DISABLED
+	admin_scroll.size_flags_vertical=Control.SIZE_EXPAND_FILL
+	admin_tab.add_child(admin_scroll)
+	var admin:=_page(admin_scroll)
+	admin.size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	for seconds:int in [1200,600,120,30]:
 		cycle_picker.add_item("Day–night cycle   |   %s" % ("%d min" % (seconds / 60) if seconds>=60 else "30 sec"),seconds)
 	cycle_picker.item_selected.connect(func(index:int):
@@ -281,6 +290,7 @@ func _ready() -> void:
 	)
 	limitless_button.toggle_mode = true
 	admin_buttons.append(limitless_button)
+	_build_vitals_debug(admin)
 	_build_styles(visuals,data.get("style","Default"))
 	var navigation := _tab("Navigation")
 	teleport_tab = tabs.get_tab_count() - 1
@@ -951,6 +961,56 @@ func show_pause() -> void:
 	dungeon_exit_button.visible = launch_requested.has_connections()
 	resume_button.grab_focus()
 
+func _vitals_stage()->Node:
+	if is_instance_valid(game) and game.has_method("player_mounted"):return game
+	if is_instance_valid(studio_host) and is_instance_valid(studio_host.stage) and studio_host.stage.has_method("player_mounted"):return studio_host.stage
+	return null
+
+func _build_vitals_debug(parent:Control)->void:
+	vitals_debug_toggle=CheckButton.new()
+	vitals_debug_toggle.text="Preview organ HUD values"
+	vitals_debug_toggle.tooltip_text="Test the HUD without altering combat values or the expedition save. Turn off to restore live readings."
+	parent.add_child(vitals_debug_toggle)
+	vitals_debug_toggle.toggled.connect(func(enabled:bool):
+		var stage:=_vitals_stage()
+		if is_instance_valid(stage):stage.hud.enable_debug_vitals(enabled)
+		_refresh_vitals_debug())
+	for key in ["health","stamina","sanity","sinfulness"]:
+		var row:=HBoxContainer.new()
+		parent.add_child(row)
+		var label:=Label.new()
+		label.text=key.capitalize()+" (preview)"
+		label.custom_minimum_size.x=225.
+		row.add_child(label)
+		var slider:=HSlider.new()
+		slider.min_value=0.;slider.max_value=100.;slider.step=1.
+		slider.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+		vitals_debug_sliders[key]=slider
+		row.add_child(slider)
+		var readout:=Label.new()
+		readout.custom_minimum_size.x=53.
+		row.add_child(readout)
+		vitals_debug_readouts[key]=readout
+		slider.value_changed.connect(func(value:float):
+			var stage:=_vitals_stage()
+			if is_instance_valid(stage):stage.hud.set_debug_vital(key,value*.01)
+			readout.text="%d%%"%roundi(value))
+	_refresh_vitals_debug()
+
+func _refresh_vitals_debug()->void:
+	if not is_instance_valid(vitals_debug_toggle):return
+	var stage:=_vitals_stage()
+	var valid:bool=is_instance_valid(stage) and stage.hp>0
+	var enabled:bool=valid and not stage.hud.debug_vitals.is_empty()
+	vitals_debug_toggle.disabled=not valid
+	vitals_debug_toggle.set_pressed_no_signal(enabled)
+	var values:Dictionary=stage.hud.displayed_vitals() if valid else {"health":1.,"stamina":1.,"sanity":1.,"sinfulness":0.}
+	for key in vitals_debug_sliders:
+		var slider:HSlider=vitals_debug_sliders[key]
+		slider.editable=enabled
+		slider.set_value_no_signal(float(values[key])*100.)
+		vitals_debug_readouts[key].text="%d%%"%roundi(slider.value)
+
 func _destructible_floor()->Node:
 	# The expedition intentionally does not bind tuning.game (arena
 	# admin commands must not accidentally apply to a saved run).
@@ -978,6 +1038,7 @@ func show_settings(reset_tab := true) -> void:
 	limitless_button.visible=is_instance_valid(game) # Developer-only arena fixture.
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
 	god_button.set_pressed_no_signal(values.godmode)
+	_refresh_vitals_debug()
 	if reset_tab:
 		tabs.current_tab = 0
 	_update_settings_footer(tabs.current_tab)

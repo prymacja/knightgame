@@ -153,10 +153,10 @@ func run_test()->void:
 	check(prompt.get("loot",{})==demo.cache_rewards(body) and prompt.get("loot_at",Vector2.INF)==body.position,"Preview selects the reachable marker ID and exact saved contents")
 	check(stage.hud.loot_cues.material is ShaderMaterial and stage.hud.loot_cues.material.shader.resource_path=="res://loot_marker_mask.gdshader" and stage.hud.loot_cues.material.get_shader_parameter("surfaces")==stage.surface_buffer.get_texture(),"Loot indicator is separately composed against the paired actual actor material pass")
 	var geometry:Dictionary=stage.hud.loot_preview_geometry(6)
-	check(geometry.rect.position==Vector2(18,629) and geometry.rect.end.y==702. and geometry.columns==6,"Six exposed item slots form one fixed row in the bottom-left")
+	check(geometry.rect.position==Vector2(419,629) and geometry.rect.end.y==702. and geometry.columns==6,"Six exposed item slots form one fixed row in the bottom-centred")
 	check(not geometry.has("anchor") and not geometry.has("endpoint") and not geometry.has("margin"),"Loot strip no longer references world anchor or wrapper")
 	var overflow:Dictionary=stage.hud.loot_preview_geometry(16)
-	check(overflow.columns==14 and stage.hud.loot_preview_cell(overflow,14).end.y<stage.hud.loot_preview_cell(overflow,0).position.y,"Exceptional large piles wrap upward, preserving action-hint space")
+	check(overflow.columns==12 and stage.hud.loot_preview_cell(overflow,12).end.y<stage.hud.loot_preview_cell(overflow,0).position.y,"Exceptional large piles wrap upward, preserving action-hint space")
 	var items:Array=[{"id":"sword"},{"id":"gold"},{"id":"torch"},{"id":"wooden_shield"},{"id":"oil"},{"id":"surcoat"}]
 	var first:Rect2=stage.hud.loot_preview_cell(geometry,0)
 	var second:Rect2=stage.hud.loot_preview_cell(geometry,1)

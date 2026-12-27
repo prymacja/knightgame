@@ -129,7 +129,7 @@ func run_test()->void:
 	var old_zoom:Vector2=stage.view_size
 	stage.camera+=Vector2(800.,-500.)
 	stage.view_size*=.55
-	check(stage.hud._loot_preview_layout()==original_layout and original_layout.rect.position==Vector2(18,629) and original_layout.columns==6,"Six items remain in one bottom-left row through arbitrary camera pan and zoom")
+	check(stage.hud._loot_preview_layout()==original_layout and original_layout.rect.position==Vector2(419,629) and original_layout.columns==6,"Six items remain in one bottom-centred row through arbitrary camera pan and zoom")
 	stage.camera=old_camera
 	stage.view_size=old_zoom
 	await capture("before")

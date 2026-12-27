@@ -140,6 +140,11 @@ func _initialize()->void:
 	stage.pause_game()
 	stage._physics_process(1.)
 	check(stage.boss_intro_elapsed==old_elapsed,"Pause freezes cinematic safely")
+	var before_beat:int=stage.hud.organ_clock.beat_count
+	var before_heart:float=stage.hud.organ_clock.heart_phase
+	stage.hud._update_organ_vitals(.5)
+	check(stage.hud.organ_clock.beat_count==before_beat and stage.hud.organ_clock.heart_phase==before_heart,"The new organ heartbeat also freezes during cinematic pause")
+
 	stage.resume_game()
 	# Exercise the actual focus-loss pause handler and its Continue button.
 	demo.pause_on_focus_loss()
@@ -177,6 +182,19 @@ func _initialize()->void:
 	check(stage.view_size.is_equal_approx(before_view) and stage.camera.is_equal_approx(before_player-Vector2(0,34.)-before_view*.5) and stage.hp==before_hp,"Cinematic completes and restores gameplay camera exactly")
 	stage.boss_bar._process(1.)
 	check(stage.boss_bar.opacity>=.99 and stage.boss_bar.displayed_health==1. and stage.boss_bar.TITLE=="The Vile Cock-Snake","Boss bar fades in with the required title and real maximum health")
+	# The new centered loot preview keeps its input coordinates; the boss
+	# readout lifts above the preview instead of covering the item cells.
+	var base_bar:Rect2=stage.boss_bar.bounds
+	stage.hud.loot_preview_snapshot={"loot_id":"layout audit"}
+	stage.hud.loot_preview_progress=1.
+	stage.hud.loot_preview_items.resize(13)
+	var centered:Dictionary=stage.hud._loot_preview_layout()
+	stage.boss_bar._process(0.)
+	check(not centered.is_empty() and centered.rect.get_center().x==640. and stage.boss_bar.bounds.end.y<centered.rect.position.y and stage.boss_bar.bounds.position.y<base_bar.position.y,"Boss bar lifts above the new centered multirow loot without covering cells")
+	stage.hud._clear_loot_preview()
+	stage.boss_bar._process(0.)
+	check(stage.boss_bar.bounds==base_bar,"Boss bar restores native bottom position after loot disappears")
+
 	basilisk.hp=basilisk.max_hp*.65
 	stage.boss_bar._process(1.)
 	var other=stage.actor_by_id["foe_boss1_amphisbaena"]
@@ -228,7 +246,7 @@ func _initialize()->void:
 	stage._devil(basilisk,1./60.)
 	check(stage.hp==hit_hp,"Boss recovery cannot repeat contact damage")
 	stage.enemies.assign(original_enemies)
-	stage.hp=100;stage.impulse=Vector2.ZERO;stage.invulnerable=0.
+	stage.hp=100;stage.impulse=Vector2.ZERO;stage.invulnerable=0.;stage.injury=0.
 	# Verify scaled atlas anchor in idle and attack frames; direct contact
 	# transform is the one the sword collision code also reads.
 	stage.player=BossOne.BOSS_POSITION+Vector2(174,24)

@@ -5,6 +5,16 @@ var style_hud = preload("res://styles/hud.gd").new()
 const Arms=preload("res://heraldry.gd")
 const HUDArt=preload("res://hud_art.gd")
 const StatusIcons=preload("res://status_icons.gd")
+const OrganArt=preload("res://organ_hud.gd")
+const OrganClock=preload("res://organ_vitals_clock.gd")
+const LEGACY_VITALS_VISIBLE:=false
+var organ_clock:=OrganClock.new()
+var debug_vitals:Dictionary={}
+var local_sanity:=1.
+var local_sinfulness:=0.
+var _identity_cache:String=""
+var _identity_geometry:Dictionary={}
+var organ_hover:=-1
 var crest_source:Texture2D
 var crest_display:Texture2D
 var crest_rim:Texture2D
@@ -47,6 +57,7 @@ var guard_display_item := ""
 var guard_fill := 1.
 
 func _process(delta: float) -> void:
+	_update_organ_vitals(delta)
 	if game.has_method("loot_markers"):
 		loot_cues.queue_redraw()
 		loot_prompt=game.interaction_prompt()
@@ -54,7 +65,7 @@ func _process(delta: float) -> void:
 		loot_preview_layer.queue_redraw()
 		action_hint_layer.queue_redraw()
 	var step := delta/RETICLE_FADE_SECONDS
-	var active: bool = game.hp>0 and not game.paused and game.phase!=game.Phase.WON
+	var active: bool = game.hp>0 and not game.paused and not _cinematic_active() and game.phase!=game.Phase.WON
 	var bashing:bool=active and game.bash_remaining>0.
 	var guarding: bool = active and (game.guard or game.shieldless_aim or bashing)
 	var charging:bool=active and game.mounted_charge_active()
@@ -178,7 +189,7 @@ func _slash_marker() -> Vector2:
 	return _native(origin+game.direction*game.Cut.marker_reach(game.inventory.weapon_item()))
 
 func _draw_markers(target: Node2D) -> void:
-	if game.paused or game.mounted_charge_active() or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+	if game.paused or _cinematic_active() or game.mounted_charge_active() or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
 	if game.arena_style!="Default":
 		if sword_alpha>0.:
@@ -196,7 +207,7 @@ func _draw_markers(target: Node2D) -> void:
 				target.draw_rect(Rect2(marker+Vector2(x,y),Vector2.ONE),Color(ink,opacity))
 
 func _draw_action_hint()->void:
-	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]: return
+	if game.paused or _cinematic_active() or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]: return
 	var lines:Array=[]
 	if game.has_method("mount_action_hint"):
 		var hint:String=game.mount_action_hint()
@@ -204,10 +215,18 @@ func _draw_action_hint()->void:
 	if not loot_prompt.is_empty():
 		if loot_prompt.has("camp_hint"):lines.append(loot_prompt.camp_hint)
 		lines.append(loot_prompt.text)
-	if not lines.is_empty():ActionHint.draw_lines(action_hint_layer,face,lines,PARCHMENT)
+	if not lines.is_empty():
+		var top_offset:=0.
+		var layout:=_loot_preview_layout()
+		if not layout.is_empty():
+			for i in lines.size():
+				var baseline:=ActionHint.baseline(face,lines[i],lines.size()-1-i)
+				if baseline.x<layout.rect.end.x and baseline.y>=layout.rect.position.y:
+					top_offset=maxf(top_offset,baseline.y-layout.rect.position.y+7.)
+		ActionHint.draw_lines(action_hint_layer,face,lines,PARCHMENT,top_offset)
 
 func _draw_loot_markers(target:Node2D)->void:
-	if game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
+	if game.paused or _cinematic_active() or game.phase in [game.Phase.DEAD,game.Phase.WON] or not game.has_method("loot_markers"):
 		return
 	for marker:Dictionary in game.loot_markers(Rect2(game.camera,game.view_size).grow(76.)):
 		var seed:=loot_marker_seed(marker.id,marker.position)
@@ -314,23 +333,26 @@ func _draw_loot_marker(target:Node2D,at:Vector2,rare:bool,opacity:float,seed:int
 
 # The loot strip is a fixed screen HUD, not a world-space tooltip. Real
 # slots retain the integer 2x inventory icon pitch and two-pixel gaps.
-# Reserve the bottom-right action-hint space; exceptionally many stacks
-# wrap upward rather than spilling past the viewport.
+# The centered strip leaves bottom-left throwables and ordinary
+# right-hand action hints clear. Large piles wrap upward, each row centered.
 func loot_preview_geometry(count:int)->Dictionary:
 	if count<=0: return {}
 	const CELL:=Vector2(74,75)
 	const SLOT:=Vector2(72,73)
 	const MARGIN:=18.
-	const COLUMNS:=14
+	const COLUMNS:=12
 	var columns:=mini(COLUMNS,count)
 	var rows:=ceili(float(count)/float(columns))
 	var size:=Vector2(columns,rows)*CELL-(CELL-SLOT)
-	var rect:=Rect2(Vector2(MARGIN,game.VIEW.y*2.-MARGIN-size.y),size)
-	return {"rect":rect,"columns":columns,"cell":CELL,"slot":SLOT}
+	var rect:=Rect2(Vector2(roundf((game.VIEW.x*2.-size.x)*.5),game.VIEW.y*2.-MARGIN-size.y),size)
+	return {"rect":rect,"columns":columns,"count":count,"cell":CELL,"slot":SLOT}
 
 func loot_preview_cell(layout:Dictionary,index:int)->Rect2:
 	var columns:=int(layout.columns)
-	return Rect2(Vector2(layout.rect.position.x,layout.rect.end.y-layout.slot.y)+Vector2(index%columns,-floori(float(index)/float(columns)))*Vector2(layout.cell),Vector2(layout.slot))
+	var row:=floori(float(index)/float(columns))
+	var occupied:=mini(columns,int(layout.count)-row*columns)
+	var x:float=layout.rect.position.x+roundf((columns-occupied)*Vector2(layout.cell).x*.5)
+	return Rect2(Vector2(x,layout.rect.end.y-layout.slot.y)+Vector2(index%columns,-row)*Vector2(layout.cell),Vector2(layout.slot))
 
 
 func loot_preview_index(layout:Dictionary,items:Array,mouse:Vector2)->int:
@@ -364,7 +386,7 @@ func _clear_loot_preview()->void:
 	loot_preview_layer.modulate.a=0.
 
 func _update_loot_preview(delta:float)->void:
-	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+	if game.paused or _cinematic_active() or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		_clear_loot_preview()
 		return
 	var current:Dictionary={}
@@ -400,7 +422,7 @@ func _update_loot_preview(delta:float)->void:
 		_clear_loot_preview()
 
 func _loot_preview_layout()->Dictionary:
-	if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_preview_snapshot.is_empty() or loot_preview_progress<=0.:
+	if game.paused or _cinematic_active() or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or loot_preview_snapshot.is_empty() or loot_preview_progress<=0.:
 		return {}
 	# Fixed viewport geometry is shared by drawing, hover and picking.
 	return loot_preview_geometry(loot_preview_items.size())
@@ -513,7 +535,7 @@ func _draw_loot_preview()->void:
 		Menu.draw_native_text(target,face,label.position+Vector2(6,18),hovered,15,PARCHMENT)
 
 func _barrier(target: Node2D) -> void:
-	if guard_alpha<=0. or game.paused or game.phase in [game.Phase.DEAD,game.Phase.WON]:
+	if guard_alpha<=0. or game.paused or _cinematic_active() or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
 	var foreground:=0
 	for i in game.walls.size():
@@ -546,22 +568,120 @@ func _prepare_crest() -> void:
 		crest_rim=HUDArt.crest_frame(crest_display)
 		vitals_layout=HUDArt.vital_layout(crest_display,crest_rim)
 
+func throw_slot(index:int,count:=3)->Rect2:
+	return Rect2(Vector2(18.,702.-68.-74.*(count-1-index)),Vector2(68,68))
+
 func _draw_throw_slots()->void:
 	var slots:Array[String]=game.throwables.equipped()
-	var at:=HUDArt.CREST_AT+Vector2(0,HUDArt.CREST_SIZE+7)
 	for i in slots.size():
 		var id:String=slots[i]
-		var cell:=Rect2(at+Vector2(i*74.,0),Vector2(68,68))
+		var cell:=throw_slot(i,slots.size())
 		draw_rect(cell,Color("1c1a14"),true)
 		draw_rect(cell,Color("b19563") if i==0 else Color("53452e"),false,1.)
 		draw_texture_rect(loot_art.icon(id),Rect2(cell.position+Vector2(2,2),Vector2(64,64)),false)
 		var quantity:=str(game.inventory.material_count(id))
 		Menu.draw_slot_quantity(self,face,Menu.slot_quantity_origin(cell,face,quantity),quantity)
 
-func _draw_crest() -> void:
-	var at:=HUDArt.crest_origin(crest_display)
+func _draw_crest(legacy:=false) -> void:
+	var at:Vector2=HUDArt.crest_origin(crest_display) if legacy else organ_layout().crest.position
 	draw_texture(crest_rim,at-Vector2.ONE*HUDArt.CREST_RIM)
 	draw_texture(crest_display,at)
+
+func _cinematic_active()->bool:
+	return game.has_method("boss_intro_active") and game.boss_intro_active()
+
+func _run_data()->Dictionary:
+	return game.flow.run if is_instance_valid(game.flow) and "run" in game.flow else {}
+
+func sanity()->float:
+	return OrganArt.fraction(_run_data().get("sanity",local_sanity),1.)
+
+func sinfulness()->float:
+	return OrganArt.fraction(_run_data().get("sinfulness",local_sinfulness),0.)
+
+func set_sanity(value:float)->void:
+	local_sanity=OrganArt.fraction(value,1.)
+	var run:=_run_data()
+	if not run.is_empty():run["sanity"]=local_sanity
+	queue_redraw()
+
+func set_sinfulness(value:float)->void:
+	local_sinfulness=OrganArt.fraction(value,0.)
+	var run:=_run_data()
+	if not run.is_empty():run["sinfulness"]=local_sinfulness
+	queue_redraw()
+
+func real_vitals()->Dictionary:
+	return {"health":clampf(float(game.hp)*.01,0.,1.),"stamina":clampf(game.stamina*.01,0.,1.),"sanity":sanity(),"sinfulness":sinfulness()}
+
+func displayed_vitals()->Dictionary:
+	return real_vitals() if debug_vitals.is_empty() or game.hp<=0 else debug_vitals
+
+func enable_debug_vitals(enabled:bool)->void:
+	debug_vitals=real_vitals() if enabled else {}
+	queue_redraw()
+
+func set_debug_vital(key:String,value:float)->void:
+	# Presentation-only debug override: no accidental death, save mutation,
+	# stamina consumption or changes to the future gameplay stubs.
+	if not debug_vitals.is_empty() and debug_vitals.has(key):
+		debug_vitals[key]=OrganArt.fraction(value,0.)
+		queue_redraw()
+
+func organ_layout()->Dictionary:
+	var name:=OrganArt.full_name(_run_data().get("profile",{}))
+	if _identity_geometry.is_empty() or _identity_cache!=name:
+		_identity_cache=name
+		_identity_geometry=OrganArt.layout(face,name)
+	return _identity_geometry
+
+func status_origin()->Vector2:
+	return organ_layout().status
+
+func _update_organ_vitals(dt:float)->void:
+	var values:=displayed_vitals()
+	var active:bool=game.hp>0 and not game.paused and game.phase not in [game.Phase.DEAD,game.Phase.WON] and not _cinematic_active()
+	var effort:=clampf(game.velocity.length()/150.,0.,1.)
+	if game.swing>0. or game.dodge>0. or game.throwables.active() or game.mounted_charge_active():effort=maxf(effort,.85)
+	elif game.guard:effort=maxf(effort,.32)
+	# If paused, the clock and its audio voice both freeze. A dead/zero-
+	# Blood preview does not play or move the heart. The shared clock
+	# dispatches one existing sound per animated lub-dub, at any HP.
+	if organ_clock.advance(dt,values.health,values.stamina,effort,active,game.hp>0 and values.health>0.):
+		get_tree().call_group("soundscape","heartbeat",game,values.health,organ_clock.beat_count)
+	var next:=OrganArt.hover_index(organ_layout().rings,game.pointer) if active and game.mouse_in_window else -1
+	if organ_hover!=next or active:
+		organ_hover=next
+		queue_redraw()
+
+func _draw_organ_vitals()->void:
+	_prepare_crest()
+	var layout:=organ_layout()
+	var values:=displayed_vitals()
+	_draw_crest()
+	for i in layout.lines.size():
+		Menu.draw_native_text(self,face,layout.name_at+Vector2(0.,OrganArt.NAME_SIZE+i*OrganArt.NAME_LINE),layout.lines[i],OrganArt.NAME_SIZE,PARCHMENT,Color.BLACK)
+	OrganArt.draw_reticle(self,layout.rings[0],0,values.health,organ_clock.heart_frame(),values.sinfulness)
+	OrganArt.draw_reticle(self,layout.rings[1],1,values.stamina,organ_clock.lungs_frame(),0.)
+	OrganArt.draw_reticle(self,layout.rings[2],2,values.sanity,0,values.sanity)
+	StatusIcons.draw(self,status_origin(),StatusIcons.actor_active(game))
+	if organ_hover>=0 and not game.paused and not _cinematic_active():
+		var caption:String=OrganArt.LABELS[organ_hover]
+		var width:=ceilf(face.get_string_size(caption,HORIZONTAL_ALIGNMENT_LEFT,-1,18).x)+16.
+		var box:Rect2=layout.rings[organ_hover]
+		var tip:=Rect2(Vector2(minf(1254.-width,box.end.x+10.),box.get_center().y-14.),Vector2(width,28.))
+		if tip.intersects(box):tip.position.x=box.position.x-width-10.
+		draw_rect(tip,Color("141310"))
+		draw_rect(tip,Color("53452e"),false,1.)
+		Menu.draw_native_text(self,face,tip.position+Vector2(8.,20.),caption,18,PARCHMENT)
+
+func _draw_legacy_vitals()->void:
+	_prepare_crest()
+	HUDArt.draw_meter(self,vitals_layout.health.at,HUDArt.HEALTH_SIZE,game.hp,HUDArt.HEALTH_TINT,vitals_layout.health.hidden)
+	HUDArt.draw_meter(self,vitals_layout.stamina.at,HUDArt.STAMINA_SIZE,game.stamina,HUDArt.STAMINA_TINT,vitals_layout.stamina.hidden)
+	_draw_crest(true)
+	var status_at:Vector2=vitals_layout.health.at+Vector2(HUDArt.HEALTH_SIZE.x*HUDArt.PITCH+8.,0.)
+	StatusIcons.draw(self,status_at,StatusIcons.actor_active(game))
 
 func location_title() -> String:
 	# The regional title remains part of the encounter plan; it is
@@ -579,22 +699,20 @@ func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
 	var title := "" if uses_dungeon_clock() else location_title()
 	if game.arena_style!="Default":
-		style_hud.draw(self,game,title)
+		if not LEGACY_VITALS_VISIBLE:
+			_draw_organ_vitals()
+			_draw_throw_slots()
+		style_hud.draw(self,game,title,LEGACY_VITALS_VISIBLE)
 		return
-	else:
-		_prepare_crest()
-		HUDArt.draw_meter(self,vitals_layout.health.at,HUDArt.HEALTH_SIZE,game.hp,HUDArt.HEALTH_TINT,vitals_layout.health.hidden)
-		HUDArt.draw_meter(self,vitals_layout.stamina.at,HUDArt.STAMINA_SIZE,game.stamina,HUDArt.STAMINA_TINT,vitals_layout.stamina.hidden)
-		_draw_crest()
-		var status_at:Vector2=vitals_layout.health.at+Vector2(HUDArt.HEALTH_SIZE.x*HUDArt.PITCH+8.,0.)
-		StatusIcons.draw(self,status_at,StatusIcons.actor_active(game))
-		_draw_throw_slots()
-		if game.god_mode():
-			_words("God mode",Vector2(1148,142 if game.is_wilderness() or uses_dungeon_clock() else 91),16,GOLD)
-		if not title.is_empty():_words(title,Vector2(1148,44),17)
-		for i in (0 if expedition else 3):
-			_diamond(Vector2(1124+24*i,63),6,GOLD)
-			_diamond(Vector2(1124+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
+	if LEGACY_VITALS_VISIBLE:_draw_legacy_vitals()
+	else:_draw_organ_vitals()
+	_draw_throw_slots()
+	if game.god_mode():
+		_words("God mode",Vector2(116,34),16,GOLD)
+	if not title.is_empty():_words(title,Vector2(640,36),17)
+	for i in (0 if expedition else 3):
+		_diamond(Vector2(616+24*i,63),6,GOLD)
+		_diamond(Vector2(616+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
 	if game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		draw_rect(Rect2(0,0,1280,720),Color(0.015,0.017,0.016,0.72))
 		if not game.paused:

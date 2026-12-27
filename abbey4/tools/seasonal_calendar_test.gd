@@ -268,7 +268,7 @@ func dungeon_layout_ok(demo)->bool:
 	var date_rect:Rect2=demo.date_hud.get_global_rect()
 	var floor_rect:Rect2=demo.floor_hud.get_global_rect()
 	var view:=root.get_visible_rect()
-	return demo.date_hud.visible and demo.floor_hud.visible and not demo.day_night_dial.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes) and demo.floor_hud.text==demo.stage.floor_title() and demo.stage.hud.uses_dungeon_clock() and view.encloses(date_rect) and view.encloses(floor_rect) and not date_rect.intersects(floor_rect) and date_rect.position.x>=800. and is_equal_approx(date_rect.end.x,floor_rect.end.x) and demo.date_hud.get_theme_font("font")==demo.face and demo.floor_hud.get_theme_font("font")==demo.face and demo.date_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE and demo.floor_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE
+	return demo.date_hud.visible and demo.floor_hud.visible and not demo.day_night_dial.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes) and demo.floor_hud.text==demo.stage.floor_title() and demo.stage.hud.uses_dungeon_clock() and view.encloses(date_rect) and view.encloses(floor_rect) and not date_rect.intersects(floor_rect) and date_rect.end.x<=demo.stage.hud.organ_layout().crest.position.x-12. and is_equal_approx(date_rect.end.x,floor_rect.end.x) and demo.date_hud.get_theme_font("font")==demo.face and demo.floor_hud.get_theme_font("font")==demo.face and demo.date_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE and demo.floor_hud.mouse_filter==Control.MOUSE_FILTER_IGNORE
 
 func check_floor_clock(demo,place:String)->void:
 	var floor_stage=demo.stage

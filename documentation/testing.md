@@ -73,3 +73,5 @@ For local programmatic tests use isolated APPDATA/LOCALAPPDATA or
 XDG_DATA_HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME so that development
 saves and user settings are not touched. Tests that exercise mutable
 runtime configuration must restore any repo-local tuning changes.
+
+Organ HUD verification: `tools/hud_vitals_test.gd` preserves the old bar asset audit and independently verifies all 303 depletion states, anatomy poses/tints, real run identity, render pixels at all four endpoint witnesses, clamped save stubs, preview controls, hover and centered loot/throwables. `tools/organ_heartbeat_test.gd` validates the one-clock cue path and may additionally be run with PulseAudio to measure the decoded imported pulse at the master bus (one set of two impulses).

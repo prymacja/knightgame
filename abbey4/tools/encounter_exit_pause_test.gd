@@ -35,7 +35,7 @@ func click_button(demo,words:String)->void:
 	Picker.click(root,demo,words)
 	await frames()
 func pause_timers(sound)->Array:
-	return [sound.refresh,sound.detail_wait,sound.deep_wait,sound.cough_wait,sound.breath_wait,sound.heart_wait,sound.animal_tick,sound.workshop_wait]
+	return [sound.refresh,sound.detail_wait,sound.deep_wait,sound.cough_wait,sound.breath_wait,sound.heartbeat_requests,sound.animal_tick,sound.workshop_wait]
 func capture(name:String)->void:
 	if DisplayServer.get_name()=="headless" or "--preview" not in OS.get_cmdline_user_args():return
 	await RenderingServer.frame_post_draw

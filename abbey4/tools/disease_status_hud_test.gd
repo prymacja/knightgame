@@ -309,18 +309,18 @@ func run()->void:
 	check(Icons.actor_active(g)==Icons.ORDER,"Burn, disease and poison coexist independently without stacking duplicate slots")
 	if graphical:
 		var raw:Image=g.frame.get_texture().get_image()
-		var at:Vector2=g.hud.vitals_layout.health.at+Vector2(Hudson.HEALTH_SIZE.x*Hudson.PITCH+8.,0.)
+		var at:Vector2=g.hud.status_origin()
 		var boxes:=Icons.cells(at,Icons.actor_active(g))
 		var exact:=true
 		for i in boxes.size():exact=rendered_icon(raw,Icons.ORDER[i],Vector2i(boxes[i].position)) and exact
-		check(exact and boxes[0].position.x>at.x-1.,"Actual lit game framebuffer matches all 4800 native-pitch status texel copies in right-of-vitals row")
+		check(exact and boxes[0].position.x>at.x-1.,"Actual lit game framebuffer matches all 4800 native-pitch status texel copies in beside-reticles row")
 		capture("combat-three")
 	Burn.clear(g);Poison.clear(g)
 	g._process(0.);g.hud.queue_redraw()
 	await frame()
 	check(Icons.actor_active(g)==["diseased"],"Expiring acute statuses immediately compacts the remaining disease icon")
 	if graphical:
-		var raw:Image=g.frame.get_texture().get_image();var at:Vector2=g.hud.vitals_layout.health.at+Vector2(Hudson.HEALTH_SIZE.x*Hudson.PITCH+8.,0.)
+		var raw:Image=g.frame.get_texture().get_image();var at:Vector2=g.hud.status_origin()
 		check(rendered_icon(raw,"diseased",Vector2i(at)),"Disease occupies first active slot after acute statuses clear")
 		capture("combat-disease")
 	g.ignite_player();g.poison_player();demo.sleep_until_dawn()

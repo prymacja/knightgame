@@ -7,7 +7,11 @@ var refresh := 0.
 var detail_wait := 5.
 var deep_wait := 24.
 var breath_wait := 0.
-var heart_wait := 0.
+# Timing lives exclusively in the active organ HUD clock. This records
+# dispatched requests, including silent Dummy runs, for pause/sync audits.
+var heartbeat_requests:=0
+var heartbeat_stage:=0
+var heartbeat_serial:=-1
 var cough_wait := 8.
 var previous_stage := 0
 var previous_position := Vector2.ZERO
@@ -153,6 +157,7 @@ func _update_ambient_pause(flow)->void:
 
 func _process(dt:float) -> void:
 	_update_ambient_pause(get_parent())
+	_sync_heartbeat_stage(get_parent())
 	if ambient_paused:return
 	_nearby(get_parent(),dt)
 	if audio_output:_travel(get_parent())
@@ -277,11 +282,7 @@ func _details(indoors:bool,stage) -> void:
 		deep_wait=rng.randf_range(38.,102.)
 		play("groan",-24.,rng.randf_range(.48,.83),.075,Vector2.INF,true)
 	if not stage.has_method("_enemy_sprite") or stage.paused or stage.hp<=0:return
-	heart_wait-=.1
 	breath_wait-=.1
-	if stage.hp<26 and heart_wait<=0.:
-		heart_wait=1.1+stage.hp*.019
-		play("pulse",-15.,.95,.075,Vector2.INF,true)
 	if stage.stamina<stage.stamina_cap*.18 and breath_wait<=0.:
 		breath_wait=rng.randf_range(2.,3.8)
 		play("pant",-19.,.9,.075,Vector2.INF,true)
@@ -352,6 +353,41 @@ func _load_samples(cue:String)->void:
 	for path in sample_paths[cue]:takes.append(load(path))
 	samples[cue]=takes
 
+func _active_heartbeat_stage(flow):
+	var stage=flow.active
+	if flow.destination=="expedition" and is_instance_valid(stage):stage=stage.stage
+	if not is_instance_valid(stage) or not stage.has_method("player_mounted"):return null
+	return stage
+
+func _sync_heartbeat_stage(flow)->void:
+	var stage=_active_heartbeat_stage(flow)
+	var alive:bool=is_instance_valid(stage) and stage.hp>0 and is_instance_valid(stage.hud)
+	if alive and not stage.hud.debug_vitals.is_empty():alive=float(stage.hud.debug_vitals.health)>0.
+	var id:int=stage.get_instance_id() if alive else 0
+	if heartbeat_stage==id:
+		if id!=0 and not pool.is_empty() and not ambient_paused and pool[0].playing:
+			pool[0].stream_paused=stage.has_method("boss_intro_active") and stage.boss_intro_active()
+		return
+	heartbeat_stage=id
+	heartbeat_serial=-1
+	if not pool.is_empty():
+		pool[0].stop()
+		pool[0].stream_paused=false
+
+func heartbeat(stage,blood:float,serial:int)->void:
+	var flow=get_parent()
+	if not is_instance_valid(stage) or stage!=_active_heartbeat_stage(flow) or stage.paused or stage.hp<=0:return
+	_update_ambient_pause(flow)
+	_sync_heartbeat_stage(flow)
+	# Suppress duplicate dispatch for a repeated draw or a stale actor.
+	if ambient_paused or (stage.has_method("boss_intro_active") and stage.boss_intro_active()) or serial==heartbeat_serial:return
+	heartbeat_serial=serial
+	heartbeat_requests+=1
+	# Both original pulse takes have two peaks ~.02 / .24 seconds from
+	# start; exact pitch retains that timing across all health levels.
+	# The one cue is quiet at full Blood and louder when wounded.
+	play("pulse",lerpf(-15.,-32.,clampf(blood,0.,1.)),1.,0.,Vector2.INF,true)
+
 func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2.INF,ambient_voice:=false) -> void:
 	if not audio_output or (ambient_voice and ambient_paused):return
 	_load_samples(cue)
@@ -359,6 +395,9 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2
 	var now := Time.get_ticks_msec()
 	if now < next_cue.get(cue,0):return
 	for voice in pool:
+		# Reserve a single existing pool voice for the heartbeat so combat
+		# effects cannot starve the visible pulse. Other cues use the rest.
+		if (voice==pool[0])!=(cue=="pulse"):continue
 		if voice.playing or voice.stream_paused:continue
 		var takes:Array = samples[cue]
 		var bag:Array=remaining.get_or_add(cue,[])
@@ -378,7 +417,7 @@ func play(cue:String,db:float=-10.,pitch:float=1.,gap:float=.075,offset:=Vector2
 			voice.bus=channels.get(side,room_bus)
 		voice.stream=takes[i]
 		voice.volume_db=db+rng.randf_range(-1.5,.5)
-		voice.pitch_scale=pitch*rng.randf_range(.94,1.06)
+		voice.pitch_scale=pitch if cue=="pulse" else pitch*rng.randf_range(.94,1.06)
 		voice.play()
 		return
 
