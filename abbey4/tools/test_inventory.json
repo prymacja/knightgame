@@ -891,7 +891,7 @@
     {
       "script": "wolf_pack_test.gd", "gpu_only": false,
       "reason": "Real warning, moving stalking ring, pounce and grounded follow-up bites, finite alert sharing, death/stun reallocation and shield contact.",
-      "args": [], "expected": ["Wolf pack audit: 23 checks, 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Wolf pack audit: 28 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "animal_idle_art_test.gd", "gpu_only": false,

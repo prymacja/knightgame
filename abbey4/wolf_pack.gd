@@ -26,8 +26,12 @@ func prepare(game,dt:float)->void:
 	clock+=dt
 	reconsider-=dt
 	var alive:Array=[]
+	# Underground, an unlit wolf has not entered combat and must not
+	# occupy a ring slot or reserve the turn of an illuminated packmate.
+	# The standalone combat fixture and outdoor encounters have no such gate.
+	var needs_discovery:bool=game.has_method("wolf_pack_requires_discovery") and game.wolf_pack_requires_discovery()
 	for d in game.enemies:
-		if d.hp>0. and is_wolf(d) and d.tactic not in ["flee","enraged"]:alive.append(d)
+		if d.hp>0. and is_wolf(d) and (not needs_discovery or d.flight_lit) and d.tactic not in ["flee","enraged"]:alive.append(d)
 	for d in last_bite.keys():
 		if d not in alive:last_bite.erase(d)
 	if alive.size()<2:

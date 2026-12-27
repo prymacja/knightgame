@@ -1470,6 +1470,11 @@ func _wake_camp_bandit(foe:Devil)->bool:
 	foe.mode="idle"
 	return true
 
+# Wary wolves must each have encountered the carried light before
+# joining a combat pack. Wilderness keeps its original collective hunt.
+func wolf_pack_requires_discovery()->bool:
+	return not is_wilderness()
+
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
 	if _wake_camp_bandit(foe):
@@ -1510,7 +1515,7 @@ func _devil(foe: Devil, dt: float) -> void:
 			# A nearby packmate or brigand who sees the party alerts companions.
 			# Copy only a live deadline, never extend it recursively.
 			for ally:Devil in enemies:
-				if ally!=foe and ((foe.creature=="bandit" and ally.creature=="bandit") or (WolfPack.is_wolf(foe) and WolfPack.is_wolf(ally))) and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<pow(WolfPack.NEIGHBOR if WolfPack.is_wolf(foe) else 160.,2) and _clear_path(ally.pos,foe.pos):
+				if ally!=foe and ((foe.creature=="bandit" and ally.creature=="bandit") or (WolfPack.is_wolf(foe) and WolfPack.is_wolf(ally) and (is_wilderness() or ally.flight_lit))) and ally.hp>0. and ally.pos.distance_squared_to(foe.pos)<pow(WolfPack.NEIGHBOR if WolfPack.is_wolf(foe) else 160.,2) and _clear_path(ally.pos,foe.pos):
 					alerted_until[foe]=maxf(float(alerted_until.get(foe,0.)),float(alerted_until.get(ally,0.)))
 		if foe.tactic not in ["shadow","angry","flee","enraged"] and clock >= alerted_until.get(foe, 0.) and foe.velocity.length_squared() < 4.:
 			if not (foe.creature=="giant_toad" and foe.mode=="walk" and EnemyKind.hop_landing_pending(foe.stride*1.5/TAU)):
