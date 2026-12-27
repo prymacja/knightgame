@@ -78,7 +78,10 @@ func run()->void:
 				reset_contact(scene)
 				var first=contact_probe(game,scene,tex,cells[0],game.player+Vector2(65,0))
 				var second=contact_probe(game,scene,tex,cells[1],game.player+Vector2(45,0))
-				game.enemies.assign([second,first])
+				# Reverse the physical order on thrust so a list-order hit cannot
+				# accidentally satisfy the first-contact rule.
+				var lodges:bool=weapon=="halberd" and cut==Cut.THRUST
+				game.enemies.assign([first,second] if lodges else [second,first])
 				scene._trace_trail()
 				check(scene.touched.has(first) and scene.touched.has(second),weapon+" both potential targets overlap native stroke")
 				var expected_first=first
@@ -101,6 +104,23 @@ func run()->void:
 					var phase_before:float=game.swing_phase()
 					game._knight(1./60.,Vector2.ZERO,false)
 					check(game.swing_phase()<phase_before and other.hp==8.,label+" recoil reverses")
+				elif lodges:
+					check(first.hp==8. and is_equal_approx(second.hp,8.-damage) and game._stab_lodged() and game._stab_contact_closed(),label+" lodges only at the nearest physical target, independent of list order")
+					check(not game._mace_recoiling() and is_equal_approx(game.inventory.condition_of(weapon),.98),label+" one condition tick, no mace recoil")
+					check(game.stab_pending_target==second and second.velocity.is_zero_approx() and is_equal_approx(game.stab_pending_velocity.length(),Cut.HALBERD_THRUST_PUSH),label+" original exact shove deferred until withdrawal")
+					check(is_zero_approx(float(game.light.get_shader_parameter("trail_alpha"))),label+" invisible thrust contact, no visual ribbon")
+					var held_phase:float=game.swing_phase()
+					var pending_id:int=game.swing_id
+					var held:=true
+					for i in 10:
+						game._knight(1./60.,Vector2.ZERO,false)
+						game._sweep()
+						held=held and game._stab_lodged() and is_equal_approx(game.swing_phase(),held_phase) and game.swing_id==pending_id and first.hp==8. and is_equal_approx(second.hp,8.-damage)
+					check(held,label+" frozen extended pose never repeats or pierces another target")
+					for i in 60:
+						if not game._stab_lodged():break
+						game._knight(1./60.,Vector2.ZERO,false)
+					check(not game._stab_lodged() and game.swing_id==pending_id and is_equal_approx(second.velocity.length(),Cut.HALBERD_THRUST_PUSH) and game._stab_contact_closed(),label+" withdrawal applies original force without reopening contact")
 				else:
 					check(is_equal_approx(first.hp,8.-damage) and is_equal_approx(second.hp,8.-damage),label+" hits both targets at expected damage")
 					check(not game._mace_recoiling() and is_equal_approx(game.inventory.condition_of(weapon),.98),label+" continues stroke and wears once")
@@ -128,8 +148,13 @@ func run()->void:
 
 func live_real_masks(game)->void:
 	# Several actual enemy atlas silhouette positions in the real arena.
-	for weapon in ["halberd","battle_axe","torch"]:
-		held_trace(game,weapon,0,false)
+	for case in [["halberd",false],["halberd",true],["battle_axe",false],["torch",false]]:
+		var weapon:String=case[0]
+		var alt:bool=case[1]
+		var cut:=Cut.attack_cut(weapon,alt,0)
+		var lodges:bool=weapon=="halberd" and cut==Cut.THRUST
+		var label:=weapon+" thrust" if lodges else weapon
+		held_trace(game,weapon,cut,alt)
 		# A real attack clears active guard: the preceding shield block probe
 		# deliberately held guard, so avoid an impossible combined screenshot.
 		game.guard=false
@@ -152,18 +177,22 @@ func live_real_masks(game)->void:
 				reset_contact(scene)
 				scene.trace_headless()
 				if scene.touched.has(d):
-					if found.is_empty() or Vector2(found[0].pos).distance_to(d.pos)>18.:
+					if found.is_empty() or (absf(Vector2(found[0].pos).distance_to(game.player)-d.pos.distance_to(game.player))>18. if lodges else Vector2(found[0].pos).distance_to(d.pos)>18.):
 						found.append(d)
 						if found.size()==2: break
 			if found.size()==2:break
-		check(found.size()==2,weapon+" two actual enemy atlas mask overlaps")
+		check(found.size()==2,label+" two actual enemy atlas mask overlaps")
 		if found.size()!=2:continue
+		if lodges:
+			found.sort_custom(func(a,b):return Vector2(a.pos).distance_squared_to(game.player)>Vector2(b.pos).distance_squared_to(game.player))
 		game.enemies.assign(found)
 		reset_contact(scene)
 		scene.trace_headless()
-		check(scene.touched.has(found[0]) and scene.touched.has(found[1]),weapon+" simultaneous real atlas intersections")
+		check(scene.touched.has(found[0]) and scene.touched.has(found[1]),label+" simultaneous real atlas intersections")
 		game._sweep()
-		check(int(found[0].hp<8.)+int(found[1].hp<8.)==(1 if weapon=="torch" else 2),weapon+" correct real-mask pass-through count")
+		check(int(found[0].hp<8.)+int(found[1].hp<8.)==(1 if weapon=="torch" or lodges else 2),label+" correct real-mask pass-through count")
+		if lodges:
+			check(found[0].hp==8. and is_equal_approx(found[1].hp,8.-Cut.SPEAR_THRUST_DAMAGE) and game._stab_lodged(),label+" held blade lodges into nearest genuine atlas target only")
 		if DisplayServer.get_name()!="headless":
 			# Flush the two-stage viewport; one frame may still contain the
 			# previous pose's light sheet. Advance the actual spark simulation
@@ -177,7 +206,8 @@ func live_real_masks(game)->void:
 				await RenderingServer.frame_post_draw
 			check(scene.knight.primary==weapon,weapon+" actual rendered pose matches current item")
 			if weapon=="torch":check(is_zero_approx(float(game.light.get_shader_parameter("trail_alpha"))),"Torch recoil never binds a stale white metal ribbon")
-			var path:=OS.get_temp_dir().path_join("weapon-expansion-"+weapon+".png")
+			if lodges:check(is_zero_approx(float(game.light.get_shader_parameter("trail_alpha"))) and game._stab_lodged(),label+" actual rendered held pose has no ribbon")
+			var path:=OS.get_temp_dir().path_join("weapon-expansion-"+weapon+("-thrust" if lodges else "")+".png")
 			root.get_texture().get_image().save_png(path)
 			print("Actual gameplay capture ",path)
 

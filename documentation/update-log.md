@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T16:22:30+01:00 — Lodged halberd thrust regression witness
+
+- Correct obsolete halberd alternate-thrust multi-target oracle after the intended lodged-stab change. Both hands now prove nearest-target contact against reversed actor ordering, one wear tick, original delayed shove, constant extended pose with no trail, closed contact throughout withdrawal; a real two-enemy atlas witness repeats the case. Primary halberd slash and both axe attacks still require exact multi-target damage. No runtime or weapon art changes. Headless weapon expansion 2,193/2,193, actual Compatibility 2,199/2,199 (held-thrust screenshot inspected); Studio 33, follower native contact 480, pole weapon 4,852, combat refinements 127 and continuous aim 12,936 focused headless checks also passed. Affected: `abbey4/tools/weapon_expansion_test.gd`, combat guide.
+
 ## 2026-12-27T16:14:09+01:00 — Register the complete dungeon camp audit
 
 - Corrected the stale graphical success string for `abbey4/tools/dungeon_camp_test.gd`; actual Compatibility completed all 61 checks without failures, including the three organ-HUD assertions that increased the earlier 58-check inventory. This only changes exact runner evidence, not the test or runtime.
