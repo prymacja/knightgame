@@ -21,6 +21,12 @@ func checkpoint(label:String)->Image:
 	for pair in [[lit,"lit"],[pigment,"pigment"],[material,"material"]]:
 		if pair[0].save_png(output.path_join(label+"_"+pair[1]+".png"))!=OK:
 			failures+=1
+	if game.reduced_light_viewport!=null:
+		if game.reduced_light_viewport.get_texture().get_image().save_png(output.path_join(label+"_light_pass.png"))!=OK:
+			failures+=1
+	if "--capture-frame" in OS.get_cmdline_user_args():
+		if game.frame.get_texture().get_image().save_png(output.path_join(label+"_frame.png"))!=OK:
+			failures+=1
 	if "--images-only" in OS.get_cmdline_user_args():return lit
 	# All passes are still live; get_image synchronizes GPU completion.
 	var times:Array[float]=[]

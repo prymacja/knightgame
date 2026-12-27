@@ -2,6 +2,9 @@ shader_type canvas_item;
 render_mode unshaded;
 uniform vec2 camera;
 uniform float span=.5;
+// The display texture stays 1280×720 when Intel UHD renders this pass at
+// 640×360. Keep world coordinates tied to the source texture's texel pitch.
+uniform vec2 source_pixel_size=vec2(.00078125,.0013888889);
 uniform float global_light = 0.;
 // Generated dungeon only: an unlit knight no longer produces magic
 // candlelight. The touch-sense overlay is not a physical emitter.
@@ -1024,7 +1027,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 }
 
 void fragment() {
-	vec2 RES = 1./TEXTURE_PIXEL_SIZE;
+	vec2 RES = 1./source_pixel_size;
 	vec2 px = floor(UV*RES);
 	vec2 uv = (px+.5)/RES;
 	vec2 world = camera+px*2.+1.;
@@ -1076,10 +1079,10 @@ void fragment() {
 			&& injury<=0. && eruption_time<=0. && !(aetherial_visible && aetherial_contour(surface_at(uv).b)))) {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {
-		vec2 h=vec2(TEXTURE_PIXEL_SIZE.x,0.), v=vec2(0.,TEXTURE_PIXEL_SIZE.y);
+		vec2 h=vec2(source_pixel_size.x,0.), v=vec2(0.,source_pixel_size.y);
 		vec3 result=shade(texture(TEXTURE,uv).rgb,
 			texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb,
-			texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
+			texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,source_pixel_size,world,lamp_gap);
 		vec3 tag=surface_at(uv);
 		int span_id=int(round(tag.g*32.))-1-FIRST_LINTEL;
 		float cover_opacity=1.;
@@ -1100,7 +1103,7 @@ void fragment() {
 		if (cover_opacity<.999) {
 			vec3 below=shade(texture(under_color,uv).rgb,
 				texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb,
-				texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
+				texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,source_pixel_size,world,lamp_gap);
 			result=mix(below,result,cover_opacity);
 		}
 		COLOR=vec4(result,1.);

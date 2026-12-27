@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T18:09:27+01:00 — Intel UHD lighting pass performance fallback
+
+- `abbey4/abbey.gd` and `abbey4/lantern.gdshader`: regular launches on Intel UHD render only the expensive world-light shader at 640×360, then nearest-upscale into the unchanged 1280×720 compositor. World/material buffers, actors, incense, HUD and final frame stay native size. The source-pixel uniform preserves world-coordinate mapping. Script-driven graphical tests stay full resolution unless explicitly forced.
+- On the local Intel UHD OpenGL Compatibility renderer, fenced dungeon-night median/p95 went 53.106/76.783 → 39.508/40.558 ms; eight close fire zones went 86.902/119.220 → 65.940/76.371 ms. Shared-load runs varied; these are not game-wide FPS promises. Final-scale captures were reviewed and the lighting audit passed with zero failures for day/night, distant/near fire, repeated night and blood reflection.
+- `abbey4/tools/lighting_optimization_audit.gd` can optionally capture final frames. Updated `documentation/performance-gauntlet.md` with measurements, hardware scope and visual tradeoff.
+
 ## 2026-12-27T17:41:49+01:00 — AtEase runtime fixture follows genuine resident mount state
 
 - `abbey4/tools/at_ease_runtime_test.gd`: Windows CI selected the first three of five Town knights, although three or four now ride. Independent baseline reproduced six failed assertions: two mounted witnesses used real native saddle key z=3, one on-foot witness passed; the old test forcibly called the pedestrian-only `_stop` on riders, which live mounting dispatch never does. Run the existing duration, motion, exact cached native planted pose and exit checks for every real on-foot knight across actual initial entry and two deterministic population variants (at least three independent witnesses), and independently test that actual mounted knights pause and resume with native saddle keys and never plant a weapon. No production behavior or layout changes.
