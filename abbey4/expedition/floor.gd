@@ -1434,8 +1434,9 @@ func _devil(foe: Devil, dt: float) -> void:
 	if BeeSwarm.untouchable(foe) or foe.creature=="crow":
 		super._devil(foe,dt)
 		return
-	EnemyTactics.update_wounded(foe,self)
-	if _dungeon_flight_step(foe,dt):return
+	if not is_wilderness() and not EnemyKind.wildlife(foe.creature):
+		EnemyTactics.update_wounded(foe,self)
+		if _dungeon_flight_step(foe,dt):return
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 370. if foe.boss_one else 230.
 		if Bindings.held("sneak"):
