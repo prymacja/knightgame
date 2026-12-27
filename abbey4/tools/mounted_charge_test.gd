@@ -134,7 +134,13 @@ func run()->void:
 	# contact as the horse advances; no ram occurs before the pole hits.
 	stage.player=origin;stage.horse_drive.reset(heading)
 	stage.stamina=100.;stage.direction=heading;gear.body.right_arm="spear";gear.body.left_arm="shield";gear.set_condition("spear",1.,false)
-	var moving_target=dummy(stage,origin+heading*145.)
+	# The actual widened corridor includes the target radius plus its
+	# interpolation tolerance. Start eight units beyond that full envelope,
+	# but close enough for the subsequent real resolved movement to cross.
+	var moving_target=dummy(stage,origin)
+	var tolerance:float=moving_target.radius+Floor.CHARGE_RADIUS+Floor.CHARGE_SAMPLE_PAD
+	moving_target.pos=origin+heading*(Floor.CHARGE_REACH+tolerance+8.)
+	check(Floor.charge_gap(moving_target.pos,origin,origin,heading)>tolerance,"Moving witness begins beyond the complete widened stationary corridor")
 	stage.enemies.assign([moving_target])
 	attack(true);ticks(stage,18)
 	check(moving_target.hp==50.,"Target initially outside the point cannot take a stationary hit")

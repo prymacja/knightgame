@@ -89,9 +89,8 @@ func stats(values:Array)->String:
 	return "p50 %.3f/p95 %.3f/max %.3f"%[values[values.size()/2],values[mini(values.size()-1,ceili(values.size()*.95)-1)],values[-1]]
 # Original dictionary insertion/rank scan, kept independent of the
 # production rank-sort. Compare exact contact position, not merely hit count.
-func legacy_head(game)->Dictionary:
+func legacy_contacts(game)->Dictionary:
 	var scene=game.painting
-	var box:=Rect2(scene.trace_top,Vector2(scene.knight.spark.get_size())*2.)
 	var contacts:Dictionary={}
 	var width:int=scene.knight.spark.get_width()
 	if scene.sword_motion!=null and scene.sword_motion_id==game.swing_id and scene.sword_motion_is_mace:
@@ -109,6 +108,11 @@ func legacy_head(game)->Dictionary:
 				var p:Vector2i=q+delta
 				if p.x<0 or p.y<0 or p.x>=size.x or p.y>=size.y:continue
 				if not contacts.has(p) or int(old[q])<int(contacts[p]):contacts[p]=old[q]
+	return contacts
+
+func legacy_head(game,contacts:Dictionary)->Dictionary:
+	var scene=game.painting
+	var box:=Rect2(scene.trace_top,Vector2(scene.knight.spark.get_size())*2.)
 	var results:Dictionary={}
 	for enemy in scene.enemy_poses:
 		var data:Array=scene.enemy_poses[enemy]
@@ -132,9 +136,78 @@ func legacy_head(game)->Dictionary:
 		if rank!=2147483647: results[enemy]=[rank,point]
 	return results
 
+# Independently expand the original pigment + fresh-motion support by a
+# Euclidean disk; never read the production grown BitMap. The old exact
+# sample (including the original spear cross margin) remains authoritative.
+# For near misses, find the earliest original neighbouring sample, breaking
+# equal ranks by the first native enemy texel in row-major order.
+func expanded_head(game,contacts:Dictionary,exact:Dictionary)->Dictionary:
+	var scene=game.painting
+	var expanded:=exact.duplicate()
+	var size:Vector2i=scene.knight.spark.get_size()
+	var native:=Rect2i(Vector2i.ZERO,size)
+	var radius:=3 if game._strike_weapon()=="spear" and game.swing_alt and game.cut!=Cut.THRUST else 2
+	var offsets:Array[Vector2i]=[]
+	for y in range(-radius,radius+1):
+		for x in range(-radius,radius+1):
+			if x*x+y*y<=radius*radius:offsets.append(Vector2i(x,y))
+	var occupied:Dictionary={}
+	var image:Image=scene.knight.spark
+	var bytes:=image.get_data()
+	var used:=image.get_used_rect()
+	for y in range(used.position.y,used.end.y):
+		for x in range(used.position.x,used.end.x):
+			if bytes[(y*size.x+x)*4+3]>=34:occupied[Vector2i(x,y)]=true
+	if scene.sword_motion!=null and scene.sword_motion_id==game.swing_id and scene.sword_motion_is_mace:
+		for index:int in scene.knight.tip_motion_cells:occupied[Vector2i(index%size.x,index/size.x)]=true
+	var support:Dictionary={}
+	for p:Vector2i in occupied:
+		for offset:Vector2i in offsets:
+			var q:=p+offset
+			if native.has_point(q):support[q]=true
+	var ranks:Dictionary={}
+	for p:Vector2i in contacts:
+		var rank:int=contacts[p]
+		for offset:Vector2i in offsets:
+			var q:=p+offset
+			if support.has(q) and rank<int(ranks.get(q,2147483647)):ranks[q]=rank
+	for enemy in scene.enemy_poses:
+		if exact.has(enemy):continue
+		var data:Array=scene.enemy_poses[enemy]
+		var box:=Rect2(scene.trace_top,Vector2(size)*2.)
+		var overlap:=box.intersection(data[0])
+		if not overlap.has_area():continue
+		var first:=Vector2i(((overlap.position-scene.trace_top)*.5).floor())
+		var last:=Vector2i(((overlap.end-scene.trace_top)*.5).ceil())
+		var bits:BitMap=scene._mask(data[1])
+		var inv:Transform2D=data[2]
+		var region:Rect2=data[3]
+		var rank:=2147483647
+		var point:=Vector2.ZERO
+		for y in range(first.y,last.y):
+			for x in range(first.x,last.x):
+				var q:=Vector2i(x,y)
+				var candidate:int=ranks.get(q,2147483647)
+				if candidate>=rank:continue
+				var pixel:Vector2=scene.trace_top+Vector2(q)*2.+Vector2.ONE
+				var sample:Vector2=inv*pixel-data[4]+region.position
+				if region.has_point(sample) and bits.get_bitv(Vector2i(sample)):
+					rank=candidate;point=pixel
+		if rank!=2147483647:expanded[enemy]=[rank,point]
+	return expanded
+
+func head_ledger(game)->Dictionary:
+	var scene=game.painting
+	var actual:Dictionary={}
+	for d in scene.head_touched:
+		if scene.head_touched[d].x!=game.swing_id:continue
+		actual[d]=[posmod(scene.head_touched[d].y,1024),scene.contact_points[d]]
+	return actual
+
 func exact_heads(game,center:Vector2)->void:
 	var scene=game.painting
 	var total:=0
+	var added:=0
 	for weapon in ["halberd","battle_axe","mace","spear"]:
 		for heading in 8:
 			for left in [false,true]:
@@ -161,16 +234,23 @@ func exact_heads(game,center:Vector2)->void:
 					game.inventory.set_condition(weapon,.35 if frame%2 else 1.,false)
 					for i in 12:
 						game.enemies[i].pos=center+Vector2.from_angle(i*TAU/12.+heading*TAU/8.)*(32.+(i%3)*26.)
+					scene.contact_margin_enabled=false
 					scene.trace_headless()
-					var expected:=legacy_head(game)
+					var contacts:=legacy_contacts(game)
+					var expected:=legacy_head(game,contacts)
 					total+=expected.size()
-					var actual:Dictionary={}
-					for d in scene.head_touched:
-						if scene.head_touched[d].x!=game.swing_id:continue
-						actual[d]=[posmod(scene.head_touched[d].y,1024),scene.contact_points[d]]
-					check(actual==expected and scene.touched.size()==expected.size() and scene.inner_touched.size()==expected.size(),"Native rank/tie/point/zone mismatch %s/%s/%s/%s"%[weapon,heading,left,frame])
+					check(head_ledger(game)==expected and scene.touched.size()==expected.size() and scene.inner_touched.size()==expected.size(),"Native rank/tie/point/zone mismatch %s/%s/%s/%s"%[weapon,heading,left,frame])
+					var expanded:=expanded_head(game,contacts,expected)
+					added+=expanded.size()-expected.size()
+					# Use precisely the same frozen sprite/interval for the additional
+					# live collision pass; don't advance animation or discard steel.
+					scene.touched.clear();scene.inner_touched.clear();scene.clear_head_contacts()
+					scene.contact_margin_enabled=true
+					scene._trace_trail()
+					check(head_ledger(game)==expanded and scene.touched.size()==expanded.size() and scene.inner_touched.size()==expanded.size(),"Expanded rank/tie/point/zone mismatch %s/%s/%s/%s"%[weapon,heading,left,frame])
 	check(total>100,"Paired head oracle must contain actual hits")
-	print("Exact contact oracle: ",total," overlapping hit ledgers.")
+	check(added>20,"Expanded head oracle actually contains formerly missed targets")
+	print("Exact contact oracle: ",total," overlapping hit ledgers; ",added," independent extra margin contacts.")
 
 func exact_resolver(game)->void:
 	var dice:=RandomNumberGenerator.new()

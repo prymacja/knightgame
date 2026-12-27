@@ -1497,7 +1497,12 @@ func _resolve(pos: Vector2, radius: float) -> Vector2:
 			pos = center + (delta.normalized() if delta != Vector2.ZERO else Vector2.RIGHT)*clearance
 	for index in walls.size():
 		if diagonal_walls.has(index):
-			pos=wall_world_point(_push_box(wall_local_point(pos,index),wall_local_bounds(index),radius),index)
+			# A non-contact must preserve the world coordinate exactly; rotating every
+			# clear point there and back introduces drift (and invalidates the debris
+			# empty-sector proof). Only transform back if the circle actually moved.
+			var local:=wall_local_point(pos,index)
+			var pushed:=_push_box(local,wall_local_bounds(index),radius)
+			if pushed!=local:pos=wall_world_point(pushed,index)
 		else:pos=_push_box(pos,walls[index],radius)
 	return pos.clamp(dungeon_bounds.position, dungeon_bounds.end)
 

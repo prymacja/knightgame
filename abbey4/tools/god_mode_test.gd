@@ -64,9 +64,19 @@ func examine(stage,host,tuning)->void:
 		check(host.checkpoint() and host.run.stamina==100. and host.run.hp==100,"Saved expedition retains protected vitals")
 	await set_god(tuning,false)
 	check(not stage.god_mode(),"Disabling the setting restores normal combat")
+	# The God-mode stamina check launches an actual jump. Turning God mode
+	# off while airborne does not remove the independently granted i-frames.
+	check(stage.dodge>0.,"God-mode stamina witness really launched a jump")
 	stage.hp=100
 	stage.invulnerable=0.
 	stage.guard=false
+	stage._apply_hit_damage(24.,Vector2.RIGHT,foe)
+	check(stage.hp==100,"Disabling God mode in flight preserves jump immunity")
+	for i in 90:
+		if stage.dodge<=0.:break
+		stage._knight(1./60.,Vector2.ZERO,false)
+	check(stage.dodge<=0.,"Actual landing completes independently of the God setting")
+	stage.invulnerable=0.
 	stage._apply_hit_damage(24.,Vector2.RIGHT,foe)
 	check(stage.hp<100,"Real hit depletes health once disabled")
 	stage.stamina=100.
