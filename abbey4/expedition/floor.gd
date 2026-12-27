@@ -85,6 +85,8 @@ var boss_intro_target:=Vector2.ZERO
 var boss_view_eye:=Vector2.ZERO
 var boss_bar:Node2D
 
+func floor_seed()->int:return int(floor_state.get("layout_seed",expedition.run.seed))
+
 func is_boss_one()->bool:return depth==Layout.BOSS_FLOOR and plan.get("custom_floor","")=="Boss-1"
 func boss_actor():return actor_by_id.get(BossOne.BOSS_ID) if is_boss_one() else null
 func boss_room_contains(at:Vector2)->bool:return is_boss_one() and BossOne.OSSUARY.grow(-20.).has_point(at)
@@ -171,7 +173,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state = state
 	has_regent = plan.get("has_regent",false)
 	dungeon_bounds = Layout.bounds_for(plan)
-	roof_fissures=RoofFissures.places(plan,expedition.run.seed,depth,dungeon_bounds)
+	roof_fissures=RoofFissures.places(plan,floor_seed(),depth,dungeon_bounds)
 	if is_boss_one():
 		# Single authored, persistent ossuary aperture. Use the same
 		# volumetric shaft/receiver ray as ordinary daylight, independent of
@@ -215,7 +217,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 				if saved_axis.length_squared()>.01: axis=saved_axis
 			_remember_corpse(source,old.get("pos",source.position),axis,true)
 	plan.props.append_array(floor_state.spawned_props)
-	Layout.apply_loot_rules(plan,floor_state,host.run.seed,depth,not is_wilderness())
+	Layout.apply_loot_rules(plan,floor_state,floor_seed(),depth,not is_wilderness())
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -849,10 +851,10 @@ func spawn_destructibles()->String:
 	var serial:int=floor_state.admin_spawn_serial
 	var placement_plan:=plan.duplicate()
 	placement_plan.rocks=obstacles.duplicate()
-	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,expedition.run.seed,depth,serial,5)
+	var spawned:=Layout.spawn_destructibles(placement_plan,active,player,enemies,floor_seed(),depth,serial,5)
 	if spawned.size()!=5: return "Not enough safe space for five destructibles."
 	for prop:Dictionary in spawned:
-		Layout.assign_revised_loot(prop,expedition.run.seed,depth,floor_state.get("round_shield_loot_v1",false),floor_state.get("polearm_loot_v1",false),is_wilderness())
+		Layout.assign_revised_loot(prop,floor_seed(),depth,floor_state.get("round_shield_loot_v1",false),floor_state.get("polearm_loot_v1",false),is_wilderness())
 	plan.props.append_array(spawned)
 	floor_state.spawned_props.append_array(spawned)
 	floor_state.admin_spawn_serial=serial+5
@@ -920,7 +922,7 @@ func interaction_clear(at:Vector2,id:String="")->bool:
 func _remember_death_site(enemy_id:String,at:Vector2,old:bool)->void:
 	if is_wilderness() or depth<0 or depth>=3 or enemy_id.is_empty() or not at.is_finite():return
 	if not corpse_sites.has(enemy_id):
-		corpse_sites[enemy_id]={"position":at,"seed":posmod(hash([expedition.run.seed,depth,enemy_id]),65521),"returned":old}
+		corpse_sites[enemy_id]={"position":at,"seed":posmod(hash([floor_seed(),depth,enemy_id]),65521),"returned":old}
 
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
 	# A disappearing hive cloud is neither a slain animal nor a corpse site.
@@ -928,7 +930,7 @@ func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->
 	_remember_death_site(source.id,at,legacy)
 	var id:String="corpse_"+source.id
 	if floor_state.corpses.has(id): return
-	var corpse:=CorpseLoot.record(source,at,axis,expedition.run.seed,depth,legacy)
+	var corpse:=CorpseLoot.record(source,at,axis,floor_seed(),depth,legacy)
 	if not corpse.is_empty(): floor_state.corpses[id]=corpse
 
 # Keep the persisted native fall orientation aligned with the actual pose.
@@ -974,7 +976,7 @@ func spawn_random(sprite:="",at_player:=false)->String:
 		var kind:="reanimated" if spawned_sprite=="skeleton" else ("bandit" if spawned_sprite=="bandit" else ("drake" if spawned_sprite=="drake" else ("demon" if spawned_sprite in ["small_demon","bat_swarm"] else ("dragon" if foe.dragon else ("cultist" if foe.cantor else "wild beast")))))
 		var source:Dictionary={"id":id,"sprite":spawned_sprite,"position":foe.pos,"kind":kind}
 		if spawned_sprite=="skeleton":
-			source.skeleton_seed=hash(Vector4i(expedition.run.seed,depth,hash(id),0x736b65))
+			source.skeleton_seed=hash(Vector4i(floor_seed(),depth,hash(id),0x736b65))
 			source.skeleton_depth=depth
 			Skeletons.setup(foe,int(source.skeleton_seed),depth)
 		if spawned_sprite=="bandit":
@@ -1036,7 +1038,7 @@ func _spawn() -> void:
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
-		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(expedition.run.seed,depth,hash(source.id),0x626e64)))
+		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(floor_seed(),depth,hash(source.id),0x626e64)))
 		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
 		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
 		foe.aetherial=int(source.get("aetherial",0))
@@ -1699,7 +1701,7 @@ func _flame(canvas, p: Vector2, height: float, support: int, ground_y: float) ->
 
 func configure_paving(paving) -> void:
 	paving.generated_bounds = dungeon_bounds
-	paving.generated_seed = 0x426f7373 if plan.has("custom_floor") else hash(Vector2i(expedition.run.seed, depth))
+	paving.generated_seed = 0x426f7373 if plan.has("custom_floor") else hash(Vector2i(floor_seed(), depth))
 	paving.environment_theme=int(plan.get("environment",-1))
 	paving.floor_regions=plan.get("floor_regions",[])
 	paving.roof_fissures=roof_fissures

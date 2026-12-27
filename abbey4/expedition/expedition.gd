@@ -223,7 +223,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -234,7 +234,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -499,7 +499,7 @@ func _start_surface_camp() -> void:
 	var camp:=FieldCamp.new()
 	# Seed the same field clearing from this location. This overlay has no
 	# dungeon anchors and keeps the authoritative encounter record intact.
-	var camp_seed:int=run.encounter.seed if _in_encounter() else run.seed
+	var camp_seed:int=run.encounter.seed if _in_encounter() else stage.floor_seed()
 	camp.configure(inventory,hash(Vector3i(camp_seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
 	camp.dungeon_host=self
 	camp.rest_requested.connect(_rest_surface_camp)
@@ -777,6 +777,52 @@ func _exit_room_mask()->int:
 		if not floors.has(index) or floors[index].get("exit_room_v1",false):mask|=1<<index
 	return mask
 
+# Regeneration has an independent per-floor seed, leaving the run-wide
+# seed, other floor records, and historical layouts untouched.
+func floor_seed(index:int)->int:
+	return int(run.get("floors",{}).get(index,{}).get("layout_seed",run.seed))
+
+func _floor_seed_overrides()->Dictionary:
+	var overrides:Dictionary={}
+	for index in run.get("floors",{}):
+		var state:Dictionary=run.floors[index]
+		if state.has("layout_seed"):overrides[index]=int(state.layout_seed)
+	return overrides
+
+func can_regenerate_floor()->bool:
+	return not run.is_empty() and _in_floor() and not _in_encounter() and not loading_floor and stage.hp>0 and stage.depth<Layout.PROCEDURAL_FLOOR_COUNT
+
+func regenerate_floor()->bool:
+	if not can_regenerate_floor() or not checkpoint():return false
+	var index:int=stage.depth
+	var prior:Dictionary=run.floors[index]
+	var old_seed:=floor_seed(index)
+	# Build an independent valid candidate first. Never clear or snapshot
+	# the live geometry into the replacement ledger on a failed generation.
+	var rng:=RandomNumberGenerator.new()
+	rng.randomize()
+	var next_seed:=int(rng.randi()&0x7fffffff)
+	while next_seed==old_seed or next_seed==run.seed:next_seed=int(rng.randi()&0x7fffffff)
+	run.floors.erase(index)
+	var fresh:=_state(index)
+	fresh.layout_seed=next_seed
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
+	var replacement:=plan_cache.obtain(index)
+	if replacement.is_empty():
+		run.floors[index]=prior
+		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
+		return false
+	fresh.position=replacement.entry
+	# Current inventory and bodily state already checkpointed above. The
+	# new floor can be resumed safely even if interrupted before instantiation.
+	if store.save_run(run,true)!=OK:
+		run.floors[index]=prior
+		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
+		return false
+	if is_instance_valid(tuning):tuning.hide()
+	_enter_floor(index,"entry")
+	return true
+
 func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
@@ -789,7 +835,7 @@ func _state(index: int) -> Dictionary:
 # Once all ten are cached, revisits only duplicate immutable layouts.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
@@ -804,7 +850,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
 	if plan_cache.ready(index) and floor_scene!=null:
 		_enter_floor(index,arrival)
 		return
@@ -842,7 +888,7 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides())
 	var plan := plan_cache.obtain(index)
 	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
 	if plan.is_empty() or floor_scene==null:
@@ -1428,7 +1474,7 @@ func _base_cache_rewards(cache:Dictionary)->Dictionary:
 	var is_chest:bool=cache.id.begins_with("cache_") or (not prop.is_empty() and prop.kind=="chest")
 	if not revised and (is_chest or (not prop.is_empty() and prop.kind not in Layout.DEPTH_KINDS)):
 		var old_potion:bool=_in_encounter() or stage.floor_state.get("legacy_loot_ids",{}).has(cache.id) or stage.floor_state.get("potion_legacy_ids",{}).has(cache.id)
-		var bonus:=cache_bonus(run.seed,stage.depth,cache.id,is_chest,stage.floor_state.get("plain_gear_pool_v1",false),old_potion)
+		var bonus:=cache_bonus(stage.floor_seed(),stage.depth,cache.id,is_chest,stage.floor_state.get("plain_gear_pool_v1",false),old_potion)
 		for item in bonus: rewards[item]=int(rewards.get(item,0))+int(bonus[item])
 	# A partially searched pile retains its deterministic original reward
 	# roll; only individual stacks already taken are omitted. Old saves
@@ -2233,7 +2279,7 @@ func _show_survey() -> void:
 	_cue("paper")
 	pause_stage()
 	_panel("Floor Survey")
-	_label("%s   |   Floor %d   |   Seed %d" % [stage.plan.theme, run.depth + 1, run.seed])
+	_label("%s   |   Floor %d   |   Seed %d" % [stage.plan.theme, run.depth + 1, stage.floor_seed()])
 	_label("Rooms surveyed %d / %d   |   Exit %s   |   Anchor %s" % [
 		stage.floor_state.surveyed.size(), stage.plan.rooms.size(),
 		"discovered" if stage.floor_state.discovered_exit else "undiscovered",

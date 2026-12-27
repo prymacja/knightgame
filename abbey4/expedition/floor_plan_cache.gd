@@ -31,13 +31,17 @@ var open_cells_mask:=0
 var bandit_mask:=0
 var enemy_tier_mask:=0
 var exit_room_mask:=0
+var seed_overrides:Dictionary={}
 var plans: Dictionary = {}
 var task_id := -1
 var job: Job
 
-func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0, new_nine_floor_mask:=0,new_recovered_enemy_mask:=0,new_irregular_mask:=0,new_open_cells_mask:=(1<<Layout.FLOOR_COUNT)-1,new_bandit_mask:=0,new_enemy_tier_mask:=0,new_exit_room_mask:=0) -> void:
+func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0, new_nine_floor_mask:=0,new_recovered_enemy_mask:=0,new_irregular_mask:=0,new_open_cells_mask:=(1<<Layout.FLOOR_COUNT)-1,new_bandit_mask:=0,new_enemy_tier_mask:=0,new_exit_room_mask:=0,new_seed_overrides:Dictionary={}) -> void:
 	collect()
 	if not enabled or seed_value!=new_seed or progression_mask!=new_progression_mask or legacy_coffin_mask!=new_legacy_coffin_mask or nine_floor_mask!=new_nine_floor_mask or recovered_enemy_mask!=new_recovered_enemy_mask or irregular_mask!=new_irregular_mask or open_cells_mask!=new_open_cells_mask or bandit_mask!=new_bandit_mask or enemy_tier_mask!=new_enemy_tier_mask or exit_room_mask!=new_exit_room_mask: plans.clear()
+	else:
+		for index in Layout.FLOOR_COUNT:
+			if seed_overrides.get(index,new_seed)!=new_seed_overrides.get(index,new_seed):plans.erase(index)
 	seed_value=new_seed
 	progression_mask=new_progression_mask
 	legacy_coffin_mask=new_legacy_coffin_mask
@@ -48,6 +52,7 @@ func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0
 	bandit_mask=new_bandit_mask
 	enemy_tier_mask=new_enemy_tier_mask
 	exit_room_mask=new_exit_room_mask
+	seed_overrides=new_seed_overrides.duplicate()
 	enabled=true
 
 func clear() -> void:
@@ -61,9 +66,12 @@ func collect() -> void:
 
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(task_id)
-	if enabled and job.seed_value==seed_value and job.progression==_themed(job.floor_index) and job.legacy_coffins==_legacy_coffins(job.floor_index) and job.nine_floor==_nine_floor(job.floor_index) and job.recovered_enemies==_recovered_enemies(job.floor_index) and job.irregular==_irregular(job.floor_index) and job.open_cells==_open_cells(job.floor_index) and job.bandits==_bandits(job.floor_index) and job.enemy_tiers==_enemy_tiers(job.floor_index) and job.exit_room==_exit_room(job.floor_index): plans[job.floor_index]=job.result
+	if enabled and job.seed_value==_seed(job.floor_index) and job.progression==_themed(job.floor_index) and job.legacy_coffins==_legacy_coffins(job.floor_index) and job.nine_floor==_nine_floor(job.floor_index) and job.recovered_enemies==_recovered_enemies(job.floor_index) and job.irregular==_irregular(job.floor_index) and job.open_cells==_open_cells(job.floor_index) and job.bandits==_bandits(job.floor_index) and job.enemy_tiers==_enemy_tiers(job.floor_index) and job.exit_room==_exit_room(job.floor_index): plans[job.floor_index]=job.result
 	task_id=-1
 	job=null
+
+func _seed(index:int)->int:
+	return int(seed_overrides.get(index,seed_value))
 
 func _themed(index: int) -> bool:
 	return (progression_mask & (1<<index)) != 0
@@ -96,7 +104,7 @@ func request(index: int) -> void:
 	collect()
 	if not enabled or index<0 or index>=Layout.FLOOR_COUNT or plans.has(index) or task_id!=-1: return
 	job=Job.new()
-	job.seed_value=seed_value
+	job.seed_value=_seed(index)
 	job.floor_index=index
 	job.progression=_themed(index)
 	job.legacy_coffins=_legacy_coffins(index)
@@ -115,8 +123,8 @@ func ready(index: int) -> bool:
 
 func obtain(index: int) -> Dictionary:
 	collect()
-	if task_id!=-1 and job.seed_value==seed_value and job.floor_index==index and job.progression==_themed(index) and job.legacy_coffins==_legacy_coffins(index) and job.nine_floor==_nine_floor(index) and job.recovered_enemies==_recovered_enemies(index) and job.irregular==_irregular(index) and job.open_cells==_open_cells(index) and job.bandits==_bandits(index) and job.enemy_tiers==_enemy_tiers(index) and job.exit_room==_exit_room(index): _finish()
-	if not plans.has(index): plans[index]=Layout.generate(seed_value,index,_themed(index),_legacy_coffins(index),_nine_floor(index),_recovered_enemies(index),_irregular(index),_open_cells(index),_bandits(index),_enemy_tiers(index),_exit_room(index))
+	if task_id!=-1 and job.seed_value==_seed(job.floor_index) and job.floor_index==index and job.progression==_themed(index) and job.legacy_coffins==_legacy_coffins(index) and job.nine_floor==_nine_floor(index) and job.recovered_enemies==_recovered_enemies(index) and job.irregular==_irregular(index) and job.open_cells==_open_cells(index) and job.bandits==_bandits(index) and job.enemy_tiers==_enemy_tiers(index) and job.exit_room==_exit_room(index): _finish()
+	if not plans.has(index): plans[index]=Layout.generate(_seed(index),index,_themed(index),_legacy_coffins(index),_nine_floor(index),_recovered_enemies(index),_irregular(index),_open_cells(index),_bandits(index),_enemy_tiers(index),_exit_room(index))
 	return plans[index].duplicate(true)
 
 func close() -> void:

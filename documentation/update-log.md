@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T11:14:45+01:00 — Admin procedural floor regeneration
+
+- expedition/expedition.gd, floor_plan_cache.gd, floor.gd and tuning.gd: regenerate the current procedural floor using a fresh persisted per-floor seed, with a fully reset encounter/prop/loot ledger and safe entry point. The cache isolates seed overrides and drops only changed cached floors when other settings are equal. The run-wide seed, other floors, inventory, health, stamina and authored Boss-1 remain intact.
+- Actual Admin command, on-disk checkpoint, different generated geometry/population, repeat regeneration, other-floor round trip and Boss-1 guard passed 13/13 headless and actual Compatibility. Classified the new regenerate_floor_test.gd in the test inventory.
+
 ## 2026-12-27T11:12:14+01:00 — Resize live crest and organ HUD
 
 - `abbey4/hud_art.gd` increases the fixed crest display from 64 to 76 logical pixels, the nearest even dimension to +20%, while retaining the original 128-pixel Creator source. `organ_hud.gd` uses compact 32-native-texel/64-logical-pixel rings and 24-native-texel organ poses, aligned beneath the crest center with the same two-pixel pitch. All reticles are narrower than the crest; native depletion, heartbeat, hover and name/color behavior remain intact.

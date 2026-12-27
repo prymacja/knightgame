@@ -73,6 +73,7 @@ var vitals_debug_toggle:CheckButton
 var vitals_debug_sliders:Dictionary={}
 var vitals_debug_readouts:Dictionary={}
 var spawn_destructibles_button:Button
+var regenerate_level_button:Button
 var god_button:Button
 var limitless_button: Button
 var title: Label
@@ -283,6 +284,11 @@ func _ready() -> void:
 			status.text=floor.spawn_destructibles())
 	spawn_destructibles_button.tooltip_text="Spawn five random breakable props in safe positions across the current dungeon floor."
 	admin_buttons.append(spawn_destructibles_button)
+	regenerate_level_button=_button(admin,"Regenerate level",func():
+		if is_instance_valid(studio_host) and studio_host.can_regenerate_floor():
+			if not studio_host.regenerate_floor():status.text="Floor could not be regenerated")
+	regenerate_level_button.tooltip_text="Regenerate this procedural floor with a new seed, including enemies, props and loot."
+	admin_buttons.append(regenerate_level_button)
 	limitless_button = _button(admin, "Limitless mode", func():
 		if is_instance_valid(game):
 			game.set_limitless(limitless_button.button_pressed)
@@ -1034,6 +1040,7 @@ func show_settings(reset_tab := true) -> void:
 	for button in admin_buttons:
 		button.disabled = not is_instance_valid(game)
 	spawn_destructibles_button.disabled=not is_instance_valid(_destructible_floor())
+	regenerate_level_button.disabled=not is_instance_valid(studio_host) or not studio_host.can_regenerate_floor()
 	_update_enemy_spawn_cells()
 	limitless_button.visible=is_instance_valid(game) # Developer-only arena fixture.
 	limitless_button.set_pressed_no_signal(is_instance_valid(game) and game.limitless)
