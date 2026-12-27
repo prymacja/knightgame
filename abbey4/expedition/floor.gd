@@ -1955,22 +1955,43 @@ func projected_wick(fixture: Dictionary) -> Vector2:
 	var foot := _fixture_foot(fixture)
 	return project_wall(fixture.sill,foot.y-_fixture_wick(fixture,foot).y)
 
-func draw_wall_mounts(canvas, wall: int) -> void:
-	for fixture: Dictionary in plan.fixtures:
-		if fixture.wall!=wall or fixture.kind!="torch" or player.y<=walls[wall].end.y:
-			continue
-		canvas.draw_mount(WALL_TORCH,fixture,TORCH_MOUNT_LIFT.y)
-		if floor_state.lit_fixtures.has(fixture.id):
-			var wick := projected_wick(fixture)
-			var frame := TorchFlame.frame_at(clock)
-			var top:=wick-Vector2(11.,30.)
-			var core:=top+(Vector2(TorchFlame.CORE)+Vector2(.5,.5))*2.
-			var lift:=TORCH_MOUNT_LIFT.y-TORCH_WICK.y
-			canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),wall,
-				Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,
-				lift,false,true)
-			for spark in TorchFlame.mounted_sparks(clock,hash(fixture.id),core):
-				canvas.draw_torch_spark(spark,wall,lift+core.y-spark.position.y,true)
+# Wall mounts are emitted in wall-index order, then original fixture order.
+# Group fresh on each draw so script-authored/mutated plans and live tested
+# fixtures need no invalidation or save format changes. The old nested scan
+# visited every fixture for each wall, even when no torch was attached.
+func _wall_mount_fixtures()->Array[Dictionary]:
+	var by_wall:Dictionary={}
+	for fixture:Dictionary in plan.fixtures:
+		if fixture.kind!="torch":continue
+		var wall:int=fixture.wall
+		if wall<0 or wall>=walls.size() or player.y<=walls[wall].end.y:continue
+		if not by_wall.has(wall):by_wall[wall]=[]
+		by_wall[wall].append(fixture)
+	var order:Array=by_wall.keys()
+	order.sort()
+	var result:Array[Dictionary]=[]
+	for wall in order:
+		result.append_array(by_wall[wall])
+	return result
+
+func draw_wall_mounts(canvas)->void:
+	for fixture in _wall_mount_fixtures():
+		_draw_wall_mount(canvas,fixture)
+
+func _draw_wall_mount(canvas,fixture:Dictionary)->void:
+	var wall:int=fixture.wall
+	canvas.draw_mount(WALL_TORCH,fixture,TORCH_MOUNT_LIFT.y)
+	if floor_state.lit_fixtures.has(fixture.id):
+		var wick := projected_wick(fixture)
+		var frame := TorchFlame.frame_at(clock)
+		var top:=wick-Vector2(11.,30.)
+		var core:=top+(Vector2(TorchFlame.CORE)+Vector2(.5,.5))*2.
+		var lift:=TORCH_MOUNT_LIFT.y-TORCH_WICK.y
+		canvas.draw_prop_sprite(TORCH_FLAME,Rect2(top,TORCH_FLAME_FRAME*2.),wall,
+			Vector2.ONE,Rect2(Vector2(frame*TORCH_FLAME_FRAME.x,0),TORCH_FLAME_FRAME),true,
+			lift,false,true)
+		for spark in TorchFlame.mounted_sparks(clock,hash(fixture.id),core):
+			canvas.draw_torch_spark(spark,wall,lift+core.y-spark.position.y,true)
 
 func _sprite(canvas, texture: Texture2D, foot: Vector2, support := -1,
 		brightness := Vector2.ONE, lift := 0., lit_candle := false) -> void:

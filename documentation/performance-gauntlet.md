@@ -289,3 +289,20 @@ invalidation assumption.
 Diagnostics: `tools/interaction_lookup_test.gd -- --profile` and
 `tools/floor_cache_recipe_test.gd -- --profile`; default regression runs
 compare exact values without speed thresholds.
+
+### Wall-mounted fixture draw submission
+
+Replace the per-frame wall × fixture scan with one fresh grouping of only
+the visible-side wall torches, ordered by host wall index and then original
+fixture index. No persistent cache, source cull, owner/receiver, flame or
+spark changes; live plan edits and duplicates remain exact. The same actual
+seeded floor, 90 positions per floor around wall face boundaries, returned
+identical ordered fixture IDs/dictionaries even with reversed and duplicate
+fixtures. Paired medians (combined 90 selections): Floor 1 1,378→112 μs,
+Floor 5 885→76 μs, Boss floor 1,423→201 μs; reversed/edited Boss fixture
+list 1,619→246 μs. This is a small per-frame CPU saving (under 0.02ms),
+not a dungeon-entry or total-frame-speed claim. Independently rendered
+actual Compatibility captures of two Boss wall mounts, each lit and unlit,
+matched all twelve full native pigment/material/lit buffers byte-for-byte;
+13/13 capture checks in each process. The focused ordered-membership audit
+passed 4/4 headless. Windows hardware has not been measured.

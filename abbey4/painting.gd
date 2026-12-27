@@ -1756,8 +1756,7 @@ func _draw() -> void:
 		var tag := Color(0,1,1,.5)
 		draw_texture_rect(masonry.colors.get_texture(),rect,false,tag)
 		RenderingServer.canvas_item_add_texture_rect(surface_canvas,rect,masonry.relief.get_texture().get_rid(),false,tag)
-		for index in game.walls.size():
-			game.draw_wall_mounts(self,index)
+		game.draw_wall_mounts(self)
 	if game.has_method("draw_floor_path"):
 		game.draw_floor_path(self)
 	if game.has_regent and view.intersects(giant.bounds):
