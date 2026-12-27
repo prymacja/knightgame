@@ -3245,3 +3245,5 @@ Affected paths: README.md, documentation/, insp/game-references/, insp/planning-
 - 2026-12-27T10:17:27Z — Gauntlet correction: independently validate each campsite relocation against occupied progression routes rather than discarding every camp when one actor obstructs a narrow route; expand the existing actual GLES physical-shape oracle to cover native candle furniture and fire basket.
 
 
+
+- 2026-12-27T23:55:13+01:00 — Angel clothing: permanent ankle-length native white robe under the male wardrobe; optional ordinary/fine dyed tunic layers over it, leaving the white skirt visible. Shared pose/material composition includes sitting, kneeling and mounted states, without changing ordinary male, female or other bodytypes or persisted inventory. Native art 2,115/2,115, actual Studio/Test Compatibility 83/83, equipment occlusion 226/226, halo 113/113, Protect 64/64 and hair/beard 44/44; final screenshots reviewed. Affected: `abbey4/{angel_robe_art,wardrobe,sprite_studio}.gd`, Angel tests, test inventory and clothing/equipment guides.

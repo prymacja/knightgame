@@ -9,6 +9,7 @@ const Devotion=preload("res://devotional_pose.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
+const AngelRobe=preload("res://angel_robe_art.gd")
 const BascinetArt=preload("res://bascinet_art.gd")
 const DecorativeHat=preload("res://decorative_hat_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
@@ -3281,7 +3282,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 			torch_cores[hand]=self_light_cores[hand]
 		elif lantern_lit: wicks.append(wick)
 	var skin: Color=SKIN[look.skin]
-	var sleeve: Color=tunic_dye() if look.tunic else skin
+	var sleeve: Color=tunic_dye() if look.tunic else AngelRobe.DYE if AngelArt.active(look) else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
 	var name:="arm%s%s%s%s%s" % [side,raised,cover_pose,item,front]+str(garment_id())+visible_chest()+str(look.hood)
@@ -3409,7 +3410,7 @@ func rest_arm(side:int,front:bool,plate:bool,steel:Color,skin:Color,undercoat:=f
 	var shoulder:Vector2=a.shoulder
 	var elbow:Vector2=a.elbow
 	var wrist:Vector2=a.wrist
-	var sleeve:Color=tunic_dye() if look.tunic else skin
+	var sleeve:Color=tunic_dye() if look.tunic else AngelRobe.DYE if AngelArt.active(look) else skin
 	if visible_chest()=="gambeson": sleeve=look.padding
 	elif visible_chest()=="mail": sleeve=look.steel.darkened(.28)
 	var split:=front and south_surcoat_seam(plate)
@@ -3632,14 +3633,16 @@ func rest_dress(joints:Dictionary)->void:
 	if not front_l: rest_arm(-1,false,plate,steel,skin)
 	if rear:draw_lute()
 	if not j.has("gesture") and not j.seated and rear: prayer_palms(plate,steel,skin)
-	var leg_color:Color=steel if plate else Color("754e36") if look.tunic else skin
+	var leg_color:Color=steel if plate else Color("754e36") if look.tunic or AngelArt.active(look) else skin
 	for side:int in [-int(j.near),int(j.near)]:
 		part("rest leg"+str(side)+str(plate),func():rest_leg(side),leg_color,not plate)
-	var bare:bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
+	var bare:bool=not plate and not look.tunic and not AngelArt.active(look) and visible_chest()=="" and not look.surcoat
 	if bare: part("rest body",body,skin,true)
 	part("rest neck",func():
 		if skeletal():bone_neck()
 		else:stroke(j.torso,j.neck,"s",4),skin,true)
+	if AngelArt.active(look):
+		part("angel white robe"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():AngelRobe.body(sheet,surface,origin,j,mounted_heading>=0))
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("rest garment "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
@@ -3655,7 +3658,7 @@ func rest_dress(joints:Dictionary)->void:
 			if front_r:rest_arm(1,true,plate,steel,skin,true)
 			if front_l:rest_arm(-1,true,plate,steel,skin,true)
 		part("rest surcoat"+str(look.get("plain_surcoat",false))+look.crest+("#simple" if SurcoatArt.type_for(look)==SurcoatArt.SIMPLE else ""),func():coat("surcoat"),surcoat_dye(),true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
+	if not bare and (not plate or look.surcoat) and (not AngelArt.active(look) or look.tunic or look.surcoat or visible_chest()!="") and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""):
 		part("rest belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	draw_worn_neckwear()
 	draw_cape(true)
@@ -3668,7 +3671,7 @@ func rest_dress(joints:Dictionary)->void:
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
-	if float(j.rest_t)>.25:
+	if float(j.rest_t)>.25 and (not AngelArt.active(look) or plate):
 		if j.fore.y>.25:
 			for side:int in [-int(j.near),int(j.near)]:
 				part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
@@ -3809,12 +3812,12 @@ func dress(joints: Dictionary) -> void:
 	if mounted_heading>=0:
 		var mount_key:=str(mounted_heading)+str(mount_stirrups)
 		if plate:part("ride greaves"+mount_key,legs,steel)
-		elif look.tunic:part("ride boots"+mount_key,legs,Color("754e36"),true)
+		elif look.tunic or AngelArt.active(look):part("ride boots"+mount_key,legs,Color("754e36"),true)
 		else:part("ride bare"+mount_key,legs,skin,true)
 	elif plate: part("greaves",legs,steel)
-	elif look.tunic: part("boots",legs,Color("754e36"),true)
+	elif look.tunic or AngelArt.active(look): part("boots",legs,Color("754e36"),true)
 	else: part("legs",legs,skin,true)
-	var bare: bool=not plate and not look.tunic and visible_chest()=="" and not look.surcoat
+	var bare: bool=not plate and not look.tunic and not AngelArt.active(look) and visible_chest()=="" and not look.surcoat
 	if bare:
 		part("body",body,skin,true)
 	part("neck",func():
@@ -3823,6 +3826,8 @@ func dress(joints: Dictionary) -> void:
 	# Paint the actual canonical body stack from skin outward. Full lower
 	# garment pigment is safe here: armor replaces opaque covered pixels,
 	# and the exposed skirt/hem naturally remains below a shorter cuirass.
+	if AngelArt.active(look):
+		part("angel white robe"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():AngelRobe.body(sheet,surface,origin,j,mounted_heading>=0))
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
 			part("garment body "+garment_id()+str(garment_id()=="cassock" and neckwear_visible()),func():GarmentArt.body(sheet,surface,origin,j,garment_id(),false,not neckwear_visible()))
@@ -3843,11 +3848,11 @@ func dress(joints: Dictionary) -> void:
 			if front_r: arm(1,true,plate,true)
 			if front_l: arm(-1,true,plate,true)
 		part("surcoat"+("plain" if look.get("plain_surcoat",false) else look.crest)+str(mirror)+("#simple" if SurcoatArt.type_for(look)==SurcoatArt.SIMPLE else "")+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():coat("surcoat"),surcoat_dye(),true)
-	if not bare and (not plate or look.surcoat) and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
+	if not bare and (not plate or look.surcoat) and (not AngelArt.active(look) or look.tunic or look.surcoat or visible_chest()!="") and (not GarmentArt.special(garment_id()) or look.surcoat or visible_chest()!=""): part("belt"+(" fine" if garment_id()==FineArt.TUNIC and visible_chest()=="" and not look.surcoat else ""),belt)
 	if mounted_heading>=0:
 		var outer_key:=str(mounted_heading)+str(mount_stirrups)
 		if plate:part("ride outer greaves"+outer_key,func():ride_legs(true),steel)
-		elif look.tunic:part("ride outer boots"+outer_key,func():ride_legs(true),Color("754e36"),true)
+		elif look.tunic or AngelArt.active(look):part("ride outer boots"+outer_key,func():ride_legs(true),Color("754e36"),true)
 		else:part("ride outer bare"+outer_key,func():ride_legs(true),skin,true)
 	draw_worn_neckwear()
 	draw_cape(true)
@@ -3878,7 +3883,7 @@ func dress(joints: Dictionary) -> void:
 	if near_shield:
 		# The bowl is beyond the chest, but the left arm is nearest
 		# the camera. Draw it separately so it wraps around the rim.
-		var sleeve:Color=tunic_dye() if look.tunic else skin
+		var sleeve:Color=tunic_dye() if look.tunic else AngelRobe.DYE if AngelArt.active(look) else skin
 		depth_layer=SHIELD_LAYER
 		part("near shield arm"+str(plate)+nw_variant+str(garment_id())+visible_chest(),func():
 			var shoulder:Vector2=j.torso+Vector2(-3,-1)

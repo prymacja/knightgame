@@ -68,6 +68,44 @@ func body_height()->void:
 	hsheet.resize(hsheet.get_width()*4,hsheet.get_height()*4,Image.INTERPOLATE_NEAREST)
 	hsheet.save_png(out.path_join("body-height.png"))
 
+func white_robe()->void:
+	var r:=BodyOnly.new()
+	r.look.merge({"angel":true,"tunic":false,"garment":"","head":"","chest":"","right_arm":"","left_arm":"","beard":false},true)
+	var robe:=preload("res://angel_robe_art.gd")
+	var ramp:Dictionary={}
+	for tone:Color in robe.RAMP:ramp[tone.to_html()]=true
+	var preview:=Image.create_empty(8*36,3*54,false,Image.FORMAT_RGBA8)
+	preview.fill(Color("38362b"))
+	for direction in range(8):
+		for pose:Array in [["Idle",0],["Walk",2],["Guard",3],["Jab",6],["Jump",0],["Pray",0],["Prostration",8],["Fall",7]]:
+			r.look.tunic=false
+			r.render(pose[0],pose[1],direction)
+			var plain:Image=r.pixels.duplicate()
+			check(paired(plain,r.relief),"White robe pigment and relief align "+str([direction,pose]))
+			var pixels:=0
+			for y in range(Rig.ANCHOR.y-15,Rig.ANCHOR.y-2):
+				for x in range(Rig.ANCHOR.x-8,Rig.ANCHOR.x+9):
+					if ramp.has(plain.get_pixel(x,y).to_html()):pixels+=1
+			if pose[0] in ["Idle","Walk","Guard"]:
+				check(pixels>=40,"Long fixed-white linen covers lower legs "+str([direction,pose]))
+			r.look.tunic=true;r.look.cloth=Color("90342e")
+			r.render(pose[0],pose[1],direction)
+			var visible:=0
+			for y in range(Rig.ANCHOR.y-15,Rig.ANCHOR.y-2):
+				for x in range(Rig.ANCHOR.x-8,Rig.ANCHOR.x+9):
+					if ramp.has(plain.get_pixel(x,y).to_html()) and plain.get_pixel(x,y)==r.pixels.get_pixel(x,y):visible+=1
+			if pose[0] in ["Idle","Walk","Guard"]:
+				check(visible>=30,"Dyed tunic retains original white lower skirt "+str([direction,pose]))
+			check(paired(r.pixels,r.relief) and r.pixels.get_data()!=plain.get_data(),"Dyed overlay remains paired and visibly distinct "+str([direction,pose]))
+			if pose[0]=="Idle":
+				var box:=Rect2i(Rig.ANCHOR-Vector2i(18,48),Vector2i(36,54))
+				preview.blit_rect_mask(plain,plain,box,Vector2i(direction*36,0))
+				preview.blit_rect_mask(r.pixels,r.pixels,box,Vector2i(direction*36,54))
+			if pose[0]=="Walk":
+				preview.blit_rect_mask(r.pixels,r.pixels,Rect2i(Rig.ANCHOR-Vector2i(18,48),Vector2i(36,54)),Vector2i(direction*36,108))
+	preview.resize(preview.get_width()*4,preview.get_height()*4,Image.INTERPOLATE_NEAREST)
+	preview.save_png(out.path_join("white-robe-turnaround.png"))
+
 func native_wings()->void:
 	var phase_frames:Array=[Vector2.ZERO,Vector2(1.,0.)]
 	var folded_hash:=HashingContext.new()
@@ -211,6 +249,7 @@ func assembled()->void:
 func run()->void:
 	DirAccess.make_dir_recursive_absolute(out)
 	body_height()
+	white_robe()
 	native_wings()
 	halo_audit()
 	assembled()

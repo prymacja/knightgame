@@ -782,7 +782,7 @@
     {
       "script": "angel_studio_test.gd", "gpu_only": false,
       "reason": "Actual Angel selector, finite hair controls, wardrobe, native wing endpoints, detached Test sequence and male combat interrupts.",
-      "args": ["--preview"], "expected": ["Angel Studio audit: 72 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Angel Studio audit: 83 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cynocephalus_studio_test.gd",

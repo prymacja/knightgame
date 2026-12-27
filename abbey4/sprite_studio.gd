@@ -257,6 +257,9 @@ func _register_human_head_controls(target:RefCounted,controls:Array)->void:
 		if control is BaseButton:registered.append(control)
 
 func _refresh_layer_selectors()->void:
+	if layer_selectors.has("male_body"):
+		var base_button:CheckBox=layer_selectors.male_body.controls.garment.tunic
+		base_button.text="Tunic over white robe" if body_type=="angel" else "Tunic and boots"
 	for selector in layer_selectors.values():selector.refresh()
 	for target in human_head_controls:
 		var disabled:=bool(target.look.get("cynocephalus",false))
@@ -464,7 +467,7 @@ func _set_body_type(value:String)->void:
 			if body_type=="cynocephalus":
 				picked.merge({"cynocephalus":true,"skin":2,"head":"","hood":"","coif_layer":"","tunic":true,"chest":"","right_arm":"sword","left_arm":"shield"},true)
 			if body_type=="angel":
-				picked.merge({"angel":true,"skin":0,"hair":true,"very_long_hair":true,"hair_color":Color(AngelArt.HAIR_SWATCHES[0]),"beard":false,"head":"","hood":"","coif_layer":"","tunic":true,"cloth":Color("d4c8ae"),"chest":"","right_arm":"","left_arm":"","wing_open":false},true)
+				picked.merge({"angel":true,"skin":0,"hair":true,"very_long_hair":true,"hair_color":Color(AngelArt.HAIR_SWATCHES[0]),"beard":false,"head":"","hood":"","coif_layer":"","tunic":false,"cloth":Color("68735b"),"chest":"","right_arm":"","left_arm":"","wing_open":false},true)
 			if body_type=="skeleton":
 				picked.merge({"skeleton":true,"hair":false,"beard":false,"head":"","hood":"","coif_layer":"","tunic":false,"chest":"","right_arm":"","left_arm":""},true)
 			wardrobe_looks[body_type]=picked

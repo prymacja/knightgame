@@ -69,6 +69,21 @@ func run()->void:
 	check(studio.model.look.hair_color==Color(Angel.HAIR_SWATCHES[0]),"White hair default")
 	check(studio.angel_hair_row.visible and studio.angel_color_row.visible and studio.angel_color_buttons.size()==3 and not studio.options.hair.get_parent().visible and not studio.options.beard.get_parent().visible and not studio.male_dye_pickers.hair_color.get_parent().visible and not studio.male_dye_pickers.beard_color.get_parent().visible,"Only Very long hair, three finite natural swatches and no incompatible beard/custom picker")
 	check(head.visible and body.visible and head.values_for("head")==original_hats and body.values_for("garment")==original_clothing and studio.male_clothes.visible,"All existing male wardrobe selectors available")
+	# The white dress is the permanent base; its dye is independent
+	# from the optional male tunic. Use the actual Studio controls.
+	check(not studio.model.look.tunic and body.current_value("garment")=="" and body.controls.garment.tunic.text=="Tunic over white robe","White robe is the default Angel body garment; normal tunic is optional")
+	studio.heading=2;studio.direction.select(2)
+	choose(studio.motion_picker,studio.motion_values.find("WingOpen"))
+	studio.playing=false;studio.turning=false;studio.clock=0.
+	studio._process(0.);await snap("angel-white-robe")
+	var robe_only:PackedByteArray=studio.model.pixels.get_data()
+	body.select_layer("garment","tunic")
+	body.select_dye("cloth",Color("90342e"))
+	studio._process(0.);await snap("angel-robe-red-tunic")
+	check(studio.model.look.tunic and studio.model.look.cloth==Color("90342e") and studio.model.pixels.get_data()!=robe_only,"Selecting a colored tunic changes the real visible outfit")
+	body.select_layer("garment","")
+	studio._process(0.)
+	check(studio.model.pixels.get_data()==robe_only,"Stowing the tunic returns exact white robe, independent of stored dye")
 	check(human_motions.all(func(m):return m in studio.motion_values) and Angel.CLIPS.keys().all(func(m):return m in studio.motion_values),"Every male action plus all registered native wing motions")
 	for i in Angel.HAIR_SWATCHES.size():
 		click(studio.angel_color_buttons[i]);await frames()
@@ -217,6 +232,26 @@ func run()->void:
 	check(area.pose_clip=="Walk" and area.posed_rest.is_empty(),"Moving cancels seated or standing lute performance")
 	press(area,"Return to Studio");await frames()
 	check(not is_instance_valid(tuning.studio_test) and tuning.studio.model.look==angel_look,"Return from detached Test does not change Angel setup")
+	# Verify both versions in the real luminous, detached world scene.
+	studio=tuning.studio
+	body=studio.layer_selectors.male_body
+	studio.model.look.right_arm=""
+	studio.model.look.left_arm=""
+	body.select_layer("garment","")
+	for overlay in [false,true]:
+		if overlay:
+			body.select_layer("garment","tunic")
+			body.select_dye("cloth",Color("90342e"))
+		press(studio,"Test");await frames()
+		area=tuning.studio_test
+		check(is_instance_valid(area) and area.preview_model.look.tunic==overlay and area.preview_model.look.angel,"Actual Test preserves the robe and optional overlay: "+str(overlay))
+		if not is_instance_valid(area):quit(failures+1);return
+		area.set_physics_process(false)
+		press(area,Angel.label("WingSpread"));advance(area,1.1)
+		await snap("test-red-tunic" if overlay else "test-white-robe")
+		press(area,"Return to Studio");await frames()
+		studio=tuning.studio
+		body=studio.layer_selectors.male_body
 	check(Store.export_inventory(demo.inventory)==before,"No Angel or Test settings leak into live campaign")
 	print("Angel Studio audit: ",checks," checks, failures ",failures)
 	quit(failures)
