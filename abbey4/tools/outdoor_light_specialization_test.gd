@@ -3,6 +3,7 @@ const Wild=preload("res://expedition/wilderness_layout.gd")
 const Art=preload("res://expedition/wilderness_art.gd")
 const Original=preload("res://lantern.gdshader")
 const Special=preload("res://expedition/wilderness_light_shader.gd")
+const Indoor=preload("res://expedition/dungeon_light_shader.gd")
 var checks:=0
 var failures:=0
 var output:=OS.get_temp_dir().path_join("kg-outdoor-light-specialization")
@@ -103,7 +104,7 @@ func run()->void:
 			var dark:=await compare(stage,"forest-night-tree-fade-parked-horse")
 			demo.run.minutes=1070.;var dusk:=await compare(stage,"forest-dusk-tree-fade-parked-horse")
 			check(dark!=dusk,"Actual forest dusk differs visibly from deep night")
-	demo._enter_floor(0,"entry");await frames();check(demo.stage.light.shader==Original,"Actual projected dungeon retains original shader resource")
+	demo._enter_floor(0,"entry");await frames();check(demo.stage.light.shader==Indoor.specialize(Original) and demo.stage.light.shader!=candidate,"Actual projected dungeon selects its independent approved specialization, not outdoor")
 	change_scene_to_file("res://abbey.tscn");await frames();check(current_scene.light.shader==Original,"Actual flat arena retains original shader resource")
 	check(Original.resource_path=="res://lantern.gdshader" and Original.code.sha256_text()==original_hash,"Original shader path and exact source unchanged throughout switches")
 	print("Outdoor specialization audit: ",checks," checks, ",failures," failures");quit(failures)

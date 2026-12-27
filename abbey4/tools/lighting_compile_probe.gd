@@ -10,6 +10,7 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 	var t:=Time.get_ticks_usec()
 	var shader:Shader=load("res://lantern.gdshader")
+	if "--dungeon" in OS.get_cmdline_user_args():shader=load("res://expedition/dungeon_light_shader.gd").specialize(shader)
 	print("SHADER source load ms ",(Time.get_ticks_usec()-t)/1000.)
 	var img:=Image.create_empty(8,8,false,Image.FORMAT_RGBA8);img.fill(Color("504a3b"));var tex:=ImageTexture.create_from_image(img)
 	var tags:=Image.create_empty(8,8,false,Image.FORMAT_RGBA8);tags.fill(Color(0,0,0,1));var mat_tex:=ImageTexture.create_from_image(tags)

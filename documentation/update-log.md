@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T19:09:00+01:00 — Approved projected dungeon shader compilation variant
+
+- Derive a cached indoor-only shader using proven perspective/local wall cover true and outdoor false/daylight zero, preserving all dynamic physical roof, walls, oriented masonry, actor, prop, wet, fixture and fading paths at 1280×720. The dark-touch diagnostic remains live and normally enabled. Original lantern source/flat arena and existing outdoor variant remain independent.
+- Actual isolated cold GL first draw 8.516→4.824s (43.4%); actual pointer first dungeon 13.707→11.365s cold and 5.340→4.286s reused cache; no live-map shader compile transferred. Paired runtime roof/fade stable and deeper/Boss faster, no graphics quality reduction. Actual exact old-old-new-new-old 108 full buffer comparisons, 32/32 including visible near/far diagonal; graphical dark-touch 33/33, roof/fissure710/710, diagonal25/25 and outdoor40/40, headless startup21, floor persistence52, roof694, darkness14, Boss79, projected actor occlusion5 and outdoor identity7 all pass. Physical Windows GPU unverified.
+- Affected `abbey4/expedition/{floor,dungeon_light_shader}.gd`, `tools/{dungeon_light_specialization_test,outdoor_light_specialization_test,lighting_compile_probe}.gd`, test inventory and lighting, game-flow, performance guides.
+
 ## 2026-12-27T19:07:19+01:00 — Cold Windows import bootstrap and exact Mesa proof adapter
 
 - `abbey4/Play.ps1` retains the direct ordinary launch when real UID/class caches and all declared imported products exist. Only tiny import declarations and file metadata are inspected, not source/product hashes or a second Godot verifier process. Clean/incomplete caches invoke the real import, with isolated temporary editor APPDATA/LOCALAPPDATA restored before gameplay/saves; a failed warm initialization may repair once, never relaunch after a menu-ready trace. Explicit `-Verify` keeps full import/test discovery. Windows CI now requires actual generated products and menu-ready on cold, no editor invocation or changed product timestamp on warm, and recovery after deliberate removal of a native menu product. No optimistic stamp assertion.

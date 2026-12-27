@@ -265,6 +265,12 @@ func configure_followers(records:Array,entry:Vector2)->void:
 	follower_party=FollowerParty.new()
 	follower_party.configure(self,records,entry)
 
+func lantern_shader()->Shader:
+	# The wilderness subclass owns its independent roofless specialization
+	# (or full fallback). Every actual generated indoor floor is projected.
+	if is_wilderness():return LANTERN
+	return preload("res://expedition/dungeon_light_shader.gd").specialize(LANTERN)
+
 func _ready() -> void:
 	super._ready()
 	throwables.restore(floor_state.get("throwables",{}))

@@ -181,8 +181,13 @@
       "args": [], "expected": ["Transition shade audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "dungeon_light_specialization_test.gd", "gpu_only": true,
+      "reason": "Full-resolution indoor-only compile-time invariants against original full shader; exact real roof/wet/dry/light/fading passage, both actual diagonal wall faces and Boss-1 buffers, flat/outdoor resource identity and visible material witnesses.",
+      "args": [], "expected": ["Dungeon specialization audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "outdoor_light_specialization_test.gd", "gpu_only": false,
-      "reason": "Actual outdoor-only shader invariant and original dungeon/flat resource, matched old-old-new-new-old native buffers with visible actors, scenery, wetness, smoke, extra lamps and tree fade.",
+      "reason": "Actual outdoor-only shader invariant, independent indoor variant and original flat resource, matched old-old-new-new-old native buffers with visible actors, scenery, wetness, smoke, extra lamps and tree fade.",
       "args": [], "expected": ["Outdoor specialization audit:", "0 failures"], "timeout_seconds": 300
     },
     {
