@@ -118,7 +118,12 @@ func run()->void:
 	stage_complete(demo)
 	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished,"procedural floor nine leads to authored Boss-1")
 	stage_complete(demo)
-	check(demo.run.finished and demo.run.max_depth==10,"only Boss-1 marks descent complete")
+	check(not demo.run.finished,"living Boss-1 blocks terminal descent")
+	var terminal=demo.stage.boss_actor()
+	terminal.hp=0.
+	demo.stage.snapshot()
+	stage_complete(demo)
+	check(demo.run.finished and demo.run.max_depth==10,"only the defeated Boss-1 unlocks terminal completion")
 	demo._enter_floor(0,"resume")
 	demo.stage.set_physics_process(false)
 	check(demo.stage.plan==original and demo.stage.floor_state.corpses[corpse.id]==corpse and demo.stage.floor_state.opened.has(original.containers[0].id),"nine-floor revisit preserves exact layout, corpse and chest")

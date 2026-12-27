@@ -219,8 +219,16 @@ func run()->void:
 	var id:="foe_boss1_basilisk"
 	check(game.actor_by_id.has(id) and game.enemies.filter(func(e):return e.creature==ID).size()==1,"Exactly one live Basilisk spawned by campaign")
 	if not game.actor_by_id.has(id):quit(failures+1);return
-	var d=game.actor_by_id[id]
-	var spawn:Vector2=d.pos
+	var boss_actor=game.actor_by_id[id]
+	var spawn:Vector2=boss_actor.pos
+	check(boss_actor.boss_one and boss_actor.radius>float(Kind.profile(ID).radius),"Authored Basilisk alone has larger physical body")
+	# Preserve the ordinary species guard and authored attack regression.
+	# Boss-only tuning is exercised separately in boss_one_test.
+	var actors:Array=game.enemies.duplicate()
+	var d=game.Devil.new()
+	d.pos=spawn
+	game._configure_enemy(d,ID)
+	game.enemies.assign([d])
 	check(game._actor_position_clear(spawn,d.radius),"Authored spawn radius clear of walls and Regent")
 	game.player=spawn+Vector2(0,87.)
 	game.phase=game.Phase.FIGHT
@@ -271,7 +279,8 @@ func run()->void:
 		d.mode="recover";d.timer=float(profile.recover);d.strike=Vector2.RIGHT
 		await capture("kg-basilisk-bite.png")
 	# Checkpoint the exact ID and confirm it is not duplicated on re-entry.
-	d.hp=0.
+	game.enemies.assign(actors)
+	boss_actor.hp=0.
 	game.player=game.plan.entry
 	check(demo.checkpoint(),"Basilisk death checkpoint saved")
 	demo._interact()

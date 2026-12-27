@@ -4,6 +4,8 @@ const TouchSense=preload("res://touch_sense.gd")
 var touch_sense:TouchSense
 
 const Layout = preload("res://expedition/layout.gd")
+const BossOne=preload("res://expedition/boss_one_layout.gd")
+const BossOneBar=preload("res://expedition/boss_one_bar.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
 const Stinky=preload("res://stinky_status.gd")
@@ -68,6 +70,96 @@ var camp_view_before:=Vector2.ZERO
 var camp_center_before:=Vector2.ZERO
 var camp_visual_clock:=0.
 
+# The reveal clock is runtime-only; the stable seen bit is saved BEFORE
+# the cinematic begins. Camera and animation overrides are pure
+# presentation, so even a checkpoint halfway through stores ordinary AI.
+const BOSS_PAN:=1.75
+const BOSS_REVEAL:=.65
+const BOSS_STRIKE:=1.40
+const BOSS_RETURN:=1.35
+const BOSS_TOTAL:=BOSS_PAN+BOSS_REVEAL+BOSS_STRIKE+BOSS_RETURN
+var boss_intro_elapsed:=-1.
+var boss_intro_origin:=Vector2.ZERO
+var boss_intro_view:=Vector2.ZERO
+var boss_intro_target:=Vector2.ZERO
+var boss_view_eye:=Vector2.ZERO
+var boss_bar:Node2D
+
+func is_boss_one()->bool:return depth==Layout.BOSS_FLOOR and plan.get("custom_floor","")=="Boss-1"
+func boss_actor():return actor_by_id.get(BossOne.BOSS_ID) if is_boss_one() else null
+func boss_room_contains(at:Vector2)->bool:return is_boss_one() and BossOne.OSSUARY.grow(-20.).has_point(at)
+func boss_intro_active()->bool:return boss_intro_elapsed>=0.
+func boss_encounter_seen()->bool:return is_boss_one() and bool(floor_state.get("boss_intro_seen",false))
+func exit_unlocked()->bool:
+	if not is_boss_one():return true
+	var boss=boss_actor()
+	if boss!=null:return boss.hp<=0.
+	return float(floor_state.enemies.get(BossOne.BOSS_ID,{}).get("hp",1.))<=0.
+
+func _begin_boss_intro()->void:
+	if boss_intro_active() or boss_encounter_seen() or paused or hp<=0 or not boss_room_contains(player) or exit_unlocked():return
+	var boss=boss_actor()
+	if boss==null:return
+	if zoom_distance<0.:_set_distance(0.)
+	boss_intro_elapsed=0.
+	boss_intro_origin=(player_combat_foot()-Vector2(0,34.)).snapped(Vector2(2,2))
+	boss_intro_view=view_size
+	# Slightly off-axis framing makes the projected shaft visibly
+	# diagonal instead of looking straight down its axis. Keep the
+	# complete tail and downward bill within the cinematic frame.
+	boss_intro_target=boss.pos.snapped(Vector2(2,2))+Vector2(110.,-74.)
+	boss_view_eye=player
+	# Persist the seen bit even on exit, a manual save, or a paused reveal.
+	floor_state.boss_intro_seen=true
+	velocity=Vector2.ZERO
+	impulse=Vector2.ZERO
+	attack_bindings_down.clear()
+	guard_bindings_down.clear()
+	attack_held=false
+	attack_queue=0.
+	guard=false
+	shieldless_aim=false
+	_cancel_quick_loadout()
+	censer_swing.cancel_hold()
+	expedition.checkpoint()
+
+func _finish_boss_intro()->void:
+	if not boss_intro_active():return
+	boss_intro_elapsed=-1.
+	# Restore exact configured zoom (not a global settings edit).
+	_set_distance(0.)
+	boss_view_eye=player
+	attack_bindings_down.clear()
+	guard_bindings_down.clear()
+	attack_held=false
+	attack_queue=0.
+	guard=false
+	shieldless_aim=false
+	invulnerable=maxf(invulnerable,.45)
+
+func presentation_camera(center:Vector2)->Vector2:
+	if not boss_intro_active():return center
+	var t:=boss_intro_elapsed
+	var amount:=smoothstep(0.,BOSS_PAN,t) if t<BOSS_PAN else 1.-smoothstep(BOSS_TOTAL-BOSS_RETURN,BOSS_TOTAL,t)
+	var height:=maxf(620.,minf(680.,boss_intro_view.y*.86))
+	var close_size:=boss_intro_view*height/maxf(1.,boss_intro_view.y)
+	view_size=boss_intro_view.lerp(close_size,amount)
+	var span:float=view_size.x/(VIEW.x*4.)
+	zoom.set_shader_parameter("span",span)
+	light.set_shader_parameter("span",span)
+	var screen_center:=boss_intro_origin.lerp(boss_intro_target,amount).snapped(Vector2(2,2))
+	boss_view_eye=(screen_center+Vector2(0,34.)).snapped(Vector2(2,2))
+	return screen_center
+
+func boss_intro_pose(foe)->Dictionary:
+	if not boss_intro_active() or foe!=boss_actor():return {}
+	var face:Vector2=foe.pos.direction_to(player)
+	var begin:=BOSS_PAN+BOSS_REVEAL
+	var finish:=begin+BOSS_STRIKE
+	var strike_pose:=boss_intro_elapsed>=begin and boss_intro_elapsed<finish
+	return {"clip":"Strike" if strike_pose else "Idle","phase":clampf((boss_intro_elapsed-begin)/BOSS_STRIKE,0.,.999999) if strike_pose else fposmod(boss_intro_elapsed/1.6,1.),"facing":face if face.length_squared()>.01 else Vector2.DOWN}
+
+
 
 func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String) -> void:
 	expedition = host
@@ -80,6 +172,11 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	has_regent = plan.get("has_regent",false)
 	dungeon_bounds = Layout.bounds_for(plan)
 	roof_fissures=RoofFissures.places(plan,expedition.run.seed,depth,dungeon_bounds)
+	if is_boss_one():
+		# Single authored, persistent ossuary aperture. Use the same
+		# volumetric shaft/receiver ray as ordinary daylight, independent of
+		# calendar so the first cinematic works at night as well.
+		roof_fissures=[{"position":BossOne.BOSS_POSITION,"radius":180.,"rise":120.,"slant":-85.,"seed":4421,"puddles":[]}]
 	voids = [] # Irregular floors enforce their mask explicitly; real perimeter walls bound movement.
 	fires = []
 	walls = plan.walls
@@ -92,6 +189,9 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		if floor_state.broken.has(rubble.id):
 			rocks[rubble.index] = NO_ROCK
 	floor_state.get_or_add("lit_fixtures", {})
+	if is_boss_one():
+		for fixture:Dictionary in plan.fixtures:
+			if fixture.get("arena",false):floor_state.lit_fixtures[fixture.id]=true
 	floor_state.get_or_add("broken",{})
 	floor_state.get_or_add("opened",{})
 	floor_state.get_or_add("prop_hits",{})
@@ -132,6 +232,12 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	repair_wait = host.run.repair_wait
 	exploration = true
 	phase = Phase.DEAD if hp<=0 else Phase.FIGHT
+	# An older run already fighting this actor should not have its combat
+	# interrupted by a retroactive introduction.
+	if is_boss_one() and not floor_state.has("boss_intro_seen"):
+		var prior:Dictionary=floor_state.enemies.get(BossOne.BOSS_ID,{})
+		if not prior.is_empty() and (float(prior.get("hp",14.))<14. or prior.get("mode","idle") in ["wind","lunge","recover","stagger"]):
+			floor_state.boss_intro_seen=true
 
 # Host calls this after configuring the floor and before it joins the tree.
 func configure_followers(records:Array,entry:Vector2)->void:
@@ -177,6 +283,10 @@ func _ready() -> void:
 	_sync_prop_shadows()
 	_sync_fixtures()
 	_bind_roof_fissures()
+	if is_boss_one():
+		boss_bar=BossOneBar.new()
+		boss_bar.game=self
+		frame.add_child(boss_bar)
 	if follower_party!=null:
 		follower_party.initialize()
 		# Committed enemy target survives checkpoint using only the stable
@@ -325,14 +435,14 @@ func _resolve_player(pos: Vector2) -> Vector2:
 	return _resolve(padded,11.) if padded!=physical else physical
 
 func wall_eye() -> Vector2:
-	return player.snapped(Vector2.ONE*LIGHT_CELL)+EYE_OFFSET
+	return (boss_view_eye if boss_intro_active() else player).snapped(Vector2.ONE*LIGHT_CELL)+EYE_OFFSET
 
 func project_wall(base: Vector2, height: float) -> Vector2:
 	var eye := wall_eye()
 	return eye+(base-eye)/(1.-height/EYE_HEIGHT)
 
 func in_sight(point: Vector2) -> bool:
-	return _walls_clear(player,point)
+	return _walls_clear(boss_view_eye if boss_intro_active() else player,point)
 
 func wall_face_height() -> float:
 	return 112.
@@ -595,12 +705,19 @@ func _bind_roof_fissures()->void:
 	light.set_shader_parameter("roof_puddle_count",pools.size())
 	pools.resize(RoofFissures.PUDDLE_LIMIT)
 	light.set_shader_parameter("roof_puddles",pools)
-	light.set_shader_parameter("roof_light_radius",FIXTURE_RADII.campfire)
-	light.set_shader_parameter("roof_light_height",CAMP_EMITTER_HEIGHT)
+	light.set_shader_parameter("roof_light_radius",490. if is_boss_one() else FIXTURE_RADII.campfire)
+	light.set_shader_parameter("roof_light_height",174. if is_boss_one() else CAMP_EMITTER_HEIGHT)
+	if is_boss_one():light.set_shader_parameter("roof_scatter_strength",.23)
 	_update_roof_daylight()
 
 func _update_roof_daylight()->void:
-	if not roof_fissures.is_empty():
+	if is_boss_one():
+		var exposure:=0.
+		if boss_intro_active():
+			exposure=smoothstep(BOSS_PAN*.65,BOSS_PAN+BOSS_REVEAL,boss_intro_elapsed)
+		elif boss_encounter_seen() or exit_unlocked():exposure=1.
+		light.set_shader_parameter("roof_daylight",exposure)
+	elif not roof_fissures.is_empty():
 		light.set_shader_parameter("roof_daylight",RoofFissures.daylight(float(expedition.run.minutes)))
 
 var campaign_moved_seconds:=0.
@@ -611,6 +728,15 @@ func consume_campaign_movement_time()->float:
 	return moved if not paused else 0.
 
 func _physics_process(dt:float)->void:
+	if not paused:
+		_begin_boss_intro()
+		if boss_intro_active():
+			boss_intro_elapsed+=maxf(0.,dt)
+			if boss_intro_elapsed>=BOSS_TOTAL or hp<=0. or exit_unlocked():_finish_boss_intro()
+			# No game clocks, attacks, damage, particles, environmental
+			# projectiles, movement or follower ticks during the reveal.
+			campaign_moved_seconds=0.
+			return
 	var before:=player
 	super._physics_process(dt)
 	if paused:
@@ -626,8 +752,8 @@ func _process(dt:float) -> void:
 		camp_visual_clock+=maxf(0.,dt)
 		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
-	super._process(dt)
-	if touch_sense!=null:touch_sense.sync(self,not inventory.has_torch_equipped() and not censer_light_active())
+	super._process(0. if boss_intro_active() else dt)
+	if touch_sense!=null:touch_sense.sync(self,not boss_intro_active() and not inventory.has_torch_equipped() and not censer_light_active())
 	if paused and camp_zoom_active:
 		painting.queue_redraw()
 
@@ -815,6 +941,7 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 				fall_axis=_drake_fall_axis(foe)
 				foe.recoil_facing=fall_axis.normalized()
 			_remember_corpse(_death_source(id,foe),foe.pos,fall_axis)
+			if foe.boss_one:expedition.checkpoint()
 			return
 	# The curated arena has no persisted map; debug actors registered in
 	# this floor are handled above. Unregistered test actors retain base behavior.
@@ -908,6 +1035,8 @@ func _spawn() -> void:
 		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
 		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
 		foe.aetherial=int(source.get("aetherial",0))
+		foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and source.sprite=="basilisk"
+		if foe.boss_one:foe.radius=float(EnemyKind.combat_profile(foe).radius)
 		foe.incidental_wildlife=bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature)
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
@@ -950,6 +1079,10 @@ func _spawn() -> void:
 		if not foe.creature.is_empty() and foe.mode=="stagger" and foe.recoil_facing.length_squared()<.01:
 			foe.recoil_facing=foe.pos.direction_to(player)
 			if foe.recoil_facing.length_squared()<.01: foe.recoil_facing=Vector2(foe.facing,0.)
+		# Existing saves could place the now-larger body by a wall or
+		# one of the new brazier feet. Resolve only invalid positions.
+		if foe.boss_one and not _actor_position_clear(foe.pos,foe.radius):
+			foe.pos=_resolve(foe.pos,foe.radius)
 		actor_by_id[source.id] = foe
 		enemies.append(foe)
 
@@ -1046,6 +1179,7 @@ func pause_game()->void:
 	super.pause_game()
 
 func _input(event:InputEvent)->void:
+	if boss_intro_active() and not paused:return
 	if AtEase.activity(event): ease.reset()
 	if not loot_cancelled_token.is_empty() and not event.is_echo() and Bindings.token(event)==loot_cancelled_token:
 		loot_cancelled_token=[]
@@ -1091,6 +1225,7 @@ func _input(event:InputEvent)->void:
 	super._input(event)
 
 func _unhandled_input(event: InputEvent) -> void:
+	if boss_intro_active() and not paused:return
 	if Bindings.matches(event,"restart"):
 		if event.is_pressed() and not event.is_echo(): _admin_key(KEY_R)
 		return
@@ -1098,7 +1233,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	super._unhandled_input(event)
 
+func _combat_step(dt:float)->void:
+	if not boss_intro_active():super._combat_step(dt)
+
 func _devil(foe: Devil, dt: float) -> void:
+	if boss_intro_active():return
 	# Bees always have a finite lifetime; floor sensing may not park
 	# one out of sight and indefinitely suspend its dispersal clock.
 	if BeeSwarm.untouchable(foe):
@@ -1106,7 +1245,7 @@ func _devil(foe: Devil, dt: float) -> void:
 		return
 	EnemyTactics.update_wounded(foe,self)
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
-		var sensing := 230.
+		var sensing := 370. if foe.boss_one else 230.
 		if Bindings.held("sneak"):
 			sensing *= .63
 		# Light can reach a leaper outside ordinary sensing range, or
@@ -1280,7 +1419,7 @@ func _sync_fixtures() -> void:
 		var flame := _fixture_emitter(fixture)
 		var ground := _fixture_ground(fixture)
 		var rock: int = fixture.get("rock",-1)
-		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII[fixture.kind],ground.y-flame.y))
+		lamps.append(Vector4(flame.x,flame.y,float(fixture.get("radius",FIXTURE_RADII[fixture.kind])),ground.y-flame.y))
 		var support: int = rock+walls.size() if rock>=0 else fixture.wall
 		if fixture.kind=="brazier":
 			var props:Array=plan.get("props",[])
@@ -1341,6 +1480,7 @@ func draw_wall_details(canvas: Node2D, wall: int) -> void:
 			canvas.draw_colored_polygon(arch, Color("141412"))
 			canvas.gate_surface(arch,foot.y,wall)
 			canvas.draw_polyline(arch, Color("756148"), 6.)
+			if gate.kind=="exit" and is_boss_one() and exit_unlocked():continue
 			for x in [-16, -8, 0, 8, 16]:
 				canvas.draw_line(foot+Vector2(x,-41)*scale, foot+Vector2(x,-2)*scale, Color("464039"), 3.)
 			canvas.draw_line(foot+Vector2(-25,-13)*scale, foot+Vector2(25,-13)*scale, Color("62523d"), 6.)

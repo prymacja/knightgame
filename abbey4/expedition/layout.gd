@@ -95,7 +95,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 # breakables, containers and initial foes are the same in every run.
 static func _boss_one()->Dictionary:
 	var plan:Dictionary={
-		"custom_floor":"Boss-1","has_regent":true,"bounds":BossOne.BOUNDS,
+		"custom_floor":"Boss-1","has_regent":false,"bounds":BossOne.BOUNDS,
 		"walls":BossOne.WALLS.duplicate(),"rocks":[],
 		"floor_regions":BossOne.REGIONS.duplicate(),"outside":_outside_regions(BossOne.REGIONS,BossOne.BOUNDS),
 		"arches":[Rect2(548,292,40,116)],"rooms":BossOne.ROOMS.duplicate(),

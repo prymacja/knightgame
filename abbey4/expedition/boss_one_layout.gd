@@ -21,6 +21,9 @@ const ROCKS: Array[Vector3]=[
 	Vector3(736,252,31),Vector3(680,432,47),Vector3(1064,440,28),
 	Vector3(1246,390,36),Vector3(1542,260,52),Vector3(1432,226,20)
 ]
+const BOSS_ID:="foe_boss1_basilisk"
+const BOSS_POSITION:=Vector2(470,-1560)
+const OSSUARY:=Rect2(72,-1904,1584,1480)
 const ENTRY:=Vector2(310,205)
 const EXIT:=Vector2(824,-1875)
 const CAMP:=Vector2(390,261)
@@ -35,7 +38,7 @@ const ENEMIES: Array[Dictionary]=[
 	{"id":"foe_boss1_cantor","position":Vector2(1460,390),"kind":"possessed","sprite":"cantor","hp_scale":1.},
 	{"id":"foe_boss1_small_demon","position":Vector2(1360,-620),"kind":"demon","sprite":"small_demon","hp_scale":1.},
 	{"id":"foe_boss1_penitent_ossuary","position":Vector2(340,-800),"kind":"demon","sprite":"penitent","hp_scale":1.},
-	{"id":"foe_boss1_basilisk","position":Vector2(470,-1560),"kind":"dragon","sprite":"basilisk","hp_scale":1.},
+	{"id":BOSS_ID,"position":BOSS_POSITION,"kind":"dragon","sprite":"basilisk","hp_scale":1.,"boss_one":true},
 	{"id":"foe_boss1_amphisbaena","position":Vector2(1180,-1420),"kind":"dragon","sprite":"dragon","hp_scale":1.8}
 ]
 const GATES: Array[Dictionary]=[
@@ -47,7 +50,10 @@ const FIXTURES: Array[Dictionary]=[
 	{"id":"boss1_torch_east","kind":"torch","wall":8,"sill":Vector2(1330,176),"position":Vector2(1330,205)},
 	{"id":"boss1_torch_north","kind":"torch","wall":0,"sill":Vector2(1110,-1904),"position":Vector2(1110,-1875)},
 	{"id":"boss1_brazier","kind":"brazier","wall":-1,"sill":Vector2(1040,-490),"position":Vector2(1040,-490)},
-	{"id":"boss1_candles","kind":"candle","wall":-1,"sill":Vector2(300,-1460),"position":Vector2(300,-1460),"count":3,"lift":0.}
+	# The former three-wick fixture keeps its stable ID and lit ledger.
+	{"id":"boss1_candles","kind":"brazier","wall":-1,"sill":Vector2(300,-1460),"position":Vector2(300,-1460),"radius":440.,"arena":true},
+	{"id":"boss1_brazier_northwest","kind":"brazier","wall":-1,"sill":Vector2(425,-1760),"position":Vector2(425,-1760),"radius":440.,"arena":true},
+	{"id":"boss1_brazier_east","kind":"brazier","wall":-1,"sill":Vector2(690,-1460),"position":Vector2(690,-1460),"radius":440.,"arena":true}
 ]
 const PROPS: Array[Dictionary]=[
 	{"id":"cache_boss1_west","kind":"chest","heading":2,"position":Vector2(245,376),"cache":true},
@@ -58,5 +64,8 @@ const PROPS: Array[Dictionary]=[
 	{"id":"boss1_brazier_prop","kind":"brazier","heading":0,"position":Vector2(1040,-490),"fixture":"boss1_brazier"},
 	{"id":"boss1_mineral","kind":"mineral_deposit","heading":0,"position":Vector2(340,-1200)},
 	{"id":"boss1_urn_ossuary","kind":"urn","heading":1,"position":Vector2(1320,-1660)},
-	{"id":"boss1_cocoon","kind":"spider_cocoon","heading":4,"position":Vector2(280,-1680)}
+	{"id":"boss1_cocoon","kind":"spider_cocoon","heading":4,"position":Vector2(280,-1680)},
+	{"id":"boss1_arena_west","kind":"brazier","heading":0,"position":Vector2(300,-1460),"fixture":"boss1_candles"},
+	{"id":"boss1_arena_northwest","kind":"brazier","heading":0,"position":Vector2(425,-1760),"fixture":"boss1_brazier_northwest"},
+	{"id":"boss1_arena_east","kind":"brazier","heading":0,"position":Vector2(690,-1460),"fixture":"boss1_brazier_east"}
 ]

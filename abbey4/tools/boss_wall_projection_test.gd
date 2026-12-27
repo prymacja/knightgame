@@ -208,7 +208,7 @@ func run()->void:
 	if not await wait_floor(demo):check(false,"Boss-1 loads");quit(failures+1);return
 	stage=demo.stage
 	freeze(stage)
-	check(stage.plan.custom_floor=="Boss-1" and stage.has_regent and stage.walls.size()==15 and walls_bound(stage),"Actual authored Boss-1's fifteen walls bind both material passes and light blocker arrays")
+	check(stage.plan.custom_floor=="Boss-1" and not stage.has_regent and stage.walls.size()==15 and walls_bound(stage),"Actual authored Boss-1's fifteen walls bind both material passes and light blocker arrays")
 	check(pipeline(stage)==standard,"Boss-1 and ordinary floor use identical projection scripts, eye, face height, themed masonry source and strip")
 	# The vast ossuary can fill a distant screenshot with no nearby wall.
 	# Explicitly approach opposite perimeter walls at the same 60-unit

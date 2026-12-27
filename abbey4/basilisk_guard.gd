@@ -41,7 +41,8 @@ static func interception(stage,d,previous:float,wind:float)->Vector2:
 	if not stage.guard or stage.barrier<=0. or stage.broken>0. or stage.shield_lock>0. or not stage.inventory.can_guard() or d.ally_target!=null:return Vector2.INF
 	var drake:bool=d.creature=="drake"
 	var bear:bool=d.creature=="bear" and d.mode=="recover" and d.bear_followup
-	var profile:Dictionary=stage.EnemyKind.profile(d.creature)
+	var profile:Dictionary=stage.EnemyKind.combat_profile(d)
+	var scale_by:=3. if d.boss_one else 1.
 	var from_body:Vector2=d.pos-stage.player
 	if from_body.dot(stage.direction)<=0. or d.strike.dot(-from_body.normalized())<=float(profile.alignment):return Vector2.INF
 	var frame:=clampi(floori(30.*float(profile.contact_phase)*(1.-d.timer/wind)),0,16) if drake else frame_at(d.timer,wind)
@@ -57,16 +58,16 @@ static func interception(stage,d,previous:float,wind:float)->Vector2:
 	var rotation:float=PI*.5-stage.direction.angle()
 	var first:=maxi(launch-1,clampi(floori(30.*float(profile.contact_phase)*(1.-previous/wind)),0,16) if drake else frame_at(previous,wind))
 	if bear:first=maxi(launch-1,clampi(floori(stage.EnemyKind.strike_recovery_phase(profile,float(profile.recover)-previous)*12.),5,9))
-	var last_point:Vector2=(d.pos+(paw_offset(d.strike,first) if bear else jaw_offset(d.strike,first) if drake else bill_offset(d.strike,first))-anchor).rotated(rotation)
+	var last_point:Vector2=(d.pos+(paw_offset(d.strike,first) if bear else jaw_offset(d.strike,first) if drake else bill_offset(d.strike,first))*scale_by-anchor).rotated(rotation)
 	var runs:Array[Rect2]=stage.guard_runs()
 	for index in range(first,frame+1):
-		var end:Vector2=(d.pos+(paw_offset(d.strike,index) if bear else jaw_offset(d.strike,index) if drake else bill_offset(d.strike,index))-anchor).rotated(rotation)
+		var end:Vector2=(d.pos+(paw_offset(d.strike,index) if bear else jaw_offset(d.strike,index) if drake else bill_offset(d.strike,index))*scale_by-anchor).rotated(rotation)
 		var samples:=maxi(1,ceili(last_point.distance_to(end)/1.5))
 		for step in range(samples+1):
 			var point:=last_point.lerp(end,float(step)/samples)
 			if point.y<=0.:continue
 			for run in runs:
 				var contact:=point.clamp(run.position,run.end)
-				if point.distance_squared_to(contact)<=pow(BEAR_PAW_RADIUS if bear else DRAKE_RADIUS if drake else BILL_RADIUS,2.):return contact
+				if point.distance_squared_to(contact)<=pow((BEAR_PAW_RADIUS if bear else DRAKE_RADIUS if drake else BILL_RADIUS)*scale_by,2.):return contact
 		last_point=end
 	return Vector2.INF

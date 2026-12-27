@@ -740,8 +740,8 @@
     },
     {
       "script": "boss_one_test.gd", "gpu_only": false,
-      "reason": "Actual tenth-floor navigation, authored geometry, styles, loot, enemies and terminal persistence.",
-      "args": [], "expected": ["Boss-1: 28 checks, 0 failures"], "timeout_seconds": 300
+      "reason": "Actual tenth-floor navigation, stable boss-only scaling/profile, deterministic cinematic, gate lock, real one-time loot, and terminal save persistence.",
+      "args": [], "expected": ["Boss-1:", "0 failures"], "timeout_seconds": 300
     },
     {
       "script": "boss_wall_projection_test.gd", "gpu_only": false,

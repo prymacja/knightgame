@@ -1329,7 +1329,7 @@ func _nearby(loot_only:=false) -> Array:
 	# A reachable gate takes precedence over nearby props, even in Alert.
 	var exit_at: Vector2 = stage.plan.exit
 	if not _in_encounter() and not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
-		return [exit_at, "down", {}]
+		return [exit_at, "down" if stage.exit_unlocked() else "locked_exit", {}]
 	var choices:Array=[] if loot_only or _in_encounter() else [[stage.plan.entry,"up",{}]]
 	# Ignition is an ordinary interaction even on Alert floors. A lit
 	# hearth offers only the separate C camp action, and only when Calm.
@@ -1363,12 +1363,12 @@ func _nearby(loot_only:=false) -> Array:
 	return nearest
 
 func _interact(background := false) -> void:
-	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0:return
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0 or stage.boss_intro_active():return
 	var spot := _nearby()
 	if _in_encounter() and (spot.is_empty() or spot[1]=="encounter_exit"):
 		_show_encounter_exit()
 		return
-	if spot.is_empty():return
+	if spot.is_empty() or spot[1]=="locked_exit":return
 	if spot[1] in ["up","down"]:_cue("latch")
 	match spot[1]:
 		"up":
@@ -2046,7 +2046,7 @@ func _process(delta: float) -> void:
 	if _in_floor() and stage.hp<=0:
 		if not death_choice_active or not is_instance_valid(dialog):_finish_death()
 		return
-	if suspended or is_instance_valid(dialog):
+	if suspended or is_instance_valid(dialog) or (_in_floor() and stage.boss_intro_active()):
 		# Do not bank any last-tick movement through a menu or camp pause.
 		if _in_floor():stage.consume_campaign_movement_time()
 		return
@@ -2091,9 +2091,10 @@ func _process(delta: float) -> void:
 		checkpoint()
 
 func interaction_prompt() -> Dictionary:
-	if not _in_floor() or suspended or stage.paused or stage.hp <= 0:
+	if not _in_floor() or suspended or stage.paused or stage.hp <= 0 or stage.boss_intro_active():
 		return {}
 	var spot := _nearby()
+	if not spot.is_empty() and spot[1]=="locked_exit":return {"text":"Locked gate","position":spot[0]+Vector2(0,28),"kind":"locked_exit","bottom_right":true}
 	if spot.is_empty():
 		# Prefer an available Ctrl action (including revealed loot) to the
 		# optional C hint. A lit hearth cannot hide a valid loot preview.
@@ -2507,7 +2508,7 @@ func supplies() -> Dictionary:
 	return {"food": run.get("food", 0), "fuel": run.get("fuel", 0),"potion":run.get("potion",0)}
 
 func _quick_pickup()->void:
-	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0: return
+	if loading_floor or suspended or not _in_floor() or stage.paused or stage.hp<=0 or stage.boss_intro_active(): return
 	var spot:=_nearby(true)
 	# Alternate pickup keys are deliberately not generic interaction: they
 	# must never enter a stair, light a fixture or camp accidentally.
@@ -2515,6 +2516,9 @@ func _quick_pickup()->void:
 
 func _input(event:InputEvent)->void:
 	if is_instance_valid(settlement_editor):return
+	if _in_floor() and stage.boss_intro_active():
+		interaction_ctrl_stage=null
+		return
 	if not (event is InputEventKey or event is InputEventMouseButton) or event.is_echo(): return
 	var key_code:int=(event.physical_keycode if event.physical_keycode!=0 else event.keycode) if event is InputEventKey else 0
 	var clean_chord:bool=(not event.ctrl_pressed or key_code==KEY_CTRL) and (not event.alt_pressed or key_code==KEY_ALT) and (not event.meta_pressed or key_code==KEY_META)
@@ -2554,7 +2558,7 @@ func _input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or stage.hp <= 0:
+	if not event.is_pressed() or event.is_echo() or suspended or not _in_floor() or stage.hp <= 0 or stage.boss_intro_active():
 		return
 	match Bindings.action_for(event,["camp","survey"]):
 		"camp":

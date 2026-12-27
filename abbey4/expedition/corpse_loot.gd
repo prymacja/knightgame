@@ -20,6 +20,13 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 	# Pre-update runs already paid kill gold automatically. Keep their
 	# recorded body location while never issuing a retroactive second reward.
 	if legacy: return result
+	# One final, deterministic reward instead of (never in addition to)
+	# the ordinary dragon roll. Legacy already-persisted corpses are kept.
+	if source.get("boss_one",false) and source.id=="foe_boss1_basilisk" and result.sprite=="basilisk":
+		result.loot={"gold":80,"diamond":2,"ruby":2,"emerald":1,"raw_meat":3,"reinforced_helm":1}
+		result.condition={"reinforced_helm":.72}
+		result.loot_v2=true
+		return result
 	if result.sprite=="bandit":
 		var gear:Dictionary=source.get("bandit_data",{})
 		if gear.is_empty():gear=Bandits.roll(int(source.get("bandit_seed",hash(Vector4i(seed_value,depth,hash(source.id),0x626e64)))),depth,int(source.get("bandit_grade_cap",2)))

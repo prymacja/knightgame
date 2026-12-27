@@ -95,7 +95,15 @@ static func canine_attack_profile(id:String,leap:bool)->Dictionary:
 		_canid_attack_profiles[kind]=[jump,bite]
 	return _canid_attack_profiles[kind][0 if leap else 1]
 
+# Only the stable authored ossuary actor sets boss_one. Keep every other
+# Basilisk's movement, Studio timing and contact profile untouched.
+static var _boss_one_profile:Dictionary={}
 static func combat_profile(d)->Dictionary:
+	if d.creature=="basilisk" and d.boss_one:
+		if _boss_one_profile.is_empty():
+			_boss_one_profile=profile("basilisk").duplicate()
+			_boss_one_profile.merge({"radius":58.,"speed":83.,"stride":1.65,"wind":.67,"recover":.61,"cooldown":1.15,"trigger":218.,"contact":196.,"attack_step":92.},true)
+		return _boss_one_profile
 	if not canid(d.creature):return profile(d.creature)
 	var leap:bool=d.canid_leap if d.mode in ["wind","recover"] else d.canid_leap_ready
 	return canine_attack_profile(d.creature,leap)

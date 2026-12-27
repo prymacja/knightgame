@@ -426,9 +426,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// stay readable against the near-black demon. Never light its body.
 		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
 		receiver=figures[id];
-		vec2 body=(world-receiver+vec2(0.,22.))/vec2(22.,31.);
+		float actor_scale=(actor_shadow_large_mask & (1<<id))!=0 ? 3. : 1.;
+		vec2 body=((world-receiver)/actor_scale+vec2(0.,22.))/vec2(22.,31.);
 		shape=normalize(vec3(body*.8+n.xy*.35,.7));
-		height=clamp(receiver.y-world.y,0.,64.);
+		height=clamp(receiver.y-world.y,0.,64.*actor_scale);
 		mat.b=clamp((mat.b-.59-float(id)*.027)/.016,0.,1.);
 		bandit_flame=(bandit_lamp_sheets & (1<<id))!=0 && mat.g<.08 && mat.r<.25 && mat.b>.72;
 		if ((normal_sheets & (1<<id))!=0) {

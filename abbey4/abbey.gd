@@ -55,6 +55,7 @@ enum Phase { READY, FIGHT, REST, WON, DEAD }
 
 class Devil:
 	var aetherial:=0 # visual-only, Normal by default
+	var boss_one:=false # stable Boss-1 instance only; not a species flag
 	var pos: Vector2
 	var velocity := Vector2.ZERO
 	var facing := -1.0
@@ -1086,12 +1087,15 @@ func _bind_actor_shadows() -> void:
 	poses.resize(MAX_ENEMIES)
 	var count:=0
 	var soft_mask:=0
+	var large_mask:=0
 	var bee_fades:=PackedFloat32Array()
 	bee_fades.resize(MAX_ENEMIES)
 	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
-		if d.hp<=0. or d.mode=="dead": continue
+		# The Boss-1 fall is a visible native animation, so its body
+		# casts the corresponding scaled voxel pose until it disappears.
+		if (d.hp<=0. or d.mode=="dead") and not (d.boss_one and d.mode=="dead" and d.timer>0.): continue
 		var kind:=EnemyKind.family(_enemy_sprite(d))
 		var center:Vector2=d.pos.snapped(Vector2(2,2))
 		if kind=="bandit":
@@ -1127,7 +1131,9 @@ func _bind_actor_shadows() -> void:
 			poses[i]=int(model.first)+frame+1
 			if EnemyKind.loose_swarm(kind):soft_mask|=1<<i
 			if BeeSwarm.dispersing(d):bee_fades[i]=1.-BeeSwarm.opacity(d)
+		if d.boss_one:large_mask|=1<<i
 		count=i+1
+	light.set_shader_parameter("actor_shadow_large_mask",large_mask)
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
@@ -1136,6 +1142,10 @@ func _bind_actor_shadows() -> void:
 	light.set_shader_parameter("actor_shadow_bee_fade",bee_fades)
 	light.set_shader_parameter("actor_shadow_voxels",SHADOW_VOXELS.get_meta("texture"))
 
+
+# Floors may override presentation without changing the player position or
+# any ordinary camera settings.
+func presentation_camera(center:Vector2)->Vector2:return center
 
 func _process(dt: float) -> void:
 	if direct_menu_display:
@@ -1149,7 +1159,7 @@ func _process(dt: float) -> void:
 		if zoom_distance!=settings.distance:
 			_set_distance(dt)
 		# Center the knight's body, including in corners and during a jump.
-		var center:Vector2=(player_combat_foot()-Vector2(0,34.)).snapped(Vector2(2,2))
+		var center:Vector2=presentation_camera((player_combat_foot()-Vector2(0,34.)).snapped(Vector2(2,2)))
 		camera=center-view_size*.5
 		painting.position=VIEW*2.-center
 		painting.surfaces.position = painting.position
@@ -1973,7 +1983,7 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	d.mode="dead"
 	if is_inside_tree():
 		get_tree().call_group("soundscape","creature",self,d,true)
-	d.timer=0.
+	d.timer=.8 if d.boss_one else 0.
 	d.velocity=Vector2.ZERO
 	_enemy_killed(d,axis)
 
@@ -2768,7 +2778,7 @@ func bandit_light_item(d:Devil)->String:
 func _intercept_extended_guard(d:Devil,previous:float,wind:float)->bool:
 	var hit:=preload("res://basilisk_guard.gd").interception(self,d,previous,wind)
 	if not hit.is_finite():return false
-	if d.creature!="bear":d.cooldown=float(EnemyKind.profile(d.creature).cooldown)
+	if d.creature!="bear":d.cooldown=float(EnemyKind.combat_profile(d).cooldown)
 	_receive(d,hit)
 	return true
 

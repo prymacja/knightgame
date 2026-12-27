@@ -1457,10 +1457,10 @@ func _draw() -> void:
 		_shade(p,14)
 		objects.append([p, "fire"])
 	for d in game.enemies:
-		if d.hp<=0. or d.mode=="dead": continue
-		if not view.grow(200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
+		if (d.hp<=0. or d.mode=="dead") and not (d.boss_one and d.mode=="dead" and d.timer>0.): continue
+		if not view.grow(600. if d.boss_one else 200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
-		_shade(d.pos,d.radius*1.33,Bees.opacity(d))
+		_shade(d.pos,d.radius*1.33,(.65 if d.boss_one else Bees.opacity(d)) if d.hp>0. else .65*smoothstep(0.,.8,d.timer))
 		if d.pos.y>game.player.y:
 			foreground.append([d.pos,"enemy",d])
 		else:
@@ -2140,6 +2140,9 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
+	if d.boss_one and game.has_method("boss_intro_pose"):
+		var reveal:Dictionary=game.boss_intro_pose(d)
+		if not reveal.is_empty():return reveal
 	# The authored idle one-shot is purely visual. AI, recoil, attacks
 	# and the dog play/wag behavior keep their existing priority.
 	if AmbientIdle.active(d):
@@ -2191,7 +2194,7 @@ func creature_pose(d)->Dictionary:
 				phase=1.-d.timer/maxf(.001,d.stagger_time)
 		"dead":
 			clip="Fall"
-			phase=1.-d.timer/.55
+			phase=1.-d.timer/(.8 if d.boss_one else .55)
 	if game.EnemyKind.canid(d.creature):
 		if d.mode in ["wind","recover"] and d.canid_leap:
 			clip="Leap"
@@ -2284,7 +2287,8 @@ func _draw_creature(d)->void:
 	# Recoil, blood and impact particles communicate physical contact without
 	# multiplying the authored pigment. The separate burn, poison and
 	# death/dispersal passes still retain their genuine status effects.
-	_pose(d.pos+Vector2(0,2.*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,2.,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
+	var scale_by:=6. if d.boss_one else 2.
+	_pose(d.pos+Vector2(0.,scale_by*(region.size.y-pivot.y)),sheet.texture,region,pivot.x,scale_by,1.,tint,1.,0.,game.actor_tag(d),sheet.spec)
 
 func _draw_visible_enemy(d)->void:
 	# The explicit debug highlight remains an intentional X-ray mode.
@@ -2341,7 +2345,7 @@ func _draw_devil(d) -> void:
 	_health(d,p)
 
 func _health(d,p: Vector2) -> void:
-	if d.hp > 0 and d.hp < d.max_hp and game._clear_path(game.player,d.pos):
+	if not d.boss_one and d.hp > 0 and d.hp < d.max_hp and game._clear_path(game.player,d.pos):
 		var length := 34 if d.elite else 23
 		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),view_clip_tint(Color("130f0a")))
 		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/d.max_hp,2),view_clip_tint(Color("d04835")))
