@@ -841,6 +841,11 @@
       "args": [], "expected": ["Menu tapestry audit: 23 checks, failures 0"]
     },
     {
+      "script": "boss_two_test.gd", "gpu_only": false,
+      "reason": "Actual Boss-2 Navigation, fixed Idol and prostrate robe actors, real geometry and shadows, contact, locked gate and save/resume.",
+      "args": [], "expected": ["Boss-2 staging:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "boss_one_test.gd", "gpu_only": false,
       "reason": "Actual tenth-floor navigation, stable boss-only scaling/profile, deterministic cinematic, gate lock, real one-time loot, and terminal save persistence.",
       "args": [], "expected": ["Boss-1:", "0 failures"], "timeout_seconds": 300

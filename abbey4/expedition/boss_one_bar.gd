@@ -3,6 +3,7 @@ extends Node2D
 # composited in the same frame as the ordinary HUD before the CRT output.
 const Menu=preload("res://menu_theme.gd")
 const TITLE:="The Vile Snake-Cock"
+var title:=TITLE
 var game
 var opacity:=0.
 var bounds:=Rect2()
@@ -34,8 +35,8 @@ func _draw()->void:
 	var top:=bounds.position
 	var center:=bounds.get_center()
 	var text_size:=20
-	var text_width:=Menu.FONT.get_string_size(TITLE,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
-	Menu.draw_native_text(self,Menu.FONT,Vector2(center.x-text_width*.5,top.y-10.).snapped(Vector2(2,2)),TITLE,text_size,Color(Menu.INK,alpha),Color(0,0,0,.8*alpha))
+	var text_width:=Menu.FONT.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,text_size).x
+	Menu.draw_native_text(self,Menu.FONT,Vector2(center.x-text_width*.5,top.y-10.).snapped(Vector2(2,2)),title,text_size,Color(Menu.INK,alpha),Color(0,0,0,.8*alpha))
 	draw_rect(bounds.grow(4.),Color("17140f",alpha))
 	draw_rect(bounds.grow(2.),Color("786646",alpha),false,2.)
 	draw_rect(bounds,Color("28201d",alpha))

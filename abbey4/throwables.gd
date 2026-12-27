@@ -273,8 +273,9 @@ func _explode(center:Vector2)->void:
 		if foe.hp<=0.:game._finish_enemy_death(foe,direction)
 		else:
 			foe.hurt=.12;foe.hit_stun=maxf(foe.hit_stun,.32)
-			game.painting.bleed(foe.pos,1.,true)
-			game.painting.burst(foe.pos-Vector2(0,22),direction,false)
+			if foe.creature!="idol":
+				game.painting.bleed(foe.pos,1.,true)
+				game.painting.burst(foe.pos-Vector2(0,22),direction,false)
 	# Like spilled fire, the caster and companions are not immune to an
 	# accidentally close impact. Honor debug protection and jump i-frames.
 	if game.hp>0 and game.dodge<=0. and not game.god_mode() and _reachable(center,game.player,nearby,BOMB_RADIUS):

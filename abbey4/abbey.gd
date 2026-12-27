@@ -290,7 +290,7 @@ func _sfx(cue:String,db:float=-15.,pitch:float=1.) -> void:
 	if is_inside_tree():get_tree().call_group("soundscape","play",cue,db,pitch,.075,Vector2.ZERO)
 
 func ignite_enemy(d:Devil,duration:=BurnStatus.DURATION)->bool:
-	return d.creature!="skeleton" and d.mode!="dead" and not BeeSwarm.dispersing(d) and BurnStatus.ignite(d,duration)
+	return d.creature not in ["skeleton","idol"] and d.mode!="dead" and not BeeSwarm.dispersing(d) and BurnStatus.ignite(d,duration)
 
 # Poison is an independent venom status, not a physical strike.
 func poison_player(duration:=PoisonStatus.DURATION)->bool:
@@ -313,7 +313,7 @@ func _advance_player_poison(dt:float)->void:
 		phase=Phase.DEAD
 		phase_time=0.
 func poison_enemy(d:Devil,duration:=PoisonStatus.DURATION)->bool:
-	return d.mode!="dead" and not BeeSwarm.dispersing(d) and PoisonStatus.apply(d,duration)
+	return d.creature!="idol" and d.mode!="dead" and not BeeSwarm.dispersing(d) and PoisonStatus.apply(d,duration)
 
 func _advance_enemy_poison(d:Devil,dt:float)->void:
 	if d.hp<=0. or d.mode=="dead":
@@ -1185,6 +1185,10 @@ func _bind_actor_shadows() -> void:
 			bodies[i]=Vector4(center.x,center.y,18.,20.)
 			axes[i]=Vector4(face.x,face.y,0.,float(shape.height))
 			poses[i]=int(shape.pose)
+		elif kind=="idol":
+			bodies[i]=Vector4(center.x,center.y,16.,34.)
+			axes[i]=Vector4(0.,1.,0.,128.)
+			poses[i]=0
 		elif kind in ["small_demon","skeleton"]:
 			bodies[i]=Vector4(center.x,center.y,d.radius*.95,d.radius*.95)
 			var tall:=42. if kind=="small_demon" else (lerpf(7.,76.,1.-d.timer/1.4) if d.mode=="reanimate" else 76.)
@@ -1275,7 +1279,7 @@ func _process(dt: float) -> void:
 		var normals:=0
 		var demon_eyes:=0
 		for d in enemies:
-			if d.boss_one or d.creature=="drake" or (painting.directional and d.creature.is_empty() and not d.dragon and not d.cantor):
+			if d.boss_one or d.creature in ["drake","idol"] or (painting.directional and d.creature.is_empty() and not d.dragon and not d.cantor):
 				normals|=1<<figures.size()
 			if d.creature=="small_demon": demon_eyes|=1<<figures.size()
 			figures.append(d.pos)
@@ -2029,7 +2033,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 		applied_damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
 		d.hp-=applied_damage
-		if not blocked and applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut")
+		if not blocked and applied_damage>0.:_sfx("blunt" if d.creature=="idol" or weapon in ["mace","torch"] else "cut")
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
 		# One condition expenditure per successful swing, not per target.
 		if sharpness_wear_swing!=swing_id:
@@ -2041,8 +2045,17 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 				_start_mace_recoil(d)
 				break
 			continue
+		if d.creature=="idol":
+			# Temporary stone target: authentic native contact, but no
+			# flesh effects, stagger, lodged blade or displacement.
+			painting.impact_sparks(painting.contact_points.get(d,d.pos-Vector2(0,22)),offset.normalized(),8)
+			if d.hp<=0.:_finish_enemy_death(d,offset.normalized())
+			if Cut.recoils(weapon):
+				_start_mace_recoil(d)
+				break
+			continue
 		var axis:=thrust_axis if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
-		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]: painting.bleed(d.pos,1.,true)
+		if d.hp>0. and d.creature not in ["skeleton","bee_swarm","idol"]: painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		if weapon=="spear":
@@ -2081,7 +2094,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			d.mode = "stagger"
 			d.timer = STAB_LODGED_SECONDS+.19 if physical_stab else .19
 			d.stagger_time = d.timer
-		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]:painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.hp>0. and d.creature not in ["skeleton","bee_swarm","idol"]:painting.burst(d.pos-Vector2(0,22),axis,false)
 		if physical_stab and applied_damage>0.:
 			_lodge_stab()
 			break
@@ -2125,7 +2138,7 @@ func apply_rocket_hit(d:Devil,origin:Vector2,axis:Vector2,point:Vector2)->void:
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
-		if d.creature not in ["skeleton","bee_swarm"]:painting.bleed(d.pos,1.,true)
+		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.bleed(d.pos,1.,true)
 		if d.mode not in ["wind","lunge","chant","reanimate","dormant","stagger"] and d.landing_time<=0. and not EnemyTactics.wounded_toad_in_air(d):
 			_capture_creature_recoil(d)
 			d.mode="stagger"
@@ -2156,6 +2169,10 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
 	applied_damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
 	d.hp-=applied_damage
+	if d.creature=="idol":
+		if applied_damage>0.:painting.impact_sparks(painting.follower_contact_point,axis,8)
+		if d.hp<=0.:_finish_enemy_death(d,axis)
+		return
 	if applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch","dog_bite"] else "cut",-18.)
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
 	d.hurt=.12
@@ -2166,17 +2183,17 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
-		if d.creature not in ["skeleton","bee_swarm"]:painting.bleed(d.pos,1.,true)
+		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.bleed(d.pos,1.,true)
 		if not committed and not EnemyTactics.wounded_toad_in_air(d) and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.mode="stagger"
 			d.timer=.19
 			d.stagger_time=d.timer
-		if d.creature not in ["skeleton","bee_swarm"]:painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.burst(d.pos-Vector2(0,22),axis,false)
 	if weapon=="mace":painting.impact_sparks(painting.follower_contact_point,axis,9)
 
 func _capture_creature_recoil(d:Devil)->void:
-	if d.creature.is_empty(): return
+	if d.creature.is_empty() or d.creature=="idol": return
 	var pose:Dictionary=Bandits.pose(d,clock) if d.creature=="bandit" else painting.creature_pose(d)
 	d.recoil_facing=Vector2(pose.facing).normalized()
 	if d.creature=="bear":
@@ -2194,7 +2211,7 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	PoisonStatus.clear(d)
 	_capture_creature_recoil(d)
 	if d.creature=="skeleton":painting.spill_bones(d,axis)
-	elif d.creature!="bee_swarm":painting.spill_enemy(d,axis)
+	elif d.creature not in ["bee_swarm","idol"]:painting.spill_enemy(d,axis)
 	if d.creature=="bandit":painting.release_bandit_masks(d)
 	if Skeletons.modular(d):painting.release_skeleton_masks(d)
 	d.mode="dead"
@@ -2450,7 +2467,7 @@ func _guard_ray_distance(ray:Vector2,radius:float,facing:Vector2,item:String)->f
 
 func _separate_from_guard(d: Devil) -> void:
 	# A dispersing swarm cannot shove the rider or be pushed by its guard.
-	if BeeSwarm.dispersing(d):return
+	if BeeSwarm.dispersing(d) or d.creature=="idol" or d.bandit_data.get("idol_worship",false):return
 	var offset := d.pos-player
 	if offset.length_squared()>80.*80. or not _clear_path(player,d.pos):
 		return
@@ -3066,7 +3083,7 @@ func _skeleton_blocks(d:Devil,origin:Vector2)->bool:
 	return d.creature=="skeleton" and (not Skeletons.modular(d) or Skeletons.shield(d)!="") and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
 
 func _enemy_bleed_move(d:Devil,before:Vector2)->void:
-	if d.creature in ["skeleton","bee_swarm"]:return
+	if d.creature in ["skeleton","bee_swarm","idol"]:return
 	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)

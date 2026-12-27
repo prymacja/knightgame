@@ -323,7 +323,7 @@ func _ready() -> void:
 	navigation_sections.add_child(locations)
 	for target in TELEPORTS:
 		_button(locations, target[0], navigate.emit.bind(target[1])).size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var floor_count: int = preload("res://expedition/layout_rules.gd").FLOOR_COUNT
+	var floor_count: int = preload("res://expedition/layout_rules.gd").PROCEDURAL_FLOOR_COUNT
 	for tier in ["Upper monastery","Middle catacombs","Deep cavern"]:
 		var title_label:=Label.new()
 		title_label.text=tier
@@ -337,7 +337,8 @@ func _ready() -> void:
 		var tier_index:int=["Upper monastery","Middle catacombs","Deep cavern"].find(tier)
 		for floor_index in range(tier_index*3+1,mini(floor_count,tier_index*3+3)+1):
 			_button(floor_grid,"Floor %d"%floor_index,navigate.emit.bind("floor:"+str(floor_index))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
-	_button(navigation_sections,"Boss-1",navigate.emit.bind("floor:"+str(floor_count))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(navigation_sections,"Boss-1",navigate.emit.bind("floor:"+str(floor_count+1))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	_button(navigation_sections,"Boss-2",navigate.emit.bind("floor:"+str(floor_count+2))).size_flags_horizontal=Control.SIZE_EXPAND_FILL
 	_build_item_spawner()
 	_build_enemy_spawner()
 	show_teleports(false)

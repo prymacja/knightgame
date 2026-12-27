@@ -92,7 +92,7 @@ func run()->void:
 		var stage=demo.stage
 		stage.set_physics_process(false)
 		stage.set_process(false)
-		check(demo.run.depth==depth and demo.run.id==run_id and stage.floor_state.nine_floor_v1 and stage.floor_title()=="Floor %d / 10"%(depth+1),"real nav enters persistent floor")
+		check(demo.run.depth==depth and demo.run.id==run_id and stage.floor_state.nine_floor_v1 and stage.floor_title()=="Floor %d / %d"%[depth+1,Layout.FLOOR_COUNT],"real nav enters persistent floor")
 		check(stage.enemies.size()==3+depth+stage.floor_state.get("dungeon_fauna",[]).size() and stage.painting.tiles.environment_theme==depth/3 and stage.painting.masonry.environment_theme==depth/3,"actual actors and native theme")
 		for source:Dictionary in stage.plan.enemies:
 			var actor=stage.actor_by_id[source.id]
@@ -118,19 +118,25 @@ func run()->void:
 	stage_complete(demo)
 	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished,"procedural floor nine leads to authored Boss-1")
 	stage_complete(demo)
-	check(not demo.run.finished,"living Boss-1 blocks terminal descent")
+	check(not demo.run.finished,"living Boss-1 blocks descent")
 	var terminal=demo.stage.boss_actor()
 	terminal.hp=0.
 	demo.stage.snapshot()
 	stage_complete(demo)
-	check(demo.run.finished and demo.run.max_depth==10,"only the defeated Boss-1 unlocks terminal completion")
+	check(not demo.run.finished and demo.run.depth==Layout.BOSS_TWO_FLOOR,"only the defeated Boss-1 unlocks Boss-2")
+	stage_complete(demo)
+	check(not demo.run.finished,"living Idol blocks final descent")
+	demo.stage.boss_actor().hp=0.
+	demo.stage.snapshot()
+	stage_complete(demo)
+	check(demo.run.finished and demo.run.max_depth==Layout.FLOOR_COUNT,"defeated Idol unlocks terminal completion")
 	demo._enter_floor(0,"resume")
 	demo.stage.set_physics_process(false)
 	check(demo.stage.plan==original and demo.stage.floor_state.corpses[corpse.id]==corpse and demo.stage.floor_state.opened.has(original.containers[0].id),"nine-floor revisit preserves exact layout, corpse and chest")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
 	await process_frame
-	check(demo.run.floors.size()==10 and demo.run.finished and demo.stage.plan==original,"all ten floors and completion survive actual resume")
+	check(demo.run.floors.size()==Layout.FLOOR_COUNT and demo.run.finished and demo.stage.plan==original,"all eleven floors and completion survive actual resume")
 	# Older completed save: recreate and revisit the exact existing legacy 4th
 	# floor, keeping its completion, state and corpse IDs unchanged.
 	demo.selected_slot=2

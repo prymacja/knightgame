@@ -12,7 +12,7 @@ const GEMS := ["amber","amethyst","ruby","emerald","diamond"]
 static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value:int, depth:int, legacy := false)->Dictionary:
 	# Demons disperse: no body, marker, or materials.
 	var kind:String=source.get("kind","")
-	if kind=="demon" or source.get("sprite","")=="bee_swarm": return {}
+	if kind=="demon" or source.get("sprite","") in ["bee_swarm","idol"]: return {}
 	var id:String="corpse_"+source.id
 	var face:=posmod(roundi(axis.angle()*8./TAU),8) if axis.length_squared()>.0001 else posmod(hash(id),8)
 	var result:Dictionary={"id":id,"position":position,"source_enemy":source.id,"kind":kind,

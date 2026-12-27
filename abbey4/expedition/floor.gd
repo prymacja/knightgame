@@ -5,6 +5,7 @@ var touch_sense:TouchSense
 
 const Layout = preload("res://expedition/layout.gd")
 const BossOne=preload("res://expedition/boss_one_layout.gd")
+const BossTwo=preload("res://expedition/boss_two_layout.gd")
 const DungeonFlight=preload("res://expedition/dungeon_flight.gd")
 const BossOneBar=preload("res://expedition/boss_one_bar.gd")
 const LightFurniture=preload("res://expedition/dungeon_light_furniture.gd")
@@ -104,18 +105,24 @@ var boss_bar:Node2D
 func floor_seed()->int:return int(floor_state.get("layout_seed",expedition.run.seed))
 
 func is_boss_one()->bool:return depth==Layout.BOSS_FLOOR and plan.get("custom_floor","")=="Boss-1"
-func boss_actor():return actor_by_id.get(BossOne.BOSS_ID) if is_boss_one() else null
-func boss_room_contains(at:Vector2)->bool:return is_boss_one() and BossOne.OSSUARY.grow(-20.).has_point(at)
+func is_boss_two()->bool:return depth==Layout.BOSS_TWO_FLOOR and plan.get("custom_floor","")=="Boss-2"
+func boss_actor():
+	if is_boss_one():return actor_by_id.get(BossOne.BOSS_ID)
+	if is_boss_two():return actor_by_id.get(BossTwo.BOSS_ID)
+	return null
+func boss_room_contains(at:Vector2)->bool:
+	return (is_boss_one() and BossOne.OSSUARY.grow(-20.).has_point(at)) or (is_boss_two() and BossTwo.SANCTUM.grow(-20.).has_point(at))
+
 func boss_intro_active()->bool:return boss_intro_elapsed>=0.
-func boss_encounter_seen()->bool:return is_boss_one() and bool(floor_state.get("boss_intro_seen",false))
+func boss_encounter_seen()->bool:return is_boss_two() or (is_boss_one() and bool(floor_state.get("boss_intro_seen",false)))
 func exit_unlocked()->bool:
-	if not is_boss_one():return true
+	if not is_boss_one() and not is_boss_two():return true
 	var boss=boss_actor()
 	if boss!=null:return boss.hp<=0.
-	return float(floor_state.enemies.get(BossOne.BOSS_ID,{}).get("hp",1.))<=0.
+	return float(floor_state.enemies.get(BossOne.BOSS_ID if is_boss_one() else BossTwo.BOSS_ID,{}).get("hp",1.))<=0.
 
 func _begin_boss_intro()->void:
-	if boss_intro_active() or boss_encounter_seen() or paused or hp<=0 or not boss_room_contains(player) or exit_unlocked():return
+	if not is_boss_one() or boss_intro_active() or boss_encounter_seen() or paused or hp<=0 or not boss_room_contains(player) or exit_unlocked():return
 	var boss=boss_actor()
 	if boss==null:return
 	if zoom_distance<0.:_set_distance(0.)
@@ -204,6 +211,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		# volumetric shaft/receiver ray as ordinary daylight, independent of
 		# calendar so the first cinematic works at night as well.
 		roof_fissures=[{"position":BossOne.BOSS_POSITION,"radius":180.,"rise":-100.,"slant":75.,"seed":4421,"puddles":[]}]
+	if is_boss_two():roof_fissures=[]
 	voids = [] # Irregular floors enforce their mask explicitly; real perimeter walls bound movement.
 	fires = []
 	walls = plan.walls
@@ -219,6 +227,10 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	if is_boss_one():
 		for fixture:Dictionary in plan.fixtures:
 			if fixture.get("arena",false):floor_state.lit_fixtures[fixture.id]=true
+	if is_boss_two() and not floor_state.get("idol_room_initialized",false):
+		for fixture:Dictionary in plan.fixtures:
+			floor_state.lit_fixtures[fixture.id]=true
+		floor_state.idol_room_initialized=true
 	floor_state.get_or_add("broken",{})
 	floor_state.get_or_add("opened",{})
 	floor_state.get_or_add("prop_hits",{})
@@ -339,8 +351,9 @@ func _ready() -> void:
 	_sync_prop_shadows()
 	_sync_fixtures()
 	_bind_roof_fissures()
-	if is_boss_one():
+	if is_boss_one() or is_boss_two():
 		boss_bar=BossOneBar.new()
+		if is_boss_two():boss_bar.title="Idol"
 		boss_bar.game=self
 		frame.add_child(boss_bar)
 	if follower_party!=null:
@@ -515,7 +528,17 @@ func _resolve_player(pos: Vector2) -> Vector2:
 	for i in walls.size():
 		if not diagonal_walls.has(i):padded=_push_box(padded,_player_box(walls[i]),11.)
 	# Real obstacles take priority where a narrow gap cannot fit the buffer.
-	return _resolve(padded,11.) if padded!=physical else physical
+	var clear:=_resolve(padded,11.) if padded!=physical else physical
+	# Staged figures are fixed in space; displace the player rather than
+	# allowing their guard or footsteps to push the stone effigy.
+	if is_boss_two():
+		for actor in enemies:
+			if actor.hp<=0. or (actor.creature!="idol" and not actor.bandit_data.get("idol_worship",false)):continue
+			var distance:float=actor.radius+11.
+			var offset:Vector2=clear-actor.pos
+			if offset.length_squared()<distance*distance:
+				clear=_resolve(actor.pos+(offset.normalized() if not offset.is_zero_approx() else Vector2.DOWN)*distance,11.)
+	return clear
 
 func wall_eye() -> Vector2:
 	return (boss_view_eye if boss_intro_active() else player).snapped(Vector2.ONE*LIGHT_CELL)+EYE_OFFSET
@@ -1119,7 +1142,7 @@ func _remember_death_site(enemy_id:String,at:Vector2,old:bool)->void:
 
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
 	# A disappearing hive cloud is neither a slain animal nor a corpse site.
-	if source.get("sprite","")=="bee_swarm":return
+	if source.get("sprite","") in ["bee_swarm","idol"]:return
 	_remember_death_site(source.id,at,legacy)
 	var id:String="corpse_"+source.id
 	if floor_state.corpses.has(id): return
@@ -1141,7 +1164,7 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 				fall_axis=_drake_fall_axis(foe)
 				foe.recoil_facing=fall_axis.normalized()
 			_remember_corpse(_death_source(id,foe),foe.pos,fall_axis)
-			if foe.boss_one:expedition.checkpoint()
+			if foe.boss_one or foe.creature=="idol":expedition.checkpoint()
 			return
 	# The curated arena has no persisted map; debug actors registered in
 	# this floor are handled above. Unregistered test actors retain base behavior.
@@ -1282,6 +1305,19 @@ func _spawn() -> void:
 		if foe.creature=="bandit":
 			if record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
 			Bandits.normalize_morale(foe)
+			if is_boss_two() and source.get("idol_worship",false):
+				var data:Dictionary=foe.bandit_data
+				data.idol_worship=true
+				data.look.merge({"tunic":false,"garment":"habit","habit_color":"white","cloth":Color("d9d4bf"),"hood":"hood_up","hood_color":Color("d9d4bf"),"head":"","coif_layer":"","padding_layer":"","mail_layer":"","chest":"","surcoat":false,"right_arm":"","left_arm":"","beard":false},true)
+				data.gear=[]
+				data.condition={}
+				data.provisions={}
+				data.weapon=""
+				data.shield=""
+				data.brave=true
+				data.face=source.position.direction_to(BossTwo.BOSS_POSITION)
+				foe.pos=source.position
+				foe.mode="idle"
 			if source.has("camp_site") and not record.has("bandit_data"):
 				var data:Dictionary=foe.bandit_data
 				data.camp_site=source.camp_site
@@ -1313,6 +1349,10 @@ func _spawn() -> void:
 		# one of the new brazier feet. Resolve only invalid positions.
 		if foe.boss_one and not _actor_position_clear(foe.pos,foe.radius):
 			foe.pos=_resolve(foe.pos,foe.radius)
+		if is_boss_two() and source.id==BossTwo.BOSS_ID:
+			foe.pos=BossTwo.BOSS_POSITION
+			foe.mode="idle"
+			foe.velocity=Vector2.ZERO
 		actor_by_id[source.id] = foe
 		enemies.append(foe)
 		if stream_rooms:pending_room_actors.append(foe)
@@ -1633,6 +1673,13 @@ func wolf_pack_requires_discovery()->bool:
 
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
+	if is_boss_two() and (foe.creature=="idol" or foe.bandit_data.get("idol_worship",false)):
+		foe.velocity=Vector2.ZERO
+		foe.landing_slide=Vector2.ZERO
+		foe.hit_stun=maxf(0.,foe.hit_stun-dt)
+		foe.hurt=maxf(0.,foe.hurt-dt)
+		if foe.hp>0.:foe.mode="idle"
+		return
 	if _wake_camp_bandit(foe):
 		# A calm camp bypasses pursuit, not the presentation clock. Use
 		# the hearth's bearing rather than a distant unseen knight.
@@ -1842,7 +1889,7 @@ func _sync_fixtures() -> void:
 		var rock: int = fixture.get("rock",-1)
 		# Slot identity, not fixture art or a wider radius, grants the
 		# explicit triple-output boss-room brazier profile.
-		if is_boss_one() and fixture.kind=="brazier" and fixture.get("boss_room_brazier",false):boss_brazier_mask|=1<<lamps.size()
+		if (is_boss_one() or is_boss_two()) and fixture.kind=="brazier" and fixture.get("boss_room_brazier",false):boss_brazier_mask|=1<<lamps.size()
 		lamps.append(Vector4(flame.x,flame.y,float(fixture.get("radius",FIXTURE_RADII.get(fixture.kind,142.))),ground.y-flame.y))
 		var support: int = rock+walls.size() if rock>=0 else fixture.wall
 		extra_power.append(maxf(0.,float(fixture.get("power",1.))-1.))
@@ -1931,15 +1978,15 @@ func draw_gate_art(canvas:Node2D,gate:Dictionary,foot:Vector2)->void:
 		stairways_material=load(STAIRWAYS_MATERIAL_PATH)
 	# Exact native wall-plane coordinates, whether baked into the south
 	# face or in an independently registered side-face patch.
-	var cell:=0 if not down else (2 if is_boss_one() and not exit_unlocked() else 1)
+	var cell:=0 if not down else (2 if (is_boss_one() or is_boss_two()) and not exit_unlocked() else 1)
 	var rect:=Rect2(foot-Vector2(36,112),Vector2(72,112))
 	var src:=Rect2(float(cell)*36.,float(theme)*56.,36.,56.)
 	canvas.draw_texture_rect_region(stairways_texture,rect,src)
 	RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stairways_material.get_rid(),src,Color(1.,(int(gate.wall)+1)/32.,1.))
-	if is_boss_one() and down:stair_gate_state=0 if cell==2 else 1
+	if (is_boss_one() or is_boss_two()) and down:stair_gate_state=0 if cell==2 else 1
 
 func _refresh_stair_gate()->void:
-	if not is_boss_one() or stair_gate_state<0:return
+	if (not is_boss_one() and not is_boss_two()) or stair_gate_state<0:return
 	var opened:=int(exit_unlocked())
 	if opened==stair_gate_state:return
 	stair_gate_state=opened
@@ -2239,7 +2286,7 @@ func interaction_prompt() -> Dictionary:
 	return expedition.interaction_prompt()
 
 func floor_title() -> String:
-	return "Boss-1" if depth==Layout.BOSS_FLOOR else "Floor %d / %d" % [depth + 1, Layout.FLOOR_COUNT]
+	return Layout.floor_label(depth) if depth>=Layout.BOSS_FLOOR else "Floor %d / %d" % [depth + 1, Layout.FLOOR_COUNT]
 
 func is_calm() -> bool:
 	for foe in enemies:

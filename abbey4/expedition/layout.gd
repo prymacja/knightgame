@@ -7,8 +7,10 @@ const Rules=preload("res://expedition/layout_rules.gd")
 const VERSION := Rules.VERSION
 const PROCEDURAL_FLOOR_COUNT := Rules.PROCEDURAL_FLOOR_COUNT
 const BOSS_FLOOR := Rules.BOSS_FLOOR
+const BOSS_TWO_FLOOR := Rules.BOSS_TWO_FLOOR
 const FLOOR_COUNT := Rules.FLOOR_COUNT
 const BossOne=preload("res://expedition/boss_one_layout.gd")
+const BossTwo=preload("res://expedition/boss_two_layout.gd")
 const North=preload("res://north.gd")
 const LEGACY_FLOOR_COUNT := 4
 const ENEMY_LIMIT := 12
@@ -68,6 +70,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false,safe_entry:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
+	if floor_index==BOSS_TWO_FLOOR:return _boss_two()
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
 	if nine_floor: progression=true
@@ -124,11 +127,30 @@ static func _boss_one()->Dictionary:
 		plan.props.append(prop)
 	return plan
 
+static func _boss_two()->Dictionary:
+	var plan:Dictionary={
+		"custom_floor":"Boss-2","has_regent":false,"bounds":BossTwo.BOUNDS,
+		"walls":BossTwo.WALLS.duplicate(),"rocks":[],"floor_regions":BossTwo.REGIONS.duplicate(),
+		"outside":_outside_regions(BossTwo.REGIONS,BossTwo.BOUNDS),"arches":[],
+		"rooms":[BossTwo.SANCTUM.get_center()],"doorways":[],"route_alternates":[],
+		"entry":BossTwo.ENTRY,"exit":BossTwo.EXIT,"camp":BossTwo.CAMP,
+		"gates":BossTwo.GATES.duplicate(true),"fixtures":BossTwo.FIXTURES.duplicate(true),
+		"enemies":BossTwo.enemies(),"props":[],"containers":[],"breakables":[],
+		"theme":"Boss-2","environment":1,"progression":true,"nine_floor_v1":true,
+		"coffin_pool_v2":true,"recovered_enemy_pool_v1":true,"irregular_v1":true,"open_cells_v1":true
+	}
+	for fixture:Dictionary in plan.fixtures:
+		var prop:=_prop("brazier",0,fixture.position,fixture.id+"_prop",{},false)
+		prop.fixture_id=fixture.id
+		prop.interaction_position=fixture.position
+		plan.props.append(prop)
+	return plan
+
 static func bounds_for(plan:Dictionary)->Rect2:
 	return plan.get("bounds",BOUNDS)
 
 static func floor_label(index:int)->String:
-	return "Boss-1" if index==BOSS_FLOOR else "Floor %d"%(index+1)
+	return "Boss-1" if index==BOSS_FLOOR else ("Boss-2" if index==BOSS_TWO_FLOOR else "Floor %d"%(index+1))
 
 static func _horizontal(walls: Array[Rect2], arches: Array[Rect2], y: float, left: float, right: float, doors: Array, half: float) -> void:
 	for center in doors:

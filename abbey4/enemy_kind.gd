@@ -4,6 +4,7 @@ extends RefCounted
 # the shared arena locomotion, physical guard, armor and hit-stun rules
 # remain the same for every enemy.
 const PROFILES := {
+	"idol":{"label":"Idol","radius":28.,"hp":18.,"speed":0.,"stride":0.,"gold":0,"gore":0.,"damage":0.},
 	"tranes":{"label":"Tranes","radius":10.,"hp":3.6,"speed":122.,"stride":7.4,"gold":0,"gore":.68,"damage":20.,"alignment":.62,"wind":.48,"recover":.46,"cooldown":.88,"trigger":66.,"contact":44.,"attack_step":132.,"contact_phase":.5},
 	"killer_hare":{"label":"Killer White Hare","radius":6.,"hp":9.5,"speed":148.,"stride":9.2,"gold":0,"gore":.32,"damage":32.,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.50,"trigger":62.,"contact":35.,"attack_step":190.,"contact_phase":.5},
 	"crow":{"label":"Raven","radius":4.,"hp":.55,"speed":176.,"stride":16.,"gold":0,"gore":.17,"damage":0.,"passive":true},

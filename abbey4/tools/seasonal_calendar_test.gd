@@ -227,7 +227,7 @@ func run()->void:
 	demo._enter_floor(0)
 	await settle()
 	check_floor_clock(demo,"dungeon")
-	check(dungeon_layout_ok(demo) and demo.floor_hud.text=="Floor 1 / 10", "Dungeon shares visible native date/hour and floor label without a celestial globe")
+	check(dungeon_layout_ok(demo) and demo.floor_hud.text=="Floor 1 / 11", "Dungeon shares visible native date/hour and floor label without a celestial globe")
 	# Use actual torchlit dungeon art and the ordinary CRT for the review,
 	# not a mostly black unlit threshold or a synthetic menu backdrop.
 	demo.inventory.move("torch","left_arm")

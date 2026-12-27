@@ -34,7 +34,7 @@ func run_shot(stage,name:String)->void:
 
 func _initialize()->void:
 	var plan:=Layout.generate(42,Layout.BOSS_FLOOR,true,false,true,true,true)
-	check(Layout.FLOOR_COUNT==10 and Layout.PROCEDURAL_FLOOR_COUNT==9 and plan.custom_floor=="Boss-1","authored tenth floor separate from nine procedural layers")
+	check(Layout.FLOOR_COUNT==11 and Layout.PROCEDURAL_FLOOR_COUNT==9 and plan.custom_floor=="Boss-1","authored tenth floor separate from nine procedural layers")
 	check(plan==Layout.generate(-99,Layout.BOSS_FLOOR,false,true,false,false,false),"exact authored plan independent of seed and procedural flags")
 	check(plan.walls.size()==Layout.WALL_LIMIT and plan.rocks.size()<=Layout.ROCK_LIMIT and plan.fixtures.size()<8,"shared renderer array capacities")
 	for gate:Dictionary in plan.gates:
@@ -368,11 +368,12 @@ func _initialize()->void:
 	stage.player=stage.plan.exit
 	await run_shot(stage,"boss1-open-gate")
 	demo._interact()
-	check(demo.run.finished and demo.run.max_depth==10 and demo.run.depth==9,"Descent completion only at defeated terminal Boss-1 gate")
+	check(not demo.run.finished and demo.run.max_depth==11 and demo.run.depth==Layout.BOSS_TWO_FLOOR,"Defeated Boss-1 gate descends to the new authored stage")
+	demo._enter_floor(Layout.BOSS_FLOOR,"exit")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
 	await process_frame
-	check(demo.run.finished and demo.stage.plan.custom_floor=="Boss-1" and demo.stage.floor_state.broken.has("boss1_crate") and not demo.stage.actor_by_id.has(source.id),"Terminal chamber and changes survive save/reload")
+	check(not demo.run.finished and demo.stage.plan.custom_floor=="Boss-1" and demo.stage.floor_state.broken.has("boss1_crate") and not demo.stage.actor_by_id.has(source.id),"Boss-1 chamber and changes survive save/reload")
 	check(demo.stage.exit_unlocked() and not demo.stage.actor_by_id.has(BossOne.BOSS_ID) and demo.stage.boss_encounter_seen() and not demo.stage.boss_intro_active() and demo.stage.floor_state.opened.has(corpse.id) and demo.inventory.gold==gold_before+80,"Defeated and claimed boss remains dead, unlocked and non-repeating after save")
 	# Save the actual legacy shape: slain actor, already-claimed ordinary
 	# corpse loot and no introduction bit. Upgrading must not issue a reward.

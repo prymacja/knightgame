@@ -1325,7 +1325,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		giant.sample(Rect2(game.camera,game.view_size),tex,region,pose,dest)
 	if tag>=.59:
 		var id:=roundi((tag-.59)/.027)
-		if game.enemies[id].creature!="bandit" and not Skeletons.modular(game.enemies[id]):_warm_gore_source(tex)
+		if game.enemies[id].creature not in ["bandit","idol"] and not Skeletons.modular(game.enemies[id]):_warm_gore_source(tex)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
 	if outdoor_shadow_layer!=null:
@@ -1365,7 +1365,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		poisoned=actor.hp>0. and Poison.active(actor)
 		# Flesh receives a stable native pigment stain. No new atlas,
 		# material tag or emissions; bone and swarms have no body to stain.
-		if actor.creature not in ["skeleton","bee_swarm","bat_swarm"] and actor.max_hp>0.:
+		if actor.creature not in ["skeleton","bee_swarm","bat_swarm","idol"] and actor.max_hp>0.:
 			wound=clampf(1.-actor.hp/actor.max_hp,0.,1.)
 			wound_seed=actor.wound_seed
 	elif tint.a>=1. and (tex==knight.art or tex==KNIGHT or tex==IRON) and game.hp>0.:
@@ -2510,7 +2510,16 @@ func _draw_toad_tongue(pixel:Dictionary,d)->void:
 		var cast:Vector2=(Vector2(pixel.ground)+game.solar_vector()*float(pixel.height)).snapped(Vector2.ONE*2.)
 		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
+var idol_texture:Texture2D
+var idol_material:Texture2D
 func _draw_creature(d)->void:
+	if d.creature=="idol":
+		if idol_texture==null:
+			idol_texture=load("res://art/idol_developer.png")
+			idol_material=load("res://art/idol_developer_spec.png")
+		var region:=Rect2(Vector2.ZERO,idol_texture.get_size())
+		_pose(d.pos+Vector2(0,2.*(region.size.y-63.)),idol_texture,region,28.,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),idol_material)
+		return
 	if (game.EnemyKind.wildlife(d.creature) or Bees.untouchable(d)) and d.hp<=0.:return
 	if Skeletons.modular(d):
 		_draw_modular_skeleton(d)

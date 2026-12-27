@@ -297,14 +297,19 @@ func _test() -> void:
 	for step in range(1,Layout.BOSS_FLOOR):
 		demo.stage.player=demo.stage.plan.exit
 		demo._interact()
-	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished and demo.run.max_depth==Layout.FLOOR_COUNT,"All nine ordinary floors descend without requiring a clear")
+	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished and demo.run.max_depth==Layout.BOSS_FLOOR+1,"All nine ordinary floors descend without requiring a clear")
 	demo.stage.player=demo.stage.plan.exit
 	demo._interact()
 	check(not demo.run.finished and not demo.stage.exit_unlocked(),"The terminal gate stays locked while the Basilisk lives")
 	demo.stage.boss_actor().hp=0.
 	demo.stage.snapshot()
 	demo._interact()
-	check(demo.run.finished and demo.stage.exit_unlocked(),"Only persisted Basilisk defeat completes the final descent")
+	check(not demo.run.finished and demo.run.depth==Layout.BOSS_TWO_FLOOR,"Only persisted Basilisk defeat permits entry to Boss-2")
+	demo.stage.player=demo.stage.plan.exit
+	demo.stage.boss_actor().hp=0.
+	demo.stage.snapshot()
+	demo._interact()
+	check(demo.run.finished and demo.stage.exit_unlocked(),"Only persisted Idol defeat completes the final descent")
 	demo._enter_floor(0)
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id

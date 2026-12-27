@@ -101,7 +101,7 @@ func potion_pool_audit()->void:
 				if not valid:break
 			if not valid:break
 		if not valid:break
-	check(valid and removed>0,"All 52,000 depth/kind rolls change only old potion to ration, exact RNG state; %d substitutions"%removed)
+	check(valid and removed>0,"All depth/kind rolls change only old potion to ration, exact RNG state; %d substitutions"%removed)
 	var bonus_ok:=true
 	var bonus_removed:=0
 	for i in 2000:
@@ -157,7 +157,7 @@ func potion_pool_audit()->void:
 				var body:=CorpseLoot.record(source,source.position,Vector2.RIGHT,seed_value,d)
 				all_clean=all_clean and not body.get("loot",{}).has("potion")
 			plan_count+=1
-	check(all_clean and plan_count==30,"30 genuine procedural and authored floors plus corpse rolls contain no new generic potion")
+	check(all_clean and plan_count==Layout.FLOOR_COUNT*3,"All genuine procedural and authored floors plus corpse rolls contain no new generic potion")
 	var stored:Dictionary={"id":"stored_urn","kind":"urn","loot":{"potion":1,"gold":7},"loot_v2":true}
 	var fake_plan:Dictionary={"containers":[],"props":[stored.duplicate(true)]}
 	Layout.apply_loot_rules(fake_plan,{"loot_rules_v2":true,"spawned_props":[stored]},1,0)
