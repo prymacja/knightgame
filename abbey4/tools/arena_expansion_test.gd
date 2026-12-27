@@ -161,6 +161,21 @@ func run()->void:
 		demo.stage._finish_enemy_death(d,Vector2.RIGHT)
 	demo._leave_wilderness()
 	await frames()
+	# Exact stationary World Map recipe can warm before V without spending
+	# anything. A moving or newly positioned player invalidates it.
+	var idle_serial:int=demo.run.encounter_serial
+	var idle_origin:Vector2=demo.stage.player
+	var idle_recipe:Dictionary=demo._encounter_recipe(demo.stage.region.encounter_terrain(idle_origin))
+	var idle_extent:Rect2=Land.WIDE_BOUNDS.grow(192.)
+	var idle_deadline:=Time.get_ticks_msec()+10000
+	while not demo.encounter_preparation.ground_ready(idle_recipe,idle_extent) and Time.get_ticks_msec()<idle_deadline:
+		if DisplayServer.get_name()=="headless":OS.delay_msec(2)
+		await process_frame
+	check(demo.encounter_preparation.ground_ready(idle_recipe,idle_extent) and demo.run.encounter_serial==idle_serial and demo.stage.player==idle_origin and not demo._in_encounter(),"Stationary map warms exact next ground without spending encounter serial or changing position")
+	key_v();await frames()
+	check(demo.encounter_preview==idle_recipe and Picker.click(root,demo,"Back"),"V reuses exact idle terrain; Back cancels without spending it")
+	await frames()
+	check(demo.run.encounter_serial==idle_serial and demo.stage.player==idle_origin,"Idle-prepared picker cancellation leaves world and serial unchanged")
 	var region=demo.stage.region
 	var forest:=Vector2.INF
 	for y in range(0,demo.stage.Region.SIZE.y,8):
@@ -177,6 +192,7 @@ func run()->void:
 	demo.run.minutes=720.
 	key_v()
 	await frames()
+	check(demo.encounter_preview.seed!=idle_recipe.seed and demo.encounter_preview.terrain=="forest","Moved to a distinct seed; actual V requests the new recipe, not stale idle cache")
 	deadline=Time.get_ticks_msec()+45000
 	while not demo.encounter_preparation.ground_ready(demo.encounter_preview,demo.encounter_preview_extent) and Time.get_ticks_msec()<deadline:
 		if DisplayServer.get_name()=="headless":OS.delay_msec(1)

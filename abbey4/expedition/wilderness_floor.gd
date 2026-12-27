@@ -107,6 +107,13 @@ func configure_wilderness(host,encounter:Dictionary,state:Dictionary,arrival:="e
 		scenery_volumes.append(Scenery.night_volume(prop))
 	if not scenery_volumes.is_empty():scenery_shadow_data=Scenery.append_night_rows(WildernessArt.shadow_texture(),scenery_volumes)
 
+func lantern_shader()->Shader:
+	# Specialization is valid only for the existing roofless, masonry-
+	# free encounter contract. A future authored outdoor building or roof
+	# must fall back to the full shared shader rather than lose shadows.
+	if not roof_fissures.is_empty() or walls.any(func(w):return w.size!=Vector2.ZERO or w.position.x> -8000.):return LANTERN
+	return preload("res://expedition/wilderness_light_shader.gd").specialize(LANTERN)
+
 func _ready()->void:
 	super._ready()
 	painting.paving.permanent_remains.assign(plan.get("ambush_marks",[]))

@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:41:00+01:00 — Measured wilderness entry latency, exact terrain and outdoor shader
+
+- The actual V-picker baseline isolated the first cold Software Compatibility shader render (22.922s of 25.332s); CPU navigation was only 3–10ms. Approved outdoor-only compilation now removes impossible roof/dungeon branches and zero-area wall sentinel visibility rays, using the original lantern source and cached derived Shader; original dungeon/flat source and resource unchanged, fallback with real roof/wall geometry. Cold click→first render 12.820s (49.4% faster), warm disk cache 4.220s vs 4.458s; no title/travel shader freeze transfer.
+- Exact native terrain blit/sparse edits and cached grass blend; stationary world ground prep after 250ms without consuming serial, movement, seed, clock, save or loot; stale jobs cancel and reap. 16 exact reference/cancellation checks, real picker idle/Back/moved-seed and save/resume. Eight actual rendered fixtures old-old-new-new-old 96 full image comparisons exactly equal including visible actors, props, puddles, dynamic lights, fog, tree underpass, day/night/dusk; Compatibility 40/40 and headless 7/7. No physical Windows GPU timing. Existing encounter flow 22/22, regional 49/49, wilderness 100/100, outdoor night 8/8; actual arena expansion 27/27 headless and Compatibility.
+- Affected `abbey4/{abbey.gd,lantern_visibility.gdshaderinc}`, `expedition/{expedition,wilderness_art,wilderness_preparation,wilderness_floor,wilderness_light_shader}.gd`, tooling/manifest and wilderness/performance guides.
+
 ## 2026-12-27T17:34:42+01:00 — Settlement shop labels require visible building art
 
 - `abbey4/travel_view.gd`: named services on authored Town/Village maps are now labelled only when the camera intersects actual nontransparent native pixels of their building. A visible interaction-marker rectangle or empty corner of the building texture no longer produces a floating offscreen label. Partially visible art is still labelled, with the original fixed text pitch, safe-area placement, label hit range and exit-gate/path behavior. Cropped native service images are cached lazily and decisions reused for an unchanged camera; the editor's live layout reload invalidates both caches.

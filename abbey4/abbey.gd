@@ -562,6 +562,9 @@ func _new_buffer() -> SubViewport:
 	viewport.canvas_transform = Transform2D.IDENTITY.scaled(Vector2.ONE*0.5)
 	return viewport
 
+func lantern_shader()->Shader:
+	return LANTERN
+
 func _ready() -> void:
 	throwables.game=self
 	pointer=get_local_mouse_position()
@@ -594,7 +597,7 @@ func _ready() -> void:
 	display.texture = world_buffer.get_texture()
 	display.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	display.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	light.shader = LANTERN
+	light.shader = lantern_shader()
 	light.set_shader_parameter("material_map", surface_buffer.get_texture())
 	light.set_shader_parameter("campfire_power",1.65)
 	light.set_shader_parameter("wall_height",wall_face_height())

@@ -20,6 +20,9 @@ var encounter_preparation:=EncounterPreparation.new()
 var pending_encounter_choice:Variant=null
 var encounter_preview:Dictionary={}
 var encounter_preview_extent:=Rect2()
+var encounter_idle_preview:Dictionary={}
+var encounter_idle_since:=0
+const ENCOUNTER_IDLE_PREPARE_MSEC:=250
 # Headless direct-input suites retain their deterministic immediate API,
 # while the dedicated audit exercises the real queued picker in headless.
 var force_async_encounter_picker:=false
@@ -376,6 +379,9 @@ func _choose_mercy(spare:bool)->void:
 	resume_stage()
 
 func _clear_stage() -> void:
+	if not encounter_idle_preview.is_empty():
+		encounter_preparation.cancel_ground()
+		encounter_idle_preview.clear()
 	mercy_foe=null
 	if is_instance_valid(settlement_editor):
 		settlement_editor.hide()
@@ -990,15 +996,32 @@ func _show_encounter_choices()->void:
 		_button(label,_choose_encounter.bind(theme))
 	_button("Back",resume_stage)
 	if _async_encounter_picker():
-		var at:Vector2=stage.player
-		var heading:Vector2=stage.facing
-		if heading.length_squared()<.01:heading=Vector2.RIGHT
-		var seed_value:=hash(Vector4i(run.seed,int(run.get("encounter_serial",0)),roundi(at.x),roundi(at.y)))
-		# Terrain and seed do not depend on the selected enemy family.
-		var bounds:Rect2=EncounterBounds.WIDE
-		encounter_preview={"seed":seed_value,"terrain":terrain,"axis":heading.normalized(),"bounds":bounds}
-		encounter_preview_extent=bounds.grow(EncounterBounds.TERRAIN_MARGIN)
+		encounter_preview=_encounter_recipe(terrain)
+		encounter_preview_extent=EncounterBounds.WIDE.grow(EncounterBounds.TERRAIN_MARGIN)
 		encounter_preparation.request_ground(encounter_preview,encounter_preview_extent)
+
+func _encounter_recipe(terrain:String)->Dictionary:
+	var at:Vector2=stage.player
+	var heading:Vector2=stage.facing
+	if heading.length_squared()<.01:heading=Vector2.RIGHT
+	var seed_value:=hash(Vector4i(run.seed,int(run.get("encounter_serial",0)),roundi(at.x),roundi(at.y)))
+	# Terrain and seed do not depend on the selected enemy family.
+	return {"seed":seed_value,"terrain":terrain,"axis":heading.normalized(),"bounds":EncounterBounds.WIDE}
+
+func _advance_idle_encounter_ground()->void:
+	# Only the exact stationary world-map recipe is speculative. No RNG,
+	# checkpoint, roster, progression or movement state is changed.
+	if not stage is World or run.is_empty() or suspended or loading_floor or stage.editing or stage.is_walking or stage.entry_pending or is_instance_valid(stage.prompt_layer) or is_instance_valid(dialog):
+		if not encounter_idle_preview.is_empty():encounter_preparation.cancel_ground();encounter_idle_preview.clear()
+		return
+	var recipe:=_encounter_recipe(stage.region.encounter_terrain(stage.player))
+	if recipe!=encounter_idle_preview:
+		if not encounter_idle_preview.is_empty():encounter_preparation.cancel_ground()
+		encounter_idle_preview=recipe
+		encounter_idle_since=Time.get_ticks_msec()
+		return
+	if Time.get_ticks_msec()-encounter_idle_since>=ENCOUNTER_IDLE_PREPARE_MSEC:
+		encounter_preparation.request_ground(recipe,EncounterBounds.WIDE.grow(EncounterBounds.TERRAIN_MARGIN))
 
 func _async_encounter_picker()->bool:
 	return force_async_encounter_picker or DisplayServer.get_name()!="headless"
@@ -1008,7 +1031,9 @@ func _advance_encounter_preparation()->void:
 	# Resource warmup occurs while in peaceful surfaces, not during combat.
 	# One main-thread compile stage at a time; texture imports are threaded.
 	if not _in_floor() and is_instance_valid(stage):encounter_preparation.step(suspended or not stage is Travel or not stage.is_walking)
-	if encounter_preview.is_empty() or not is_instance_valid(dialog) or not stage is World:return
+	if encounter_preview.is_empty() or not is_instance_valid(dialog) or not stage is World:
+		_advance_idle_encounter_ground()
+		return
 	encounter_preparation.request_ground(encounter_preview,encounter_preview_extent)
 	encounter_preparation.warm_sun(float(run.get("minutes",720.)))
 	if pending_encounter_choice==null or not encounter_preparation.ready() or not encounter_preparation.ground_ready(encounter_preview,encounter_preview_extent):return
@@ -2736,7 +2761,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 func _hide_panel() -> void:
-	if not encounter_preview.is_empty():encounter_preparation.cancel_ground()
+	if not encounter_preview.is_empty():
+		encounter_preparation.cancel_ground()
+		encounter_idle_preview.clear()
 	pending_encounter_choice=null
 	encounter_preview.clear()
 	surface_service = ""

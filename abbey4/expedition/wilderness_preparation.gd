@@ -78,7 +78,12 @@ func ready()->bool:return scene!=null
 func request_ground(plan:Dictionary,extent:Rect2)->void:
 	collect_ground()
 	if ground_art==null:ground_art=load("res://expedition/wilderness_art.gd")
-	if ground_art.ground_cached(plan,extent) or ground_task!=-1:return
+	if ground_art.ground_cached(plan,extent):return
+	if ground_task!=-1:
+		# A just-stopped map position can differ from an idle speculative
+		# job. Retire that job cooperatively; never wait on it in input.
+		if ground_art.ground_key(ground_job.plan,ground_job.extent)!=ground_art.ground_key(plan,extent):ground_job.cancel()
+		return
 	ground_job=GroundJob.new()
 	ground_job.art=ground_art
 	ground_job.plan=plan.duplicate(true)
