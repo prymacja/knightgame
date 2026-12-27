@@ -2765,7 +2765,7 @@ func _devil_step(d: Devil, dt: float) -> void:
 					if d.creature=="bear":d.bear_followup=true
 					if dist<=maxf(float(profile.contact),shield_range+5.) and d.strike.dot(to_player.normalized())>float(profile.alignment) and _clear_path(d.pos,target):
 						_receive_enemy_target(d)
-				elif d.creature=="killer_hare":
+				elif EnemyKind.assault_hare(d.creature):
 					# Commit the spring toward the original bearing; cap travel
 					# at the target's body and let normal collision sweep it.
 					if d.timer<float(profile.wind)*.72:
@@ -2830,9 +2830,9 @@ func _devil_step(d: Devil, dt: float) -> void:
 		# The eight-direction animal gait follows the real navigated
 		# tangent around walls, rather than moonwalking toward its target.
 		d.tactic_facing=walk.normalized()
-	if d.creature in ["giant_toad","killer_hare"] and d.mode=="walk":
+	if (d.creature=="giant_toad" or EnemyKind.assault_hare(d.creature)) and d.mode=="walk":
 		var gait:=fposmod(d.stride*1.5/TAU,1.)
-		walk*=EnemyKind.hare_drive(gait) if d.creature=="killer_hare" else EnemyKind.hop_drive(gait)
+		walk*=EnemyKind.hare_drive(gait) if EnemyKind.assault_hare(d.creature) else EnemyKind.hop_drive(gait)
 	var before := _advance_enemy_walk(d,dt,walk)
 	if leaping:_observe_leap_speed(d,before,dt)
 	if d.creature=="giant_toad" and d.mode in ["wind","recover"] and d.tongue_end.is_finite() and before!=d.pos:

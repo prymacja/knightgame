@@ -9,7 +9,7 @@ const RATS:=["giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white"]
 const COAT_WEIGHTS:=[50,30,15,5]
 const DOGS:=["dog","dog_brown","dog_black","dog_white","dog_blond"]
 const SNAKES:=["giant_snake","giant_snake","king_cobra","two_legged_snake","winged_snake"]
-const ALLOWED:=["bandit","dragon","drake","bear","boar","wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","giant_toad","bat_swarm"]
+const ALLOWED:=["bandit","dragon","drake","bear","boar","wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","giant_toad","bat_swarm","tranes"]
 const MEDIUM:={
 	"road":["bandits","bandits","bandits","brigands_dogs","brigands_dogs","wolves","boars","snakes"],
 	"forest":["wolves","wolves","wolves","boars","boars","bandits","brigands_dogs","snakes"],
@@ -37,20 +37,25 @@ const REGIONAL={
 const REGIONAL_MODES={
 	"bandits":"medium","brigands_dogs":"medium","wolves":"medium","boars":"medium","snakes":"medium",
 	"rats":"swarm","feral_dogs":"swarm","toads":"swarm","bats":"swarm",
-	"bear":"strong","dragon":"strong","drake":"strong",
+	"bear":"strong","dragon":"strong","drake":"strong","tranes":"medium",
 }
 const REGIONAL_LABELS={
 	"bandits":"Bandits","brigands_dogs":"Bandits and dogs","wolves":"Wolves","rats":"Rats","bear":"Bear",
 	"boars":"Boars","snakes":"Snakes","toads":"Giant toads","feral_dogs":"Feral dogs","bats":"Bat swarms",
-	"dragon":"Amphisbaena","drake":"Drake",
+	"dragon":"Amphisbaena","drake":"Drake","tranes":"Tranes",
 }
 
-static func regional_choices(terrain:String)->Array:
-	return REGIONAL.get(terrain,REGIONAL.plains).keys()
+static func regional_choices(terrain:String,tranes_enabled:=false)->Array:
+	var choices:Array=REGIONAL.get(terrain,REGIONAL.plains).keys()
+	if tranes_enabled and terrain=="forest":choices.append("tranes")
+	return choices
 
-static func regional_theme(seed_value:int,terrain:String,chosen:="")->String:
+static func regional_theme(seed_value:int,terrain:String,chosen:="",tranes_enabled:=false)->String:
 	var weights:Dictionary=REGIONAL.get(terrain,REGIONAL.plains)
 	if weights.has(chosen):return chosen
+	# Explicit new encounter opt-in; its independent 4% forest draw
+	# never shifts the old family RNG or any already-open saved encounter.
+	if tranes_enabled and terrain=="forest" and (chosen=="tranes" or (chosen.is_empty() and _rng(seed_value,0x7472616e).randi_range(0,99)<4)):return "tranes"
 	var rng:=_rng(seed_value,0x72656735)
 	var roll:=rng.randi_range(0,99)
 	for key:String in weights:
@@ -58,8 +63,8 @@ static func regional_theme(seed_value:int,terrain:String,chosen:="")->String:
 		if roll<0:return key
 	return str(weights.keys()[0])
 
-static func generate_regional(seed_value:int,terrain:String,chosen:="",coat_variants:=true,serpent_groups:=true)->Dictionary:
-	var theme:=regional_theme(seed_value,terrain,chosen)
+static func generate_regional(seed_value:int,terrain:String,chosen:="",coat_variants:=true,serpent_groups:=true,tranes_enabled:=false)->Dictionary:
+	var theme:=regional_theme(seed_value,terrain,chosen,tranes_enabled)
 	return generate(seed_value,terrain,str(REGIONAL_MODES[theme]),coat_variants,theme,["giant_snake"] if terrain=="plains" else SNAKES,serpent_groups)
 
 static func _rng(seed_value:int,salt:int)->RandomNumberGenerator:
@@ -109,6 +114,8 @@ static func generate(seed_value:int,terrain:String,mode:String,coat_variants:=fa
 					for i in rng.randi_range(3,5):_add(foes,_pick(rng,WOLVES))
 				"boars":
 					for i in rng.randi_range(2,3):_add(foes,"boar",.85)
+				"tranes":
+					for i in rng.randi_range(2,3):_add(foes,"tranes")
 				"snakes":
 					var main:=_pick(rng,snake_species)
 					var count:=rng.randi_range(2,4)

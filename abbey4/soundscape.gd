@@ -330,7 +330,7 @@ const CALLS = {
 	"giant_rat":["squeak",1.27],"bat_swarm":["squeak",1.08],"skeleton":["bones",1.],
 	"doe":["alarm",1.08],"stag":["alarm",.72],"basilisk":["hawk",.6],
 	"giant_toad":["croak",.73],"boar":["boar",.83],"hare":["hare",1.],
-	"killer_hare":["hare",.63]
+	"killer_hare":["hare",.63],"tranes":["hare",.78]
 }
 var samples := {}
 var sample_paths:Dictionary={}

@@ -961,7 +961,7 @@ func _show_encounter_choices()->void:
 	pause_stage()
 	_panel({"road":"Roadside encounter","plains":"Plains encounter","forest":"Wilderness encounter"}[terrain])
 	_button("Random encounter",_choose_encounter.bind(""))
-	for theme:String in WildlifePool.regional_choices(terrain):
+	for theme:String in WildlifePool.regional_choices(terrain,true):
 		var label:String=WildlifePool.REGIONAL_LABELS[theme]
 		if theme=="snakes" and terrain=="plains":label="Giant snakes"
 		_button(label,_choose_encounter.bind(theme))
@@ -1039,8 +1039,8 @@ func _start_wilderness(theme:="")->void:
 	if heading.length_squared()<.01:heading=Vector2.RIGHT
 	var terrain:String=stage.region.encounter_terrain(at)
 	var seed_value:=hash(Vector4i(run.seed,serial,roundi(at.x),roundi(at.y)))
-	var picked:String=WildlifePool.regional_theme(seed_value,terrain,theme)
-	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"wide_arena_v7":true,"ambient_wildlife_v8":true,"ambient_crows_v10":true,"serpent_groups_v9":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
+	var picked:String=WildlifePool.regional_theme(seed_value,terrain,theme,true)
+	var encounter:Dictionary={"seed":seed_value,"difficulty":WildlifePool.REGIONAL_MODES[picked],"regional_encounter_v5":true,"regional_props_v6":true,"wide_arena_v7":true,"ambient_wildlife_v8":true,"ambient_crows_v10":true,"tranes_v11":true,"serpent_groups_v9":true,"regional_theme":picked,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,
 		"terrain":terrain,"approach":heading.normalized(),"return_position":at,
 		"return_zoom":stage.zoom,"bandit_pool_v1":true,"state":combat.new_state()}
 	_enter_wilderness(encounter,"entry",combat)

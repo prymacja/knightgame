@@ -1,0 +1,7 @@
+[
+  {
+    "id": "tranes",
+    "tiles": "tranes-shadow.bin",
+    "bounds": "tranes-shadow.json"
+  }
+]

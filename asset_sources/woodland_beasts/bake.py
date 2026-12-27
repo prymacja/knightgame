@@ -322,7 +322,7 @@ def authored_png(path):
     assert np.all(rows[:,0]==0)
     return rows[:,1:].reshape(height,width,4)
 
-def raster(parts,h):
+def raster(parts,h,material_registration=None):
     theta=h*pi/4-pi/2; ct,st=cos(theta),sin(theta)
     rot=np.array([[ct,-st,0],[st,ct,0],[0,0,1]])
     out=np.zeros((S,S,4),dtype=np.uint8); spec=out.copy(); palette=out.copy()
@@ -363,8 +363,11 @@ def raster(parts,h):
         z=Z[y0:y1,x0:x1]; keep=best>z
         z[keep]=best[keep]
         slab=out[y0:y1,x0:x1]; slab[keep,:3]=rgb[winners[keep]];slab[keep,3]=255
-        spec[y0:y1,x0:x1][keep]=[16,78,11,255] if mat in ('nose','hoof','tusk') else [6,43,11,255]
-        palette[y0:y1,x0:x1][keep]=[2 if mat=='eye' else 3 if mat in ('tusk','claw','hoof') else 1,0,0,255]
+        default_spec=[16,78,11,255] if mat in ('nose','hoof','tusk') else [6,43,11,255]
+        default_id=2 if mat=='eye' else 3 if mat in ('tusk','claw','hoof') else 1
+        finish,group=(material_registration or {}).get(mat,(default_spec,default_id))
+        spec[y0:y1,x0:x1][keep]=finish
+        palette[y0:y1,x0:x1][keep]=[group,0,0,255]
     # Remove subtexel isolated fragments only, not the connected silhouette.
     # This makes occasional near-edge claw tips robust at a native pixel.
     occupied=out[:,:,3]>0

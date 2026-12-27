@@ -380,7 +380,7 @@
     {
       "script": "regional_encounter_test.gd", "gpu_only": false,
       "reason": "Actual road shoulder classification, weighted seeded family pools, versioned serpent caps and mixed dragon parties, region-specific V choices, mouse controls, exact new/legacy save and return.",
-      "args": [], "expected": ["Regional encounter audit: 49 checks, 0 failures"], "timeout_seconds": 240
+      "args": [], "expected": ["Regional encounter audit: 55 checks, 0 failures"], "timeout_seconds": 240
     },
     {
       "script": "settlement_horse_test.gd", "gpu_only": false,
@@ -1003,7 +1003,7 @@
     {
       "script": "enemy_guard_contact_test.gd", "gpu_only": false,
       "reason": "Actual off-axis native shield witnesses for toad, bandit, Drake and bear follow-up; model-derived tracked attacks, rear/terrain and modular skeleton checks.",
-      "args": [], "expected": ["Enemy guard contact audit: 44 checks, 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Enemy guard contact audit: 45 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "basilisk_test.gd", "gpu_only": false,
@@ -1024,6 +1024,11 @@
       "script": "passive_wildlife_test.gd", "gpu_only": false,
       "reason": "Exact native wildlife atlases, physical shadows, flee-first behavior and defensive stag charge; actual Studio/Test captures.",
       "args": [], "expected": ["Passive wildlife audit", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "tranes_test.gd", "gpu_only": false,
+      "reason": "Independent native red hare/metal helmet geometry, all directional poses and hit masks, palette, actual Studio and movement/attack, physical shadows, versioned rare forest roster.",
+      "args": [], "expected": ["Tranes audit: 468 checks, 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "bestiary_integration_test.gd", "gpu_only": false,

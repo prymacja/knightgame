@@ -19,7 +19,7 @@ native.MATS={
  'ear_tip':(228,220,207),'mane':(204,199,184),'tail':(234,229,215),'mouth':(70,30,28),
 }
 
-def rig(clip,i):
+def rig(clip,i,decorate=None):
     is_strike=clip=='Strike'
     gait=[0,0,1,1,2,4,5,7,9,10,11,0][i] if is_strike else i
     native_clip='Run' if clip=='Run' or is_strike and 1<=i<=10 else 'Idle'
@@ -84,6 +84,9 @@ def rig(clip,i):
     v,f,m=parts['Lower jaw'];parts['Lower jaw']=((v-hinge)@R.T+hinge,f,m)
     for s in (-1,1):
         E('Incisor '+str(s),muzzle+V((s*.28,1.33,-.10-.51*mouth)),(.24,.25,.31+.53*mouth),'tusk',5,8)
+    # Optional independent derived creature geometry is attached before
+    # recoil and fall so its accessories follow the same articulated pose.
+    if decorate is not None:decorate(parts,head,clip,i)
     if clip=='Recoil':
         envelope=[0,.8,1.,.65,.25,0.][i]
         for name,(v,f,m) in list(parts.items()):

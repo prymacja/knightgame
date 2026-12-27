@@ -53,9 +53,10 @@ func check_roster(roster:Dictionary,terrain:String)->bool:
 		var family:=Kind.family(foe.sprite)
 		if terrain=="road" and family not in ["bandit","dog","wolf","giant_rat","bear"]:return false
 		if terrain=="forest" and family in ["bandit","giant_rat"]:return false
+		if terrain!="forest" and foe.sprite=="tranes":return false
 		if terrain=="plains" and foe.sprite in ["king_cobra","winged_snake","two_legged_snake","dragon","drake"]:return false
 		if foe.sprite=="bandit" and (foe.bandit_grade_cap!=0 or foe.hp_scale>.70):return false
-	return roster.theme in Pool.regional_choices(terrain) and Pool.REGIONAL_MODES[roster.theme]==mode
+	return roster.theme in Pool.regional_choices(terrain,true) and Pool.REGIONAL_MODES[roster.theme]==mode
 
 func check_clear_group(plan:Dictionary)->bool:
 	var foes:=Pool.primary_foes(plan)
@@ -196,8 +197,8 @@ func actual_choices(demo,terrain:String,at:Vector2,choice:String,label:String,de
 	if desired_count>0:
 		for candidate_serial in range(int(demo.run.encounter_serial),int(demo.run.encounter_serial)+1000):
 			var seed_value:=hash(Vector4i(demo.run.seed,candidate_serial,roundi(at.x),roundi(at.y)))
-			if label=="Random encounter" and Pool.regional_theme(seed_value,terrain)!=choice:continue
-			var fresh:=Pool.generate_regional(seed_value,terrain,choice)
+			if label=="Random encounter" and Pool.regional_theme(seed_value,terrain,"",true)!=choice:continue
+			var fresh:=Pool.generate_regional(seed_value,terrain,choice,true,true,true)
 			var old:=Pool.generate_regional(seed_value,terrain,choice,true,false)
 			if fresh.foes.size()!=desired_count or (choice=="snakes" and old.foes.size()!=4):continue
 			demo.run.encounter_serial=candidate_serial
@@ -207,7 +208,7 @@ func actual_choices(demo,terrain:String,at:Vector2,choice:String,label:String,de
 	key(KEY_V)
 	await settle()
 	var expected:Array=["Random encounter"]
-	for theme:String in Pool.regional_choices(terrain):
+	for theme:String in Pool.regional_choices(terrain,true):
 		expected.append("Giant snakes" if terrain=="plains" and theme=="snakes" else Pool.REGIONAL_LABELS[theme])
 	expected.append("Back")
 	var actual:Array=[]
@@ -228,7 +229,7 @@ func actual_choices(demo,terrain:String,at:Vector2,choice:String,label:String,de
 	if not await click_button(demo,label):
 		check(false,terrain+" direct selected button reachable")
 		return
-	check(demo._in_encounter() and demo.run.encounter.regional_encounter_v5 and demo.run.encounter.regional_props_v6 and demo.run.encounter.serpent_groups_v9 and demo.run.encounter.regional_theme==choice and demo.run.encounter.difficulty==Pool.REGIONAL_MODES[choice] and demo.run.encounter.return_position==at and demo.run.encounter.return_zoom==2,terrain+" actual clicked choice enters requested persisted composition")
+	check(demo._in_encounter() and demo.run.encounter.regional_encounter_v5 and demo.run.encounter.regional_props_v6 and demo.run.encounter.serpent_groups_v9 and demo.run.encounter.tranes_v11 and demo.run.encounter.regional_theme==choice and demo.run.encounter.difficulty==Pool.REGIONAL_MODES[choice] and demo.run.encounter.return_position==at and demo.run.encounter.return_zoom==2,terrain+" actual clicked choice enters requested persisted composition")
 	if not demo._in_encounter():return
 	var stage=demo.stage
 	stage.set_process(false);stage.set_physics_process(false)
@@ -309,6 +310,8 @@ func run()->void:
 		await actual_choices(demo,"plains",points.plains,"snakes","Giant snakes",3)
 	if demo.stage is World:
 		await actual_choices(demo,"forest",points.forest,"snakes","Snakes",3)
+	if demo.stage is World:
+		await actual_choices(demo,"forest",points.forest,"tranes","Tranes",2)
 	if demo.stage is World:
 		await actual_choices(demo,"forest",points.forest,"dragon","Amphisbaena",3)
 	if demo.stage is World:

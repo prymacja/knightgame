@@ -787,7 +787,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 				var contact:float=profile.contact_phase
 				phase=clampf(enemy_action_elapsed/wind*contact,0.,contact) if enemy_action_elapsed<wind else Kind.strike_recovery_phase(profile,enemy_action_elapsed-wind)
 				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
-				if enemy_action_elapsed<wind and (Kind.bear_wind_step(profile,wind-enemy_action_elapsed) if id=="bear" else enemy_action_elapsed>=wind*(.28 if id=="killer_hare" else .6)):
+				if enemy_action_elapsed<wind and (Kind.bear_wind_step(profile,wind-enemy_action_elapsed) if id=="bear" else enemy_action_elapsed>=wind*(.28 if Kind.assault_hare(id) else .6)):
 					step=float(profile.attack_step)
 			match id:
 				"penitent":
@@ -823,7 +823,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	guard_held=guard and has_guard
 	if guard_held and not old_guard:enemy_move_clock=0.
 	var move_speed:float=preview_model.speed() if enemy_preview else 72.
-	var locomotion:="Run" if enemy_preview and preview_model.look.entity=="killer_hare" else "Walk"
+	var locomotion:="Run" if enemy_preview and Kind.assault_hare(preview_model.look.entity) else "Walk"
 	if guard_held:move_speed*=.50
 	is_walking=motion!=Vector2.ZERO
 	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk":

@@ -8,6 +8,7 @@ const ENEMIES:={
 	"crow":{"label":"Raven","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
 	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
+	"tranes":{"label":"Tranes","sheet":"tranes_turn","speed":122.,"attack":"Strike","attack_time":.94,"palette":{"Fur":"90462b","Eyes":"977134","Teeth and claws":"c9b084","Helmet":"676b65"}},
 	"doe":{"label":"Doe","sheet":"doe_turn","speed":146.,"attack":"","attack_time":0.,"palette":{}},
 	"stag":{"label":"Stag","sheet":"stag_turn","speed":143.,"attack":"Charge","attack_time":1.18,"palette":{}},
 	"penitent":{"label":"Leaping Demon","sheet":"penitent_turn","speed":78.,"attack":"Strike","attack_time":.77,"palette":{"Flesh":"a29a68","Horns and claws":"af6434","Scales":"597765"}},
@@ -222,7 +223,7 @@ func fps(clip:String)->float:
 	if clip==action():return count/action_time()
 	if clip=="Fly" and id=="crow":return 16.
 	if clip=="Peck" and id=="crow":return count/1.15
-	if (Kind.wildlife(id) or id=="killer_hare") and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
+	if (Kind.wildlife(id) or Kind.assault_hare(id)) and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
 	if clip=="Idle Yawn":return count/(1.8 if id=="bear" else 1.6)
 	if clip in ["Idle Root","Idle Groom","Idle Alert"]:return count/2.4

@@ -29,6 +29,7 @@ build('bear',12,lambda i:wood.rig('bear','Strike',i),'Fore1 wide paw')
 build('bear_second',12,lambda i:wood.rig('bear','Strike',i),'Fore-1 wide paw')
 build('small_demon',10,lambda i:demon.pose('Strike',i),'Palm 1',(.5,.8660254))
 build('killer_hare',12,lambda i:hare.rig('Strike',i),'Nose')
+tranes=module('passive_wildlife/bake_tranes.py','tranes');build('tranes',12,lambda i:tranes.rig('Strike',i),'Nose')
 build('stag',18,lambda i:hare.base.rig('stag','Charge',i),'Nose')
 # The Drake uses its original evaluated keyed mesh, not a rescaled fixture.
 bpy.ops.wm.open_mainfile(filepath=str(root/'workshop'/'Drake Animated.blend'),load_ui=False)

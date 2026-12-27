@@ -69,3 +69,20 @@ godot --headless --path . --script res://tools/crow_test.gd
 ```
 
 All unrelated shared model voxel slots are retained byte-for-byte; the 34 bird slots replace their old contents without changing any frame ID. The crow-only bake switches leave the ordinary mammal sheets unchanged. The real graphical Compatibility test samples the identical registered Raven pigment in sunlight, darkness and actual equipped lantern light, as well as native motion, the exact cropped spawner bank and the renamed Studio/spawner labels.
+
+
+## Tranes
+
+Original mythical bestiary model based on the [Tranes description and manuscript image](https://bestiary.ca/beasts/beast107311.htm). A combative russet hare-like form scales the articulated meshes in model space (1.58× length/height, 1.88× width). Folded ears follow the actual skull, a short faceted steel bucket helmet has its own muted body/rim/slit material registrations and rests over the skull through pounce, recoil and fall. No existing Hare raster is enlarged. The 64×64 native cells keep pivot (32,46) and world pitch two. Six Idle, twelve Run, twelve Strike, six Recoil, ten Fall frames × eight headings = 368 connected paired cells; 46 physical voxel frames. The original shared bake calls keep their default material registration and unchanged old output. Rebuild only this creature:
+
+```sh
+blender -b --python asset_sources/passive_wildlife/bake_tranes.py
+godot --headless --path abbey4 --editor --import --quit
+cd abbey4
+godot --headless --path . --script res://tools/append_bestiary_shadows.gd -- ../asset_sources/passive_wildlife/tranes-shadow-manifest.json
+godot --headless --path . --script res://tools/bake_bestiary_previews.gd -- --tranes-only
+godot --headless --path . --script res://tools/bake_enemy_masks.gd -- --tranes-only
+godot --headless --path . --script res://tools/tranes_test.gd
+```
+
+The shadow append retained all 1,364 unrelated original poses byte-identically. The editable Tranes.blend and all registered native source sheets are separate from the ordinary Hare and Killer White Hare.

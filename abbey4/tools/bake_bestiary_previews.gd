@@ -9,6 +9,7 @@ func _initialize()->void:
 	var ids: Array = ["boar"] if "--boar-only" in args else Kind.NEW_IDS
 	if "--basilisk-only" in args:ids=["basilisk"]
 	if "--killer-hare-only" in args:ids=["killer_hare"]
+	if "--tranes-only" in args:ids=["tranes"]
 	if "--passive-only" in args:ids=Kind.WILDLIFE_IDS
 	if "--crow-only" in args:ids=["crow"]
 	if "--rats-only" in args:ids=Kind.NEW_IDS.filter(func(id):return Kind.family(id)=="giant_rat")

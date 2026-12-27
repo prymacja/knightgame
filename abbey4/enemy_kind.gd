@@ -4,6 +4,7 @@ extends RefCounted
 # the shared arena locomotion, physical guard, armor and hit-stun rules
 # remain the same for every enemy.
 const PROFILES := {
+	"tranes":{"label":"Tranes","radius":10.,"hp":3.6,"speed":122.,"stride":7.4,"gold":0,"gore":.68,"damage":20.,"alignment":.62,"wind":.48,"recover":.46,"cooldown":.88,"trigger":66.,"contact":44.,"attack_step":132.,"contact_phase":.5},
 	"killer_hare":{"label":"Killer White Hare","radius":6.,"hp":9.5,"speed":148.,"stride":9.2,"gold":0,"gore":.32,"damage":32.,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.50,"trigger":62.,"contact":35.,"attack_step":190.,"contact_phase":.5},
 	"crow":{"label":"Raven","radius":4.,"hp":.55,"speed":176.,"stride":16.,"gold":0,"gore":.17,"damage":0.,"passive":true},
 	"hare":{"label":"Hare","radius":5.,"hp":.7,"speed":132.,"stride":9.2,"gold":0,"gore":.28,"damage":0.,"passive":true},
@@ -33,7 +34,7 @@ const PROFILES := {
 const WILDLIFE_IDS:=["hare","doe","stag","crow"]
 const PASSIVE_IDS:=["hare","doe","crow"]
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
-const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm","basilisk","killer_hare"]
+const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm","basilisk","killer_hare","tranes"]
 const VARIANTS:={
 	"giant_rat_grey":["giant_rat","Giant Rat (Dark Grey)"],"giant_rat_black":["giant_rat","Giant Rat (Black)"],"giant_rat_white":["giant_rat","Giant Rat (White)"],
 	"wolf_brown":["wolf","Wolf (Brown)"],"wolf_black":["wolf","Wolf (Black)"],"wolf_white":["wolf","Wolf (White)"],
@@ -124,6 +125,8 @@ static func combat_profile(d)->Dictionary:
 # Giant toad gait: frame 0 planted, 1 crouch, 2 takeoff, 3-5
 # airborne, 6 landing and 7 rest. Horizontal motion peaks in flight;
 # normalizing the half-sine preserves the mean ground movement speed.
+static func assault_hare(id:String)->bool:return id in ["killer_hare","tranes"]
+
 static func hare_drive(phase:float)->float:
 	var x:=fposmod(phase,1.)
 	return maxf(0.,sin(PI*clampf((x-.13)/.68,0.,1.))*PI/(2.*.68))
