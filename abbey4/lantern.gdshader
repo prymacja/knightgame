@@ -94,6 +94,7 @@ uniform float parry;
 uniform vec2 figures[12];
 uniform int follower_count=0;
 uniform vec2 follower_feet[8];
+uniform int follower_dogs=0;
 uniform int normal_sheets;
 uniform int wary_eye_mask=0;
 uniform vec4 wary_eye_points[12]; // one native world texel centre per visible eye
@@ -482,8 +483,19 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		}
 	} else if (follower) {
 		receiver=follower_feet[clamp(follower_id,0,7)];
-		shape=normalize(vec3((world-receiver+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
-		height=clamp(receiver.y-world.y,0.,70.);
+		if ((follower_dogs & (1<<follower_id))!=0) {
+			vec2 xy=mat.rg*2.-1.;
+			float z=sqrt(max(0.,1.-dot(xy,xy)));
+			shape=normalize(vec3(xy.x,(z-xy.y)*.7071,(z+xy.y)*.7071));
+			n=shape;
+			height=clamp(receiver.y-world.y,0.,32.);
+			mat.r=.14;
+			mat.g=.61;
+			ior=1.46;
+		} else {
+			shape=normalize(vec3((world-receiver+vec2(0.,36.))/vec2(21.,40.)+n.xy*.25,.8));
+			height=clamp(receiver.y-world.y,0.,70.);
+		}
 		mat.b=0.;
 	} else if (equine) {
 		receiver=horse_ground;

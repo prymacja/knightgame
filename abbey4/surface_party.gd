@@ -6,6 +6,7 @@ const Male=preload("res://wardrobe.gd")
 const HorseDrive=preload("res://horse_drive.gd")
 const Female=preload("res://female_studio_rig.gd")
 const Elder=preload("res://elderly_studio_rig.gd")
+const Dog=preload("res://expedition/dog_follower_rig.gd")
 const MAX_PARTY:=8
 const PITCH:=2.
 const SPACING:=48.
@@ -32,6 +33,7 @@ func _rig(body:String):
 		match body:
 			"female": renderers[body]=Female.new()
 			"elder": renderers[body]=Elder.new()
+			"dog": renderers[body]=Dog.new()
 			_: renderers[body]=Male.new()
 	return renderers[body]
 
@@ -55,7 +57,7 @@ func _key(actor:Dictionary)->Vector3i:
 	var moving:bool=actor.walking
 	# Four walk silhouettes (every other actual gait frame) and two idle
 	# poses are enough on the surface, matching the decorative population.
-	return Vector3i(actor.heading,posmod(floori(actor.phase),4 if moving else 2)*2,int(moving))
+	return Vector3i(actor.heading,posmod(floori(actor.phase),6 if moving else 4)*2,int(moving)) if actor.record.get("body","")=="dog" else Vector3i(actor.heading,posmod(floori(actor.phase),4 if moving else 2)*2,int(moving))
 
 func _prepare(actor:Dictionary,key:Vector3i)->void:
 	var art:=pixels_for(actor.record,"Walk" if key.z else "Idle",key.y,key.x,false,true)

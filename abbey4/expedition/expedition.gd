@@ -82,6 +82,7 @@ var surface_service := ""
 var armorer_buttons:Dictionary={}
 var armorer_gold_label:Label
 var hire_offers:Array[Dictionary]=[]
+var dog_hire_offer:Dictionary={}
 var show_readouts := false
 var error_label: Label
 var suspended := false
@@ -174,6 +175,7 @@ func _show_slots() -> void:
 	run = {}
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
+	dog_hire_offer.clear()
 	plan_cache.clear()
 	hud.hide()
 	date_hud.hide()
@@ -446,10 +448,13 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	travel.set_horse_owned(bool(run.get("horse_owned",false)),run.get("horse_coat","brown"))
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
+	dog_hire_offer.clear()
 	if location in ["town","village"] and not (travel is Village and travel.is_leper_testing()):
 		var roll:=RandomNumberGenerator.new()
 		roll.randomize()
-		hire_offers=Roster.make_offers(roll.randi(),location=="town",true)
+		var offer_seed:=roll.randi()
+		hire_offers=Roster.make_offers(offer_seed,location=="town",true)
+		dog_hire_offer=Roster.dog_offer(offer_seed)
 		travel.settlement_offers=hire_offers.duplicate(true)
 	if position != Vector2.INF:
 		travel.player = position
@@ -1353,7 +1358,8 @@ func _show_hire_menu()->void:
 	preview_holder.add_child(preview)
 	var records:Array=run.get_or_add("followers",[])
 	_label("Gold %d   |   Followers %d / %d"%[inventory.gold,Roster.living(records).size(),Roster.MAX_PARTY])
-	for offer:Dictionary in hire_offers:
+	var available:Array=hire_offers+([dog_hire_offer] if not dog_hire_offer.is_empty() else [])
+	for offer:Dictionary in available:
 		var b:=_button("%s   |   %d gold"%[Roster.label(offer),offer.price],_hire_offer.bind(offer.id))
 		b.add_theme_font_size_override("font_size",16)
 		b.disabled=inventory.gold<int(offer.price) or Roster.living(records).size()>=Roster.MAX_PARTY
@@ -1367,10 +1373,47 @@ func _show_hire_menu()->void:
 
 func _hire_offer(id:String)->bool:
 	if surface_service!="hire" or run.is_empty() or not stage is Travel or stage.mode not in ["town","village"]:return false
+	if not dog_hire_offer.is_empty() and dog_hire_offer.id==id:
+		return _show_dog_name(id)
 	var index:=hire_offers.find_custom(func(candidate):return candidate.id==id)
 	if index<0:return false
-	var offer:Dictionary=hire_offers[index]
+	return _commit_hire(hire_offers[index],index)
+
+# Selecting the dog opens its name field before money or party records
+# change; cancelling never consumes stock or gold. Confirm is the same
+# atomic checkpoint as human recruitment, with no second charge.
+func _show_dog_name(id:String)->bool:
+	if surface_service!="hire" or dog_hire_offer.is_empty() or dog_hire_offer.id!=id or inventory.gold<Roster.DOG_PRICE or Roster.living(run.get("followers",[])).size()>=Roster.MAX_PARTY:return false
+	_panel("Name your dog")
+	surface_service="name_dog"
+	var name_field:=LineEdit.new()
+	name_field.name="DogName"
+	name_field.placeholder_text="Name"
+	name_field.max_length=Roster.DOG_NAME_LIMIT
+	name_field.custom_minimum_size.y=42.
+	name_field.add_theme_font_override("font",MenuTheme.FONT)
+	content.add_child(name_field)
+	var buy:=_button("Buy   |   %d gold"%Roster.DOG_PRICE,func():_confirm_dog_name(id,name_field.text))
+	buy.name="BuyDog"
+	buy.disabled=true
+	name_field.text_changed.connect(func(value):buy.disabled=Roster.dog_name(value).is_empty())
+	name_field.text_submitted.connect(func(value):_confirm_dog_name(id,value))
+	_button("Back",_show_hire_menu)
+	name_field.grab_focus()
+	return true
+
+func _confirm_dog_name(id:String,raw:String)->bool:
+	if surface_service!="name_dog" or run.is_empty() or not stage is Travel or stage.mode not in ["town","village"] or dog_hire_offer.is_empty() or dog_hire_offer.id!=id:return false
+	var named:=Roster.name_dog(dog_hire_offer,raw)
+	if named.is_empty():return false
+	if not _commit_hire(named,-1):
+		_message("Could not purchase dog.")
+		return false
+	return true
+
+func _commit_hire(offer:Dictionary,index:int)->bool:
 	if inventory.gold<int(offer.price):return false
+	var id:String=offer.id
 	var prior_records:Array=run.get_or_add("followers",[]).duplicate(true)
 	var prior_serial:int=int(run.get("follower_serial",0))
 	var record:=Roster.recruit(run,offer)
@@ -1383,10 +1426,11 @@ func _hire_offer(id:String)->bool:
 		run.inventory=Store.export_inventory(inventory)
 		stage.set_party(run.followers)
 		return false
-	hire_offers.remove_at(index)
-	stage.settlement_offers=stage.settlement_offers.filter(func(candidate):return candidate.id!=id)
-	if stage.inhabitants!=null:
-		stage.inhabitants.remove_recruited_actor(id)
+	if offer.role=="dog":dog_hire_offer.clear()
+	else:
+		hire_offers.remove_at(index)
+		stage.settlement_offers=stage.settlement_offers.filter(func(candidate):return candidate.id!=id)
+		if stage.inhabitants!=null:stage.inhabitants.remove_recruited_actor(id)
 	inventory.changed.emit()
 	stage.set_party(run.followers)
 	_show_hire_menu()
@@ -2525,6 +2569,9 @@ func escape() -> void:
 	elif is_instance_valid(dialog):
 		if surface_service in ["cloister_hospital","cloister_orphanage"]:
 			_show_town_service("hospital")
+			return
+		if surface_service=="name_dog":
+			_show_hire_menu()
 			return
 		surface_service = ""
 		resume_stage()

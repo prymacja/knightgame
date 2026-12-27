@@ -6,6 +6,9 @@ const Rig=preload("res://wardrobe.gd")
 const Names=preload("res://settlement_names.gd")
 const Heraldry=preload("res://heraldry.gd")
 const Gear=preload("res://equipment_data.gd")
+const DogRig=preload("res://expedition/dog_follower_rig.gd")
+const DOG_PRICE:=6
+const DOG_NAME_LIMIT:=24
 const MAX_PARTY:=8
 const NEUTRAL_AFFINITY:=.5
 const AFFINITY_LABELS:=["Hates you","Dislikes you","Neutral","Likes you","Loves you"]
@@ -15,7 +18,7 @@ static func affinity_of(record:Dictionary)->float:
 	return clampf(float(raw),0.,1.)
 static func affinity_label(value:float)->String:
 	return AFFINITY_LABELS[clampi(roundi(value*4.),0,4)]
-const ROLES:=["knight","woman","elder","priest","monk","nun","bard"]
+const ROLES:=["knight","woman","elder","priest","monk","nun","bard","dog"]
 const BARD_TITLES:=Names.BARD_TITLES
 const CATALOG_PATH:=Names.CATALOG_PATH
 const NAME_POOL_PATH:=Names.NAME_POOL_PATH
@@ -32,7 +35,7 @@ static func roll_skills(record:Dictionary)->Array[String]:
 	rng.seed=hash(str(record.get("id",""))+"-skills")
 	var role:=str(record.get("role",""))
 	var result:Array[String]=[]
-	if role=="knight":return ["Combat"]
+	if role in ["knight","dog"]:return ["Combat"]
 	if role=="bard":return ["Music"]
 	if role in ["woman","nun"]:result.append("Cooking")
 	elif role in ["elder","monk"] and rng.randf()<.35:result.append("Cooking")
@@ -44,6 +47,7 @@ static func roll_skills(record:Dictionary)->Array[String]:
 static func skills_of(record:Dictionary)->Array[String]:
 	var result:Array[String]=[]
 	if record.get("role","")=="bard":return ["Music"]
+	if record.get("role","")=="dog":return ["Combat"]
 	if record.get("skills") is Array:
 		for skill:String in SKILLS:
 			if skill in record.skills or (skill=="Music" and "Bard" in record.skills):result.append(skill)
@@ -105,6 +109,30 @@ static func make_offers(seed_value:int,town:=true,persistent_crests:=false)->Arr
 		result.append(offer)
 	return result
 
+# Tavern kennel stock uses a separate seed stream. Never perturb the seven
+# human town or five village resident identities, their fees or equipment.
+static func dog_offer(seed_value:int)->Dictionary:
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=seed_value ^ 0x444f474649
+	var id:String=DogRig.IDS[rng.randi_range(0,DogRig.IDS.size()-1)]
+	return {"id":"dog-offer-%d"%seed_value,"name":"Dog","cognomen":"","role":"dog","body":"dog","look":{"entity":id},"combat":true,"hp":100.,"price":DOG_PRICE,"skills":["Combat"],"name_pending":true}
+
+static func dog_name(raw:String)->String:
+	var name:=raw.strip_edges()
+	if name.is_empty() or name.length()>DOG_NAME_LIMIT:return ""
+	for i in name.length():
+		var code:=name.unicode_at(i)
+		if code<32 or (code>=127 and code<=159) or (code>=0x2028 and code<=0x202e) or (code>=0x2066 and code<=0x2069):return ""
+	return name
+
+static func name_dog(offer:Dictionary,raw:String)->Dictionary:
+	var name:=dog_name(raw)
+	if offer.get("role","")!="dog" or not validate(offer) or name.is_empty():return {}
+	var named:=offer.duplicate(true)
+	named.name=name
+	named.name_pending=false
+	return named
+
 # Legacy hired clergy receive the same bare tonsure as new male clergy.
 # This touches only their hair fields, never inventory, skills or identity.
 static func restore_clergy_hair(record:Dictionary)->void:
@@ -132,10 +160,12 @@ static func release_offers(offers:Array)->void:
 static func label(record:Dictionary)->String:return Names.label(record)
 
 static func validate(record:Dictionary)->bool:
+	if record.get("role","")=="dog":
+		return record.get("body","")=="dog" and record.get("look") is Dictionary and record.look.get("entity","") in DogRig.IDS and record.look.size()==1 and record.get("id") is String and record.get("name") is String and not dog_name(record.name).is_empty() and record.get("price",0)==DOG_PRICE and bool(record.get("combat",false))
 	return record.get("role","") in ROLES and record.get("body","") in ["male","female","elder"] and (record.role!="bard" or record.body=="male") and record.get("look") is Dictionary and record.get("id") is String and record.get("name") is String and record.get("price",0) is int and int(record.price)>0 and bool(record.get("combat",false))==(record.role=="knight")
 
 static func recruit(run:Dictionary,offer:Dictionary)->Dictionary:
-	if not validate(offer):return {}
+	if not validate(offer) or (offer.role=="dog" and bool(offer.get("name_pending",true))):return {}
 	var records:Array=run.get_or_add("followers",[])
 	if living(records).size()>=MAX_PARTY:return {}
 	while records.size()>=MAX_PARTY:
@@ -145,6 +175,7 @@ static func recruit(run:Dictionary,offer:Dictionary)->Dictionary:
 	var serial:int=int(run.get("follower_serial",0))
 	run.follower_serial=serial+1
 	var record:=offer.duplicate(true)
+	record.erase("name_pending")
 	record.skills=skills_of(offer)
 	record.affinity=NEUTRAL_AFFINITY
 	record.id="follower-%d"%serial

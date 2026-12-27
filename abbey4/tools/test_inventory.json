@@ -146,6 +146,11 @@
       "args": [], "expected": ["Follower roster audit: 288 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "hire_dog_test.gd", "gpu_only": false,
+      "reason": "Actual Town and Village Tavern dog purchase, name and cancel transaction, five native coats and paired canine art, combat bite/leap, material receiver, camp and persistence.",
+      "args": [], "expected": ["Dog hire audit:", "failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "decorative_hat_art_test.gd", "gpu_only": false,
       "reason": "Eight natural hues, fixed straw and golden crown, separate native inventory icons, anatomical mirrored feather, male/female/Elder/skeleton hats across motions and prostration.",
       "args": [], "expected": ["Decorative hat art:", "0 failures"], "timeout_seconds": 240
