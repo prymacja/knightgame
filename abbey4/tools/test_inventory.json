@@ -12,7 +12,7 @@
     },
     {
       "script": "bascinet_test.gd", "gpu_only": false,
-      "reason": "Native directional hounskull helmet and field-tincture plume, material and hood pairing, real shop / spawn / Equipment / Studio / Test and saved armor wear.",
+      "reason": "Native directional hounskull helmet and field-tincture plume, four shared plate-style metal finishes, exact material and hood pairing, actual spawn / EQ / Studio / Test, saved pigment and armor wear.",
       "args": [], "expected": ["Bascinet audit:", "failures 0"], "timeout_seconds": 300
     },
     {
@@ -288,7 +288,7 @@
     {
       "script": "town_shop_catalog_test.gd", "gpu_only": false,
       "reason": "Exclusive complete town item catalogue, actual direct landmark entries, paid stock/repair, stack caps and checkpoint rollback, distant Navigation and harmless institution stubs.",
-      "args": [], "expected": ["Town shop catalogue audit: 85 checks, failures 0"], "timeout_seconds": 300
+      "args": [], "expected": ["Town shop catalogue audit: 89 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "horse_equipment_test.gd", "gpu_only": false,
@@ -657,7 +657,7 @@
     {
       "script": "spawner_dye_test.gd", "gpu_only": false,
       "reason": "Actual Item Spawner palette and Add, native dye variants, separate copy identity, hood changes and dungeon drop recovery.",
-      "args": ["--preview"], "expected": ["Spawner dye audit: 136 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Spawner dye audit: 152 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "spawner_copies_test.gd",

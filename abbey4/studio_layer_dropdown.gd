@@ -141,7 +141,7 @@ func add_dye(studio:Control,words:String,key:String,swatches:Array)->void:
 	dyers[key]=dye_row.get_child(-1)
 	# The primary fabric has a quick color chip beside the collapsed
 	# dropdown. Other layer-specific dyes remain beside their choices.
-	if quick_dyers.is_empty() or key in ["headwear_color","decorative_hat_color"]:
+	if quick_dyers.is_empty() or key in ["headwear_color","decorative_hat_color","bascinet_finish"]:
 		var quick:=preload("res://pointed_color_picker.gd").new()
 		quick.color=target.look[key]
 		quick.custom_minimum_size.x=58
@@ -226,6 +226,14 @@ func refresh()->void:
 			if quick_dyers.has("headwear_color"):quick_dyers["headwear_color"].visible=false
 			if dyers.has("headwear_color"):dyers["headwear_color"].get_parent().visible=false
 			if quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=not dyed and target.look.get("hood","")=="hood_down" and not canine
+
+	# Metal finishes belong to the bascinet only, never to the feather or
+	# cloth swatches. Keep the collapsed quick chip aligned with its helmet.
+	if dyers.has("bascinet_finish"):
+		var bascinet:bool=target.look.get("head","") in ["bascinet","plumed_bascinet"] and not canine
+		dyers["bascinet_finish"].get_parent().visible=bascinet
+		if quick_dyers.has("bascinet_finish"):quick_dyers["bascinet_finish"].visible=bascinet
+		if bascinet and quick_dyers.has("hood_color"):quick_dyers["hood_color"].visible=false
 
 func open()->void:
 	refresh()

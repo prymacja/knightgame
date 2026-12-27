@@ -5,6 +5,8 @@ extends RefCounted
 ## the existing helmet. All metal and plume cells carry paired relief.
 const IDS:=["bascinet","plumed_bascinet"]
 const Heraldry=preload("res://heraldry.gd")
+const Dyes=preload("res://item_dyes.gd")
+const DEFAULT_FINISH:=Color("969692")
 const DEFAULT_PLUME:=Color("b3aa8c")
 const STEEL:=[Color("414044"),Color("545354"),Color("68696a"),Color("83847e"),Color("a09c91"),Color("beb7a6"),Color("d6cbb5")]
 const CAVITY:=Color("282729")
@@ -24,6 +26,16 @@ const HEAD:=[
 static func plume_color(crest:String)->Color:
 	if crest.is_empty() or Heraldry.resolve(crest)!=crest:return DEFAULT_PLUME
 	return Heraldry.design(crest).get("base_field_dye",Heraldry.design(crest).simple_surcoat_dye)
+
+# Use the same multiplicative pigment convention as the existing plate
+# body armor. Keep all geometry, relief and plume pixels untouched.
+static func finish_color(ink:Color,finish:Color)->Color:
+	if finish==DEFAULT_FINISH:return ink
+	var tinted:=ink*(finish/DEFAULT_FINISH)
+	return Color(clampf(tinted.r,0.,1.),clampf(tinted.g,0.,1.),clampf(tinted.b,0.,1.),ink.a)
+
+static func selected_finish(look:Dictionary)->Color:
+	return Dyes.current("bascinet",look)
 
 static func _feather_color(dye:Color,tone:int)->Color:
 	var ramps:=[.47,.69,.88,1.08,1.27]
@@ -45,7 +57,7 @@ static func _shape_index(fore:Vector2)->int:
 	if absf(fore.x)>.95:return 2
 	return 1 if fore.y>0. else 3
 
-static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,id:String,crest:="",mirror:=false,under_hood:=false)->void:
+static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,id:String,crest:="",mirror:=false,under_hood:=false,finish:=DEFAULT_FINISH)->void:
 	if id not in IDS:return
 	var o:=anchor+Vector2i(neck.round())
 	# Reflect in actual screen space before composing into the rig's
@@ -76,51 +88,51 @@ static func paint(ink:Image,mat:Image,anchor:Vector2i,neck:Vector2,fore:Vector2,
 			if code==".":continue
 			var x: int=(int(row[1])+i)*sign_x
 			if code=="k":
-				_plot(ink,mat,o,Vector2i(x,y),CAVITY,CREASE,mirror)
+				_plot(ink,mat,o,Vector2i(x,y),finish_color(CAVITY,finish),CREASE,mirror)
 				continue
 			# Asymmetric light in screen space, independent of visor side.
 			var tone:=int(code)
 			if tone>=2 and y<=0 and x<=-1:tone+=1
 			if tone>=2 and x>=2:tone-=1
-			_plot(ink,mat,o,Vector2i(x,y),STEEL[clampi(tone,0,6)],METAL,mirror)
+			_plot(ink,mat,o,Vector2i(x,y),finish_color(STEEL[clampi(tone,0,6)],finish),METAL,mirror)
 	if plumed:
 		# A narrow physical ferrule holds the stalk in the peak.
-		_plot(ink,mat,o,Vector2i(root_x,-7),STEEL[4],METAL,mirror)
+		_plot(ink,mat,o,Vector2i(root_x,-7),finish_color(STEEL[4],finish),METAL,mirror)
 
 # Inventory artwork is independently painted at 32 native cells,
 # not a blown-up actor frame. The visor is attached by a visible pivot.
-static func _poly(image:Image,points:Array,tone:int)->void:
+static func _poly(image:Image,points:Array,tone:int,finish:Color)->void:
 	var outline:=PackedVector2Array(points)
 	for y in range(2,30):
 		for x in range(2,30):
 			if Geometry2D.is_point_in_polygon(Vector2(x+.5,y+.5),outline):
 				var t:=tone+int(x+y<23)-int(x+y>42)
 				if posmod(x*3+y*7,19)==0:t-=1
-				image.set_pixel(x,y,STEEL[clampi(t,0,6)])
+				image.set_pixel(x,y,finish_color(STEEL[clampi(t,0,6)],finish))
 
 static func _icon_y(y:float,plumed:bool)->float:
 	# Leave more space for the tall ornament without scaling the
 	# finished pixel artwork. Both plates are independently rasterized.
 	return 10.+(y-4.)*19./23. if plumed else y
 
-static func icon_image(id:String,crest:="")->Image:
+static func icon_image(id:String,crest:="",finish:=DEFAULT_FINISH)->Image:
 	var art:=Image.create_empty(32,32,false,Image.FORMAT_RGBA8)
 	var plumed:=id=="plumed_bascinet"
 	var vertex:=func(p):return Vector2(p.x,_icon_y(p.y,plumed))
 	# Paint the tall forged skull, the lower rim and the angular face.
-	_poly(art,[Vector2(12,4),Vector2(17,8),Vector2(20,12),Vector2(20,19),Vector2(25,23),Vector2(18,27),Vector2(10,27),Vector2(6,23),Vector2(5,15),Vector2(7,9)].map(vertex),3)
-	_poly(art,[Vector2(12,4),Vector2(14,7),Vector2(12,13),Vector2(8,18),Vector2(6,23),Vector2(5,15),Vector2(7,9)].map(vertex),5)
-	_poly(art,[Vector2(8,23),Vector2(16,23),Vector2(21,19),Vector2(25,23),Vector2(18,27),Vector2(10,27)].map(vertex),1)
-	_poly(art,[Vector2(13,13),Vector2(21,15),Vector2(29,20),Vector2(26,23),Vector2(19,25),Vector2(13,22),Vector2(11,17)].map(vertex),3)
-	_poly(art,[Vector2(13,13),Vector2(21,15),Vector2(29,20),Vector2(22,20),Vector2(14,17)].map(vertex),5)
-	_poly(art,[Vector2(14,18),Vector2(22,20),Vector2(29,20),Vector2(26,23),Vector2(19,25),Vector2(13,22)].map(vertex),2)
+	_poly(art,[Vector2(12,4),Vector2(17,8),Vector2(20,12),Vector2(20,19),Vector2(25,23),Vector2(18,27),Vector2(10,27),Vector2(6,23),Vector2(5,15),Vector2(7,9)].map(vertex),3,finish)
+	_poly(art,[Vector2(12,4),Vector2(14,7),Vector2(12,13),Vector2(8,18),Vector2(6,23),Vector2(5,15),Vector2(7,9)].map(vertex),5,finish)
+	_poly(art,[Vector2(8,23),Vector2(16,23),Vector2(21,19),Vector2(25,23),Vector2(18,27),Vector2(10,27)].map(vertex),1,finish)
+	_poly(art,[Vector2(13,13),Vector2(21,15),Vector2(29,20),Vector2(26,23),Vector2(19,25),Vector2(13,22),Vector2(11,17)].map(vertex),3,finish)
+	_poly(art,[Vector2(13,13),Vector2(21,15),Vector2(29,20),Vector2(22,20),Vector2(14,17)].map(vertex),5,finish)
+	_poly(art,[Vector2(14,18),Vector2(22,20),Vector2(29,20),Vector2(26,23),Vector2(19,25),Vector2(13,22)].map(vertex),2,finish)
 	for x in range(15,24):
 		var y:=roundi(_icon_y(16+floori(float(x-15)*.27),plumed))
-		art.set_pixel(x,y,CAVITY)
-		if x in [15,16,18]:art.set_pixel(x,y-1,STEEL[6])
+		art.set_pixel(x,y,finish_color(CAVITY,finish))
+		if x in [15,16,18]:art.set_pixel(x,y-1,finish_color(STEEL[6],finish))
 	for p in [Vector2i(16,21),Vector2i(19,22),Vector2i(23,21)]:
-		art.set_pixel(p.x,roundi(_icon_y(p.y,plumed)),CAVITY)
-	art.set_pixel(11,roundi(_icon_y(17,plumed)),STEEL[1]);art.set_pixel(10,roundi(_icon_y(17,plumed)),STEEL[5])
+		art.set_pixel(p.x,roundi(_icon_y(p.y,plumed)),finish_color(CAVITY,finish))
+	art.set_pixel(11,roundi(_icon_y(17,plumed)),finish_color(STEEL[1],finish));art.set_pixel(10,roundi(_icon_y(17,plumed)),finish_color(STEEL[5],finish))
 	# A ceremonial feather follows the same primary field tincture at
 	# inventory scale, physically connected to its steel ferrule.
 	if plumed:
@@ -131,5 +143,5 @@ static func icon_image(id:String,crest:="")->Image:
 			var w:=0 if y==2 or y>=10 else 1 if y in [3,9] else 2 if y in [4,8] else 3
 			for dx in range(-w,w+1):
 				art.set_pixel(cx+dx,y,_feather_color(color,3 if dx<0 else 2 if dx==0 else 1))
-		art.set_pixel(12,11,STEEL[4]);art.set_pixel(12,10,STEEL[5])
+		art.set_pixel(12,11,finish_color(STEEL[4],finish));art.set_pixel(12,10,finish_color(STEEL[5],finish))
 	return art

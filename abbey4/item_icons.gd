@@ -46,6 +46,7 @@ var cape_color:=CapeArt.DEFAULT_DYE
 var cloak_color:=Color("625040")
 var horse_caparison_color:=HorseGearArt.DEFAULT_DYE
 var decorative_hat_color:=DecorativeHat.DEFAULT_DYE
+var bascinet_finish:=Bascinet.DEFAULT_FINISH
 var configured := false
 var dynamic_icons: Dictionary = {}
 var design_key := 0
@@ -62,11 +63,12 @@ func configure(style: Dictionary) -> void:
 	var next_cloak:Color=style.get("cloak_color",Color("625040"))
 	var next_horse:Color=style.get("horse_caparison_color",HorseGearArt.DEFAULT_DYE)
 	var next_hat:Color=style.get("decorative_hat_color",DecorativeHat.DEFAULT_DYE)
+	var next_finish:Color=Bascinet.selected_finish(style)
 	var next_key := 0
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
 		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data(),record.inventory_surcoat_charge.get_data(),record.simple_surcoat_dye,record.get("base_field_dye",record.simple_surcoat_dye)])
-	if next_crest!=crest or next_cloth!=cloth or next_padding!=padding_color or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_cloak!=cloak_color or next_horse!=horse_caparison_color or next_hat!=decorative_hat_color or next_habit!=habit_color or next_key!=design_key or not configured:
+	if next_crest!=crest or next_cloth!=cloth or next_padding!=padding_color or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_cloak!=cloak_color or next_horse!=horse_caparison_color or next_hat!=decorative_hat_color or next_finish!=bascinet_finish or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
 	cloth=next_cloth
@@ -77,6 +79,7 @@ func configure(style: Dictionary) -> void:
 	cloak_color=next_cloak
 	horse_caparison_color=next_horse
 	decorative_hat_color=next_hat
+	bascinet_finish=next_finish
 	habit_color=next_habit
 	design_key=next_key
 	configured=true
@@ -89,7 +92,7 @@ func icon_variant(item:String,value:Variant,lantern_lit:=true)->Texture2D:
 		if value==Dyes.default_value(item):return _atlas_icon(item)
 	else:
 		var active={"fine_tunic":cloth,"hood_up":hood_color,"hood_down":hood_color,"cloak_down":cloak_color,"cloak_up":cloak_color,"cape":cape_color,"horse_caparison":horse_caparison_color,"habit":habit_color,"plain_surcoat":surcoat_color}
-		if active.get(item)==value or (item in DecorativeHat.DYEABLE and value==decorative_hat_color):return icon(item,lantern_lit)
+		if active.get(item)==value or (item in DecorativeHat.DYEABLE and value==decorative_hat_color) or (item in Bascinet.IDS and value==bascinet_finish):return icon(item,lantern_lit)
 	var key:="dye:"+item+":"+str(value)
 	if dynamic_icons.has(key):return dynamic_icons[key]
 	var result:Texture2D
@@ -117,7 +120,8 @@ func icon_variant(item:String,value:Variant,lantern_lit:=true)->Texture2D:
 		"habit":result=ImageTexture.create_from_image(Garments.icon_image("habit_"+str(value)))
 		"plain_surcoat":result=_heraldic_icon(item,value)
 		_:
-			if item in DecorativeHat.DYEABLE:result=ImageTexture.create_from_image(DecorativeHat.icon_image(item,value))
+			if item in Bascinet.IDS:result=ImageTexture.create_from_image(Bascinet.icon_image(item,crest,value))
+			elif item in DecorativeHat.DYEABLE:result=ImageTexture.create_from_image(DecorativeHat.icon_image(item,value))
 			else:return icon(item,lantern_lit)
 	dynamic_icons[key]=result
 	return result
@@ -128,7 +132,7 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 		return icons[item]
 	if item.is_empty(): return null
 	if item in Bascinet.IDS:
-		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(Bascinet.icon_image(item,crest))
+		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(Bascinet.icon_image(item,crest,bascinet_finish))
 		return dynamic_icons[item]
 	if item in DecorativeHat.IDS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(DecorativeHat.icon_image(item,decorative_hat_color))

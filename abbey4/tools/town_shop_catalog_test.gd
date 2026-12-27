@@ -72,9 +72,9 @@ func run()->void:
 		var stock:=Shops.stock(id)
 		check(not stock.is_empty() and stock.all(func(item):return Shops.category(item)==id and Shops.price(item)>0),"Nonempty exclusive priced category: "+id)
 		for item in stock:all[item]=int(all.get(item,0))+1
-	var registered:=Gear.registered_ids()
-	check(all.size()==registered.size() and registered.all(func(id):return all.get(id,0)==1),"Every currently registered item appears in exactly one town stock")
-	check(not all.has("gold") and Gear.RETIRED.all(func(id):return not all.has(id)),"Gold, locked items and physical-state legacy aliases are never stock")
+	var registered:=Gear.registered_ids().filter(func(id):return id not in Shops.DUNGEON_ONLY)
+	check(all.size()==registered.size() and registered.all(func(id):return all.get(id,0)==1),"Every tradeable registered item appears in exactly one town stock")
+	check(not all.has("gold") and Gear.RETIRED.all(func(id):return not all.has(id)) and Shops.DUNGEON_ONLY==["key"] and Gear.spawnable_id("key") and not all.has("key") and Shops.category("key")=="" and Shops.price("key")==0,"Gold, locked and legacy IDs and dungeon-earned keys never become merchant stock")
 	check(Shops.stock("supplies",true)==["food","torch","fuel"] and Shops.stock("apothecary",true).is_empty() and not "potion" in Shops.stock("supplies"),"Villages retain travel essentials; town potion belongs only to Apothecary")
 	change_scene_to_file("res://game_flow.tscn")
 	await frames()
@@ -87,7 +87,7 @@ func run()->void:
 	await frames()
 	demo.set_process(false)
 	demo.inventory.gold=10000
-	var cases={"shop":["reinforced_helm"],"supplies":["food","raw_meat"],"weaponsmith":["mace"],"tailor":["fine_tunic"],"saddler":["horse_armor"],"jeweler":["ring_gold_ruby","diamond"],"apothecary":["potion","bandage"],"chandler":["lantern","fuel","torch"],"general_goods":["ceramic_bowl","crozier"]}
+	var cases={"shop":["reinforced_helm","bascinet","plumed_bascinet"],"supplies":["food","raw_meat"],"weaponsmith":["mace"],"tailor":["fine_tunic"],"saddler":["horse_armor"],"jeweler":["ring_gold_ruby","diamond"],"apothecary":["potion","bandage"],"chandler":["lantern","fuel","torch"],"general_goods":["ceramic_bowl","crozier"]}
 	for id:String in Shops.MERCHANTS:
 		await enter(id)
 		var stage_before:Node=demo.stage

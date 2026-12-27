@@ -45,7 +45,7 @@ const BASIC_SWATCHES := {
 	"cloth":NaturalCloth.SWATCHES,
 	"hood_color":NaturalCloth.SWATCHES,"cape_color":NaturalCloth.SWATCHES,"cloak_color":NaturalCloth.SWATCHES,
 	"padding":["b8a37e","89563e","727661","69605d"],
-	"steel":["c5c6c1","969692","626562","393c3f"],
+	"steel":BascinetArt.Dyes.STEEL_SWATCHES,
 }
 const DEFAULT := {
 	"skin":0,"hair":true,"beard":true,"hair_color":Color("50392b"),"beard_color":Color("50392b"),
@@ -1597,7 +1597,7 @@ func paint_head_base() -> void:
 		return
 	if kind in BascinetArt.IDS:
 		if coif:draw_coif(n,flip,rear,profile)
-		part("bascinet "+kind+str(CloakArt.raised(look)),func():BascinetArt.paint(sheet,surface,origin,n,j.fore,kind,look.crest,mirror,CloakArt.raised(look)))
+		part("bascinet "+kind+str(CloakArt.raised(look)),func():BascinetArt.paint(sheet,surface,origin,n,j.fore,kind,look.crest,mirror,CloakArt.raised(look),BascinetArt.selected_finish(look)))
 		return
 	if kind in ["helmet","reinforced_helm"]:
 		# The mail collar can protrude below the bucket's lower rim.

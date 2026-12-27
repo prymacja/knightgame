@@ -473,6 +473,7 @@ func _set_body_type(value:String)->void:
 	if male:
 		strip_preview_accessories()
 		model.look.get_or_add("decorative_hat_color",Gear.DEFAULT_DECORATIVE_HAT_COLOR)
+		model.look.get_or_add("bascinet_finish",Rig.BascinetArt.selected_finish(model.look))
 		model.look.cynocephalus=body_type=="cynocephalus"
 		model.look.skeleton=body_type=="skeleton"
 		model.look.angel=body_type=="angel"
@@ -570,6 +571,8 @@ func restore_detached_setup(setup:Dictionary)->void:
 	rotation_time=setup.rotation_time
 
 func _ready() -> void:
+	model.look.get_or_add("bascinet_finish",Rig.BascinetArt.selected_finish(model.look))
+	elderly_model.look.get_or_add("bascinet_finish",Rig.BascinetArt.selected_finish(elderly_model.look))
 	position=Vector2(42,35)
 	size=Vector2(1196,650)
 	theme=MenuTheme.make(17)
@@ -850,6 +853,7 @@ func _ready() -> void:
 	ehead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
 	var elder_outer:Array=ElderlyRig.Headwear.OUTER
 	ehead.add_group("head",elder_outer,_gear_names(elder_outer),"")
+	ehead.add_dye(self,"Bascinet finish","bascinet_finish",Rig.BASIC_SWATCHES.steel)
 	ehead.add_group("veil",[false,true],["None","Veil"],false)
 	ehead.add_dye(self,"Veil dye","veil_color",FemaleRig.VEIL_SWATCHES)
 	ehead.add_group("headwear",ElderlyRig.Headwear.CROWNS,["None","Hennin","Embroidered cap"],"")
@@ -868,6 +872,7 @@ func _ready() -> void:
 	mhead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
 	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+Gear.BASCINETS+Gear.DECORATIVE_HATS
 	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
+	mhead.add_dye(self,"Bascinet finish","bascinet_finish",Rig.BASIC_SWATCHES.steel)
 	mhead.add_dye(self,"Hat dye","decorative_hat_color",preload("res://natural_cloth.gd").SWATCHES)
 	var mbody=_layer_selector(male_clothes,"male_body","Body",model)
 	var garments:Array=Gear.GARMENTS.duplicate()

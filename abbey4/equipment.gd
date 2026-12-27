@@ -223,29 +223,7 @@ func _ready() -> void:
 	shade.add_child(cape_palette)
 	var dye_row:=HBoxContainer.new()
 	cape_palette.add_child(dye_row)
-	for i in CapeDyes.SWATCHES.size():
-		var dye:=Color(CapeDyes.SWATCHES[i])
-		var swatch:=Button.new()
-		swatch.custom_minimum_size=Vector2(28,30)
-		swatch.tooltip_text=CapeDyes.NAMES[i]
-		for state in ["normal","hover","pressed","hover_pressed","focus"]:
-			var style:=MenuTheme.pointed_compact(dye,MenuTheme.GOLD if state!="normal" else dye.darkened(.25))
-			style.set_content_margin_all(0.)
-			swatch.add_theme_stylebox_override(state,style)
-		swatch.pressed.connect(func():
-			cape_palette.hide()
-			if not view_only:
-				if dye_target=="cloak" and inventory.acquisition_owns("cloak_down"):
-					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
-					else:inventory.set_item_dye(dye_item_id,dye)
-				elif dye_target=="cape" and inventory.owns("cape"):
-					inventory.set_item_dye(dye_item_id,dye)
-				elif dye_target=="horse_caparison" and inventory.owns("horse_caparison"):
-					inventory.set_item_dye(dye_item_id,dye)
-				elif dye_target=="decorative_hat" and inventory.owns(dye_item_id):
-					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
-					else:inventory.set_item_dye(dye_item_id,dye))
-		dye_row.add_child(swatch)
+	_populate_dye_palette(false)
 	cape_palette.hide()
 	visibility_changed.connect(func():
 		if not visible:
@@ -573,9 +551,44 @@ func _change_censer(operation:String,id:String,fuel: String="")->bool:
 		"toggle":return inventory.toggle_censer(id)
 	return false
 
+# Use the existing compact EQ palette for the four plate-style finishes,
+# without changing its ordinary eight-swatch cloth behavior.
+func _populate_dye_palette(metal_finish:bool)->void:
+	var dye_row:HBoxContainer=cape_palette.get_child(0)
+	for child in dye_row.get_children():
+		dye_row.remove_child(child)
+		child.queue_free()
+	var swatches:Array=Gear.Dyes.STEEL_SWATCHES if metal_finish else CapeDyes.SWATCHES
+	var names:Array=Gear.Dyes.STEEL_NAMES if metal_finish else CapeDyes.NAMES
+	for i in swatches.size():
+		var dye:=Color(swatches[i])
+		var swatch:=Button.new()
+		swatch.custom_minimum_size=Vector2(28,30)
+		swatch.tooltip_text=names[i]
+		for state in ["normal","hover","pressed","hover_pressed","focus"]:
+			var style:=MenuTheme.pointed_compact(dye,MenuTheme.GOLD if state!="normal" else dye.darkened(.25))
+			style.set_content_margin_all(0.)
+			swatch.add_theme_stylebox_override(state,style)
+		swatch.pressed.connect(func():
+			cape_palette.hide()
+			if not view_only:
+				if dye_target=="cloak" and inventory.acquisition_owns("cloak_down"):
+					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
+					else:inventory.set_item_dye(dye_item_id,dye)
+				elif dye_target=="cape" and inventory.owns("cape"):
+					inventory.set_item_dye(dye_item_id,dye)
+				elif dye_target=="horse_caparison" and inventory.owns("horse_caparison"):
+					inventory.set_item_dye(dye_item_id,dye)
+				elif dye_target in ["decorative_hat","bascinet_finish"] and inventory.owns(dye_item_id):
+					if supply_actions.has("cloak_change"):supply_actions.cloak_change.call("dye",dye_item_id,dye)
+					else:inventory.set_item_dye(dye_item_id,dye))
+		dye_row.add_child(swatch)
+
 func _open_dye_palette(point:Vector2,target:String,id:String)->void:
 	dye_target=target
 	dye_item_id=id
+	_populate_dye_palette(target=="bascinet_finish")
+	cape_palette.reset_size()
 	tooltip.hide()
 	var extent:=cape_palette.get_combined_minimum_size()
 	var at:Vector2=shade.get_global_transform_with_canvas().affine_inverse()*point+Vector2(8,8)
@@ -648,6 +661,9 @@ func _right_click(cell:ItemCell,event:InputEventMouseButton)->void:
 			return
 		if Gear.catalog_id(id) in Gear.DYEABLE_HATS:
 			_open_dye_palette(at,"decorative_hat",id)
+			return
+		if Gear.catalog_id(id) in Gear.BASCINETS:
+			_open_dye_palette(at,"bascinet_finish",id)
 			return
 	var actionable:=not _right_action_for(id).is_empty()
 	if not actionable or event.ctrl_pressed or same:

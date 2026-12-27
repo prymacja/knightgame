@@ -542,6 +542,7 @@ func equip_studio(look: Dictionary) -> bool:
 	appearance.cape_color=look.get("cape_color",appearance.get("cape_color",DEFAULT_CAPE_COLOR))
 	appearance.cloak_color=look.get("cloak_color",appearance.get("cloak_color",DEFAULT_CLOAK_COLOR))
 	if look.has("decorative_hat_color"):appearance.decorative_hat_color=look.decorative_hat_color
+	if Dyes.valid("bascinet",look.get("bascinet_finish")):appearance.bascinet_finish=look.bascinet_finish
 	capture_worn_dyes()
 	return true
 
@@ -1158,7 +1159,7 @@ func item_tooltip(item_id: String) -> String:
 		lines.append("%s  %d%%%s" % [CONDITION_KIND[base],roundi(condition_of(item_id)*100.),capacity])
 		if item_id=="torch": lines.append("Torches available  %d" % torch_count())
 		if base=="lantern": lines.append("Wick  %s" % ("Lit" if copy_lit(item_id) else "Unlit"))
-	if base in CLOAKS+DYEABLE_HATS:lines.append("Shift + RMB  Dye")
+	if base in CLOAKS+DYEABLE_HATS+BASCINETS:lines.append("Shift + RMB  Dye")
 	if base=="censer":
 		var fuel:=censer_fuel(item_id)
 		lines.append("Loaded  %s" % (item_label(fuel) if not fuel.is_empty() else "Empty"))

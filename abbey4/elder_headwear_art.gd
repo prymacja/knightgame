@@ -75,7 +75,7 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 		return
 	if coif:paint_coif(rig,n,fore)
 	if outer in Bascinet.IDS:
-		Bascinet.paint(rig.pixels,rig.relief,rig.ANCHOR,n,fore,outer,str(look.get("crest","")))
+		Bascinet.paint(rig.pixels,rig.relief,rig.ANCHOR,n,fore,outer,str(look.get("crest","")),false,false,Bascinet.selected_finish(look))
 	elif outer in ["helmet","reinforced_helm"]:
 		var rows:Array=Rig.BACK if fore.y<-.4 else Rig.PROFILE if absf(fore.x)>.95 else Rig.QUARTER if absf(fore.x)>.35 else Rig.HELM
 		metal_stamp(rig,n,rows,fore)

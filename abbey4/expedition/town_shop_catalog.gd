@@ -14,6 +14,9 @@ const STUBS=["cathedral","hospital"]
 const PROVISIONER=["food","raw_meat","cooked_meat","chanterelle","brown_mushroom","water_bottle"]
 const CHANDLER=["torch","fuel","incense","honeycomb","tinder_fungus","flame_flask"]
 const GENERAL=["ceramic_bowl","grimoire","sealed_scroll"]
+# Dungeon key progression is deliberately earned through floor loot,
+# not sold as a bypass at an otherwise complete town catalogue.
+const DUNGEON_ONLY=["key"]
 const MEDICINAL=["potion","toadstool","yarrow","chamomile","sage","bandage","blood_bottle","ointment","poison_flask",
 	"mugwort","betony","st_johns_wort","mandrake","dwarf_elder","vervain","valerian","hounds_tongue","henbane","centaury","tree_fungus"]
 const STACK_PRICES={
@@ -36,7 +39,7 @@ static func is_merchant(service:String)->bool:
 	return id_for(service) in MERCHANTS
 
 static func category(id:String)->String:
-	if id in Gear.RETIRED or id=="gold":return ""
+	if id in Gear.RETIRED or id in DUNGEON_ONLY or id=="gold":return ""
 	if id in PROVISIONER:return "supplies"
 	if id in CHANDLER or id in ["lantern","censer"]:return "chandler"
 	if id in GENERAL or id in ["crozier","beekeeper_hat"]:return "general_goods"

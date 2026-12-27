@@ -33,6 +33,73 @@ func alpha_equal(a:Image,b:Image)->bool:
 			if alpha!=b.get_pixel(x,y).a or (alpha!=0. and alpha!=1.):return false
 	return true
 
+func click(c:Control,which:=MOUSE_BUTTON_LEFT,shift:=false)->void:
+	var at:Vector2=c.get_global_transform_with_canvas()*(c.size*.5)
+	var m:=InputEventMouseMotion.new();m.position=at;m.global_position=at;root.push_input(m,true)
+	for held in [true,false]:
+		var e:=InputEventMouseButton.new()
+		e.position=at;e.global_position=at;e.button_index=which;e.pressed=held;e.shift_pressed=shift
+		root.push_input(e,true)
+
+func native_finishes()->void:
+	var contact:=Image.create_empty(8*44,8*57,false,Image.FORMAT_RGBA8)
+	contact.fill(Color("282922"))
+	var r:=Rig.new()
+	r.look.merge({"tunic":true,"coif_layer":"coif","chest":"chestplate","right_arm":"","left_arm":"","crest":"cross"},true)
+	var elder:=Elder.new()
+	elder.look.crest="cross"
+	for i:int in Art.IDS.size():
+		var id:String=Art.IDS[i]
+		var swatches:=Gear.Dyes.choices(id)
+		check(swatches.map(func(d):return str(d.value.to_html(false)))==Rig.BASIC_SWATCHES.steel,"Exact shared plate finish swatches "+id)
+		var icons:=Icons.new();icons.configure({"crest":"cross"})
+		var standard_icon:=Art.icon_image(id,"cross")
+		var icon_colors:Dictionary={}
+		for f:int in swatches.size():
+			var finish:Color=swatches[f].value
+			var icon:=icons.icon_variant(id,finish).get_image()
+			icon_colors[icon.get_data()]=true
+			var plume_same:=true
+			if id=="plumed_bascinet":
+				for y in range(10):
+					for x in 32:
+						if icon.get_pixel(x,y)!=standard_icon.get_pixel(x,y):plume_same=false
+			check(alpha_equal(icon,standard_icon) and plume_same and icon.get_data()==Art.icon_image(id,"cross",finish).get_data(),"Physical icon and plume retained "+str([id,f]))
+			for h in 8:
+				var fore:=Vector2.from_angle(h*TAU/8.)
+				var old:=Image.create_empty(40,40,false,Image.FORMAT_RGBA8)
+				var om:Image=old.duplicate();var ink:Image=old.duplicate();var im:Image=old.duplicate()
+				Art.paint(old,om,Vector2i(16,24),Vector2.ZERO,fore,id,"cross")
+				Art.paint(ink,im,Vector2i(16,24),Vector2.ZERO,fore,id,"cross",false,false,finish)
+				var exact:=true
+				for y in 40:
+					for x in 40:
+						var c:=old.get_pixel(x,y)
+						var material:=om.get_pixel(x,y)
+						var expected:=Art.finish_color(c,finish) if c.a>0. and material.to_rgba32()!=Art.FEATHER.to_rgba32() else c
+						var actual:=ink.get_pixel(x,y)
+						# Quantization of the old source is exact eight-bit,
+						# allowing only the final one-cell channel rounding.
+						if absf(expected.r-actual.r)>1.1/255. or absf(expected.g-actual.g)>1.1/255. or absf(expected.b-actual.b)>1.1/255. or expected.a!=actual.a:exact=false
+				check(alpha_equal(old,ink) and om.get_data()==im.get_data() and exact and ((old.get_data()==ink.get_data())==(finish==Art.DEFAULT_FINISH)),"Exact metal-only native pigment/raster/material "+str([id,f,h]))
+				r.look.head=id;r.look.steel=finish;r.look.bascinet_finish=finish
+				r.render("Idle",0,h)
+				check(alpha_equal(r.pixels,r.relief),"Matched plate and helmet native rig "+str([id,f,h]))
+				var rect:=Rect2i(Rig.ANCHOR-Vector2i(22,51),Vector2i(44,57))
+				contact.blit_rect_mask(r.pixels,r.pixels,rect,Vector2i(h*44,(i*4+f)*57))
+				elder.look.head=id;elder.look.bascinet_finish=finish
+				elder.render("Idle",0,h)
+				check(alpha_equal(elder.pixels,elder.relief),"Elder metal variant native grid "+str([id,f,h]))
+		check(icon_colors.size()==swatches.size(),"All inventory finishes differ "+id)
+		# Switching global look fallback to a saved independent finish
+		# invalidates the wardrobe and does not tint the remaining body.
+		icons.configure({"steel":Color("393c3f"),"crest":"cross"})
+		check(icons.icon(id).get_image().get_data()==Art.icon_image(id,"cross",Color("393c3f")).get_data(),"Legacy global steel fallback "+id)
+		icons.configure({"steel":Color("393c3f"),"crest":"cross","bascinet_finish":Color("c5c6c1")})
+		check(icons.icon(id).get_image().get_data()==Art.icon_image(id,"cross",Color("c5c6c1")).get_data(),"Independent explicit metal cache "+id)
+	contact.resize(contact.get_width()*3,contact.get_height()*3,Image.INTERPOLATE_NEAREST)
+	check(contact.save_png(folder.path_join("finish-turnaround.png"))==OK,"All eight directional metal finishes contact sheet")
+
 func native()->void:
 	var contact:=Image.create_empty(8*44,6*57,false,Image.FORMAT_RGBA8)
 	contact.fill(Color("282922"))
@@ -120,6 +187,7 @@ func run()->void:
 		var restored:=Gear.new();Store.restore_inventory(restored,Store.export_inventory(g))
 		check(restored.body.head==id and is_equal_approx(g.condition_of(id),restored.condition_of(id)),"Independent physical save ID and wear "+id)
 	native()
+	native_finishes()
 	change_scene_to_file("res://game_flow.tscn");await frames()
 	var flow=current_scene
 	flow.open_destination("expedition");await frames()
@@ -136,6 +204,19 @@ func run()->void:
 		check(button.icon!=null and button.icon.get_size()==Vector2(32,32) and not button.disabled,"Actual visual spawner button "+id)
 		button.pressed.emit();await frames()
 		check(gear.owns(id),"Actual spawn button grants "+id)
+		button.get_parent().get_parent().ensure_control_visible(button);await frames()
+		var swatches:=Gear.Dyes.choices(id)
+		var original_count:int=gear.gear_copy_count(id)
+		for f:int in swatches.size():
+			click(button,MOUSE_BUTTON_RIGHT);await frames()
+			check(tuning.spawn_dye_panel.visible and tuning.spawn_dye_id==id and tuning.spawn_dye_grid.get_child_count()==4,"Actual four finish swatches "+str([id,f]))
+			click(tuning.spawn_dye_grid.get_child(f));await frames()
+			check(tuning.spawn_dye_value==swatches[f].value,"Actual finish selection "+str([id,f]))
+			if f==3:await shot("spawner-"+id)
+			click(tuning.spawn_dye_add);await frames()
+			check(not tuning.spawn_dye_panel.visible and gear.gear_copy_count(id)==original_count+f+1,"Actual grant one physical finish "+str([id,f]))
+			var copies:Array=gear.gear_reserves.keys().filter(func(alias):return Gear.catalog_id(alias)==id and gear.item_color(alias)==swatches[f].value)
+			check(not copies.is_empty(),"Spawner preserves chosen metal independently "+str([id,f]))
 	tuning.hide();demo.resume_stage()
 	var event:=InputEventKey.new();event.physical_keycode=KEY_E;event.pressed=true;root.push_input(event,true);await frames()
 	event=event.duplicate();event.pressed=false;root.push_input(event,true);await frames()
@@ -144,6 +225,13 @@ func run()->void:
 	check(gear.quick_equip("plumed_bascinet"),"Actual equipment change")
 	await frames()
 	check(eq.body_cells.head.item_id=="plumed_bascinet" and eq.body_cells.head.icon!=null,"EQ shows plumed physical icon")
+	var old_steel:Variant=gear.appearance.get("steel",Art.DEFAULT_FINISH)
+	click(eq.body_cells.head,MOUSE_BUTTON_RIGHT,true);await frames()
+	check(eq.cape_palette.visible and eq.cape_palette.get_child(0).get_child_count()==4,"Actual EQ exposes four plate-style finishes without unequipping")
+	if eq.cape_palette.visible:
+		click(eq.cape_palette.get_child(0).get_child(3));await frames()
+	check(gear.body.head=="plumed_bascinet" and gear.item_color("plumed_bascinet")==Color("393c3f") and gear.appearance.get("steel",Art.DEFAULT_FINISH)==old_steel,"EQ dark finish does not recolor the plate or remove helmet")
+	check(demo.run.inventory.item_colors.get("plumed_bascinet")==Color("393c3f"),"EQ physical finish transaction checkpoints independently")
 	await shot("equipment")
 	event=InputEventKey.new();event.physical_keycode=KEY_E;event.pressed=true;root.push_input(event,true);await frames()
 	event=event.duplicate();event.pressed=false;root.push_input(event,true);await frames()
@@ -156,6 +244,9 @@ func run()->void:
 		selector.select_layer("head","plumed_bascinet")
 		var active=studio.active_preview_model()
 		check(active.look.head=="plumed_bascinet","Studio selection uses real art: "+body_type)
+		check(selector.dyers.bascinet_finish.get_parent().visible and selector.quick_dyers.bascinet_finish.visible,"Studio metal finish controls "+body_type)
+		selector.select_dye("bascinet_finish",Color("c5c6c1"))
+		check(active.look.bascinet_finish==Color("c5c6c1"),"Studio independently selects polished finish "+body_type)
 		if body_type=="male":
 			studio.playing=false;studio.turning=false
 			studio.heading=0;studio.direction.select(0);studio._process(0.)
@@ -163,12 +254,14 @@ func run()->void:
 			studio.heading=2;studio.direction.select(2);studio._process(0.)
 			await shot("studio-south")
 			tuning.open_studio_test();await frames()
-			check(is_instance_valid(tuning.studio_test) and tuning.studio_test.preview_model.look.head=="plumed_bascinet","Detached Test retains selected plumed helmet")
+			check(is_instance_valid(tuning.studio_test) and tuning.studio_test.preview_model.look.head=="plumed_bascinet" and tuning.studio_test.preview_model.look.bascinet_finish==Color("c5c6c1"),"Detached Test retains selected plumed helmet and finish")
 			await shot("studio-test")
 			tuning.close_studio_test();await frames()
-	check(gear.body.head=="plumed_bascinet","Studio preserves active run equipment")
+	check(gear.body.head=="plumed_bascinet" and gear.item_color("plumed_bascinet")==Color("393c3f"),"Studio preserves active run equipment and finish")
 	tuning.close_studio();tuning.hide();demo.resume_stage();await frames()
 	demo._enter_floor(0);await frames()
+	var deadline:=Time.get_ticks_msec()+40000
+	while demo.loading_floor and Time.get_ticks_msec()<deadline:await process_frame
 	var stage=demo.stage
 	stage.set_physics_process(false);stage.set_process(false);stage.enemies.clear()
 	gear.add_to_backpack("torch");gear.move("torch","left_arm");gear.set_condition("torch",1.)
@@ -180,7 +273,7 @@ func run()->void:
 		stage.direction=direction
 		stage._process(0.)
 		await frames()
-		check(stage.painting.knight.look.head=="plumed_bascinet","Actual floor equipped renderer "+str(direction))
+		check(stage.painting.knight.look.head=="plumed_bascinet" and stage.painting.knight.look.bascinet_finish==Color("393c3f"),"Actual floor equipped renderer "+str(direction))
 		await shot("dungeon-"+str(direction).replace(" ",""))
 	print("Bascinet audit: ",checks," checks, failures ",failures)
 	quit(failures)
