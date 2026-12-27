@@ -62,6 +62,23 @@ func capture(label:String)->void:
 	print("Lighting capture ",crt_path)
 	print("Lighting capture ",material_path)
 
+# Retain the complete unresized frame and all three native planes. The
+# coordinate probes below use a 640 x 360 reference, but equality must
+# not be able to hide one-pixel differences in the downsampled frame.
+func buffers()->Dictionary:
+	return {"frame":game.frame.get_texture().get_image().get_data(),
+		"lit":game.lit.get_texture().get_image().get_data(),
+		"pigment":game.world_buffer.get_texture().get_image().get_data(),
+		"material":game.surface_buffer.get_texture().get_image().get_data()}
+
+func same_buffers(reference:Dictionary,candidate:Dictionary)->bool:
+	var exact:=true
+	for key:String in reference:
+		var equal:bool=reference[key]==candidate[key]
+		if not equal:print("Changed buffer: ",key)
+		exact=exact and equal
+	return exact
+
 func light_load(game,count:int)->Dictionary:
 	var sources:=PackedVector2Array()
 	for i in 9:sources.append(Vector2(10000.+float(i)*100.,10000.))
@@ -71,6 +88,7 @@ func light_load(game,count:int)->Dictionary:
 		await process_frame
 		await RenderingServer.frame_post_draw
 	var result:=reference_frame()
+	var native:=buffers()
 	if preview:
 		var directory:=OS.get_temp_dir().path_join("knightgame-lighting-gauntlet")
 		DirAccess.make_dir_recursive_absolute(directory)
@@ -88,7 +106,7 @@ func light_load(game,count:int)->Dictionary:
 	var median:=times[floori(float(times.size())*.5)]
 	var p95:=times[mini(times.size()-1,ceili(float(times.size())*.95)-1)]
 	print("Off-screen extra light count ",count," fenced frame/readback median ",snappedf(median,.001)," ms; p95 ",snappedf(p95,.001)," ms")
-	return {"image":result,"median":median,"p95":p95}
+	return {"image":result,"native":native,"median":median,"p95":p95}
 
 # Coordinate fixtures are in the 640 x 360 reference frame at distance 10.
 func reference_frame() -> Image:
@@ -202,6 +220,13 @@ func _initialize():
 	game.swing=.08
 	await settle()
 	game.set_process(false)
+	# The organ HUD has its own real-frame heartbeat and breathing clock,
+	# independent of the frozen arena. Freeze that clock and its other
+	# presentation updates for this paired lighting trial. Keep the HUD
+	# visible: the complete pre-CRT framebuffer still must be byte-exact.
+	game.hud.set_process(false)
+	game.hud.loot_cues.hide()
+	await RenderingServer.frame_post_draw
 	var lit:Image=reference_frame()
 	game.light.set_shader_parameter("trail_alpha",0.)
 	await RenderingServer.frame_post_draw
@@ -224,7 +249,7 @@ func _initialize():
 	var no_extra:=await light_load(game,0)
 	for count:int in [1,3,8]:
 		var offscreen:=await light_load(game,count)
-		check(offscreen.image.get_data()==no_extra.image.get_data(),"Off-screen source count "+str(count)+" leaves the raw framebuffer pixel-identical")
+		check(same_buffers(no_extra.native,offscreen.native),"Off-screen source count "+str(count)+" leaves the complete frame and all native buffers pixel-identical")
 	var active_sources:=PackedVector2Array()
 	active_sources.resize(9)
 	for i in 9:active_sources[i]=Vector2(10000.+float(i)*100.,10000.)
@@ -239,6 +264,15 @@ func _initialize():
 	var active_gained:=brighter_pixels(active_light,no_extra.image,active_region)
 	var active_darkened:=darker_pixels(active_light,no_extra.image,active_region)
 	print("In-range extra source changed ",active_gained," pixels; darkened ",active_darkened)
-	check(active_gained>10 and active_darkened==0,"In-range source still lights the visible scene without darkening it")
+	var active_native:=buffers()
+	# The positive control must actually light native pixels; pigment and
+	# material cannot change from a source without a physical sprite.
+	var pure_light_change:bool=active_native.lit!=no_extra.native.lit and active_native.pigment==no_extra.native.pigment and active_native.material==no_extra.native.material
+	game.light.set_shader_parameter("extra_count",0)
+	for i in 8:
+		await process_frame
+	await RenderingServer.frame_post_draw
+	var restored:=same_buffers(no_extra.native,buffers())
+	check(active_gained>10 and active_darkened==0 and pure_light_change and restored,"In-range source still lights the visible scene without darkening it; removing it restores every native buffer exactly")
 	print("Lighting arena audit: ",checks," checks, ",failures," failures")
 	quit(failures)

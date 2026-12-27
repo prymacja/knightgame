@@ -9,6 +9,11 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 
 Affected: `abbey4/tools/{wardrobe_review_test.gd,wardrobe_approved_rim.json,run_graphical_tests.py}`, `.github/workflows/dungeon-shader-check.yml`, `documentation/{testing,update-log}.md`.
 
+## 2026-12-27T16:01:53+01:00 — Isolate animated HUD from exact arena light comparisons
+
+- Reproduced the reported `lighting_render_test.gd` failure on actual Compatibility: off-screen count 3 differed by 158 reference-frame pixels in a 20×19 region tracking the independently animated lung medallion. The lit scene was unchanged. Freeze the HUD process for the frozen-light trial but keep its full composition visible. No runtime, art, shader, or shadow logic was edited.
+- Strengthened the 16 existing arena assertions: exact full unresized frame plus the native lit, pigment and material buffers for 1, 3 and 8 off-screen sources, and the same exact restoration after a real in-range source. The positive control brightened 16,176 visible reference-frame pixels, darkened none and preserved native pigment/material. Compatibility audit 16/16 passed. Three separate actual frozen day/night dungeon and flat arena scenarios returned all 45 native capture buffers byte-identical across old-old-new-new-old shader permutations; the early unmodified arena capture pairs (raw, CRT, material) are also exact. Darkness navigation headless 14/14 passed. Physical Windows GPU not exercised. Updated `abbey4/tools/lighting_render_test.gd` and `documentation/testing.md`.
+
 ## 2026-12-27T16:00:42+01:00 — Reconcile wilderness and overnight roster verification
 
 - `abbey4/tools/wildlife_pool_test.gd`: reproduced the old brigands/dogs failure caused by the intentional reduction of ordinary bandit HP from 100 to 35. Keep every seed-local encounter factor (.55–.70 for weak bandits) and grade-zero equipment rule; now assert exact applied HP for each real actor, verify stable actor IDs, and freeze before a physics tick on entry/reload.
