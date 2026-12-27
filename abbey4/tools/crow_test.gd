@@ -49,6 +49,30 @@ func raven_samples(stage,actor)->Dictionary:
 			luma+=light_color.get_luminance();lit_colors[light_color.to_rgba32()]=true
 	return {"count":pigment.size(),"pigment":pigment,"raw_mean":raw/maxi(1,pigment.size()),"lit_mean":luma/maxi(1,pigment.size()),"lit_colors":lit_colors.size()}
 
+func connected(cell:Image)->bool:
+	var occupied:Dictionary={}
+	var used:=cell.get_used_rect()
+	for y in range(used.position.y,used.end.y):
+		for x in range(used.position.x,used.end.x):
+			if cell.get_pixel(x,y).a>0.:occupied[Vector2i(x,y)]=true
+	if occupied.is_empty():return false
+	var first:Vector2i=occupied.keys()[0]
+	var todo:Array[Vector2i]=[first]
+	occupied.erase(first)
+	while not todo.is_empty():
+		var p:Vector2i=todo.pop_back()
+		for y in range(-1,2):
+			for x in range(-1,2):
+				var q:=p+Vector2i(x,y)
+				if occupied.erase(q):todo.append(q)
+	return occupied.is_empty()
+
+func profile_column(cell:Image,x:int)->Array[int]:
+	var rows:Array[int]=[]
+	for y in cell.get_height():
+		if cell.get_pixel(x,y).a>0.:rows.append(y)
+	return rows
+
 func run()->void:
 	check(Kind.passive("crow") and Kind.wildlife("crow") and Kind.natural_animal("crow") and "crow" in Kind.spawn_ids() and "crow" in Rig.ids() and Kind.profile("crow").damage==0.,"Crow in real passive bestiary and native spawner, never a hostile species")
 	var meta:Resource=load("res://art/crow_turn.tres")
@@ -65,6 +89,7 @@ func run()->void:
 	var distinct:=true
 	var width:=0
 	var near_black:=true
+	var linked:=true
 	for i in cells.size():
 		var rect:Rect2i=cells[i]
 		var ink:=art.get_region(rect)
@@ -73,6 +98,7 @@ func run()->void:
 		var use:=ink.get_used_rect()
 		exact=exact and anchors[i]==Vector2(28,40) and use.has_area() and use.position.x>0 and use.position.y>0 and use.end.x<rect.size.x and use.end.y<rect.size.y
 		width=maxi(width,use.size.x)
+		linked=linked and connected(ink)
 		var count:=0
 		var luma:=0.
 		var levels:Dictionary={}
@@ -84,11 +110,31 @@ func run()->void:
 					var color:=ink.get_pixelv(at)
 					var value:=color.get_luminance()
 					count+=1;luma+=value;levels[color.to_rgba32()]=true
-					near_black=near_black and value<.29
+					near_black=near_black and value<.19
 		# Every pose must read as near-black, without collapsing its
 		# visible feather clusters to a flat silhouette.
-		near_black=near_black and count>20 and luma/maxi(1,count)>=.10 and luma/maxi(1,count)<.19 and levels.size()>=12
-	check(near_black,"Every native Raven pose has near-black pigment and distinct muted feather tones")
+		near_black=near_black and count>20 and luma/maxi(1,count)>=.065 and luma/maxi(1,count)<.11 and levels.size()>=12
+	check(near_black,"Every native Raven pose has truly black pigment and at least twelve distinct feather tones")
+	check(linked,"Every revised pose remains one connected native silhouette")
+	# The old profile ended at native X 35/20, with a tiny one-pixel
+	# crow bill. Check actual ink coverage: a longer pointed profile in
+	# both directions, a substantial root, and a downward peck landing.
+	var bill_ok:=true
+	for f in 6:
+		for heading in [0,4]:
+			var bird:=art.get_region(cells[f*8+heading])
+			var pos:=37 if heading==0 else 18
+			var root_x:=pos-4 if heading==0 else pos+4
+			var bounds:=bird.get_used_rect()
+			bill_ok=bill_ok and (bounds.end.x-1 if heading==0 else bounds.position.x)==pos and profile_column(bird,pos).size()==1 and profile_column(bird,root_x).size()>=2
+	for heading in [0,4]:
+		var peak:=art.get_region(cells[11*8+heading])
+		var tip_x:=40 if heading==0 else 15
+		var tip_rows:=profile_column(peak,tip_x)
+		var flying:=art.get_region(cells[22*8+heading])
+		var bounds:=flying.get_used_rect()
+		bill_ok=bill_ok and tip_rows==[39] and (bounds.end.x-1 if heading==0 else bounds.position.x)==(38 if heading==0 else 17)
+	check(bill_ok,"Longer substantial bill tapers to a single native tip in all twelve side idle views and remains registered while pecking/flying")
 	check(exact and width>=24 and width<=34,"All authored silhouettes and hit/material/palette cells register exactly at realistic native wingspan")
 	for h in 8:
 		var poked:=art.get_region(cells[(6+5)*8+h])
@@ -256,7 +302,7 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		var lamp:=raven_samples(stage,actor)
 		print("Raven native day/night samples count ",noon.count," native luma ",noon.raw_mean," lit ",[noon.lit_mean,dark.lit_mean,lamp.lit_mean]," tone counts ",[noon.lit_colors,dark.lit_colors,lamp.lit_colors])
-		check(int(noon.count)>20 and noon.count==dark.count and noon.count==lamp.count and noon.pigment==dark.pigment and noon.pigment==lamp.pigment and float(noon.raw_mean)<.19,"Same registered near-black Raven pigment in sunlight, moonlight and lantern")
+		check(int(noon.count)>20 and noon.count==dark.count and noon.count==lamp.count and noon.pigment==dark.pigment and noon.pigment==lamp.pigment and float(noon.raw_mean)<.11,"Same registered near-black Raven pigment in sunlight, moonlight and lantern")
 		check(float(noon.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)<.50 and dark.lit_colors>1 and noon.lit_colors>3,"Actual day/night and lantern response keeps subdued articulated plumage")
 	await capture("raven-lantern")
 	print("Crow audit: ",checks," checks, ",failures," failures")

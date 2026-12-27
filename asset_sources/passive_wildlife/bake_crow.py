@@ -18,15 +18,18 @@ CLIPS={'Idle':6,'Peck':12,'Fly':16}
 native.SRC=SRC
 native.S,native.AX,native.AY=S,AX,AY
 native.CLIPS=CLIPS
-# Near-black raven plumage: subdued blue-black feather planes and
-# charcoal-black throat, bill and talons. A slight cool shift on exposed
-# coverts preserves the small-scale feather clusters without slate-gray
-# plumage or unnatural bright highlights.
+# Common ravens are black throughout, including bill, legs and eyes.
+# Keep the tiny top-left covert/feather planes just visible as restrained
+# charcoal, not blue-gray plumage. The underside is almost absorbing black.
+# Anatomy references (no photo pixels used):
+# https://www.allaboutbirds.org/guide/Common_Raven/id
+# https://www.fws.gov/media/common-raven-sidejpg
+# https://www.rspb.org.uk/birds-and-wildlife/raven
 native.MATS={
- 'back':(35,39,43),'breast':(26,28,30),'head':(34,37,43),
- 'coverts':(47,51,55),'flight':(24,27,32),'secondary':(35,39,45),
- 'shaft':(52,54,58),'bill':(31,32,31),'hoof':(42,40,37),
- 'eye':(62,55,47),
+ 'back':(20,22,24),'breast':(13,14,15),'head':(19,20,22),
+ 'coverts':(31,33,35),'flight':(13,15,17),'secondary':(20,22,24),
+ 'shaft':(34,36,38),'bill':(22,24,25),'bill_lower':(16,18,19),
+ 'hoof':(21,20,19),'eye':(29,29,28),
 }
 
 def part(name,v,f,m,parts):parts[name]=(np.array(v),f,m)
@@ -43,7 +46,7 @@ def pose(clip,i):
     f,phase=flight_pose(i) if clip=='Fly' else (0.,0.)
     peck=([0,.12,.37,.73,.96,1.,.95,.68,.38,.16,.03,0][i] if clip=='Peck' else 0.)
     bob=.0 if clip!='Idle' else .22*sin(2*pi*i/6.)
-    # Feathered hip, chest and body pitch; a resting crow's tail trails
+    # Feathered hip, chest and body pitch; a resting raven's tail trails
     # low behind its shoulders, not a round pigeon silhouette.
     altitude=(7.1+.65*cos(phase))*f
     pitch=-.22*peck-.16*f
@@ -77,23 +80,47 @@ def pose(clip,i):
     H=P(0,3.0+2.9*peck,8.1-4.9*peck)
     T('Neck',P(0,1.7,5.0),H+V((0,-.52,-.30)),1.54,1.28,'breast')
     E('Head',H,(1.57,1.95,1.63),'head',9,14)
-    # Thick, straight crow bill: gently sloped crown and pointed lower
-    # mandible, never a curved raptor hook. Tilt down during contact.
-    base=H+V((0,1.35,-.1))
-    tip=base+V((0,3.0-.45*peck,-.42-1.42*peck))
-    mid=base+(tip-base)*.48
-    v=[base+V((-.93,0,.43)),base+V((.93,0,.43)),
-       base+V((.73,0,-.70)),base+V((-.73,0,-.70)),
-       mid+V((0,0,.48)),mid+V((0,0,-.32)),tip]
-    part('Bill',v,[(0,1,4),(1,2,6,4),(2,3,5),(3,0,4,6),(4,6,1),(3,6,5),(2,5,6),(0,3,2,1)],'bill',parts)
+    # Raven's heavy knife-like bill: a substantial root, gently rounded
+    # upper dorsal ridge, a long narrow mandible seam, and a distinct
+    # down-turned point. The bill is longer than the small cranium and
+    # never curves into a raptor hook. Closed upper and lower halves share
+    # exactly the same seam vertices and the same pose/ground anchor.
+    base=H+V((0,1.06,-.12))
+    length=5.15-.45*peck
+    tip_z=max(.08-base[2],-.70-1.12*peck)
+    rings=[(0.,1.12,.78,.85),(.32,1.02,.76,.66),(.66,.72,.53,.44),(.88,.40,.30,.23)]
+    verts=[]
+    for t,width,top,bottom in rings:
+        center=base+V((0,length*t,tip_z*t))
+        verts.extend([center+V((-width,0,0)),center+V((0,0,top)),
+                      center+V((width,0,0)),center+V((0,0,-bottom))])
+    tip=base+V((0,length,tip_z))
+    verts.append(tip)
+    upper=[];lower=[]
+    for j in range(len(rings)-1):
+        a,b=j*4,(j+1)*4
+        upper.extend([(a,a+1,b+1,b),(a+1,a+2,b+2,b+1)])
+        lower.extend([(a+2,a+3,b+3,b+2),(a+3,a,b,b+3)])
+    # Seal the posterior into the head and bring both jaws to a common
+    # single pointed native tip. Opposed faces have a subdued black seam.
+    upper.extend([(0,2,1),(12,13,16),(13,14,16)])
+    lower.extend([(0,3,2),(14,15,16),(15,12,16)])
+    part('Bill upper',verts,upper,'bill',parts)
+    part('Bill lower',verts,lower,'bill_lower',parts)
+    # A few long pointed throat hackles distinguish the Raven in profile
+    # from the smoother crow silhouette, without enlarging the body.
+    for j in range(3):
+        q=H+V(((j-1)*.70,.30,-1.05))
+        tip_hackle=P((j-1)*.73,2.0+1.6*peck,4.35-1.15*peck)
+        feather('Throat hackle %d'%j,q,tip_hackle,.42,'breast',V((0,1,0)))
     for sign in (-1,1):
-        # Natural subtle charcoal-brown eye against feathered head.
+        # Natural muted black eye against feathered head.
         E('Eye '+str(sign),H+V((sign*1.35,.67,.40)),(.40,.48,.42),'eye',6,10)
     # Separate narrow tail feathers make its recognizable straight wedge.
     for j in range(7):
         a=(j-3)/3.
         base=P(a*.65,-3.2,3.8)
-        tip=P(a*(1.16+.70*f),-8.6+.85*abs(a),2.16+.72*f)
+        tip=P(a*(1.16+.70*f),-8.6+1.38*abs(a),2.16+.72*f)
         feather('Tail %d'%j,base,tip,.45,'secondary' if j%2==0 else 'flight')
     for sign in (-1,1):
         # Clawed feet with three forward toes and one rear toe. Fold legs
