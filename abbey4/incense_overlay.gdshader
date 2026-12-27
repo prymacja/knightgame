@@ -15,6 +15,7 @@ uniform float fog_height = 34.0;
 uniform sampler2D material_map : repeat_disable, filter_nearest;
 uniform int boundary_count = 0;
 uniform vec4 boundaries[32];
+uniform vec4 boundary_forms[32];
 uniform vec4 scene_bounds = vec4(-100000.,-100000.,100000.,100000.);
 varying vec2 world;
 varying float concentration;
@@ -64,6 +65,12 @@ void fragment() {
 	for (int i=0; i<boundary_count; i++) {
 		vec4 box = boundaries[i];
 		vec2 separation = max(max(box.xy - world, world - box.zw), vec2(0.0));
+		vec4 form=boundary_forms[i];
+		if (form.z>0.) {
+			vec2 local=world-(box.xy+box.zw)*.5;
+			vec2 p_local=vec2(dot(local,form.xy),dot(local,vec2(-form.y,form.x)));
+			separation=max(abs(p_local)-form.zw,vec2(0.));
+		}
 		gap = min(gap, max(separation.x, separation.y));
 	}
 	float feather = smoothstep(0.0, mix(10.0, 16.0, swirls), gap);

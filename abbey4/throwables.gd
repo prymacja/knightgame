@@ -144,9 +144,11 @@ static func entry_fraction(a:Vector2,b:Vector2,box:Rect2)->float:
 
 func first_wall(a:Vector2,b:Vector2)->Vector2:
 	var best:=INF
-	for wall:Rect2 in game.walls+game.voids:
+	var blockers:Array=game.walls+game.voids
+	for i in blockers.size():
+		var wall:Rect2=blockers[i]
 		if not wall.grow(.01).intersects(Rect2(a,b-a).abs().grow(.02)):continue
-		best=minf(best,entry_fraction(a,b,wall))
+		best=minf(best,preload("res://diagonal_masonry.gd").segment_fraction(a,b,wall,game.diagonal_walls[i]) if i<game.walls.size() and game.diagonal_walls.has(i) else entry_fraction(a,b,wall))
 	return a.lerp(b,best) if best!=INF else Vector2.INF
 
 func _shatter(id:String,center:Vector2)->void:
@@ -184,10 +186,12 @@ static func _grain(at:Vector2,seed_value:int)->float:
 	var d:=float(posmod(hash(Vector3i(cell.x+1,cell.y+1,seed_value)),1024))/1023.
 	return lerpf(lerpf(a,b,u),lerpf(c,d,u),v)
 
-static func _reachable(center:Vector2,p:Vector2,nearby:Array[Rect2])->bool:
+static func _reachable(center:Vector2,p:Vector2,nearby:Array)->bool:
 	if p.distance_squared_to(center)>RADIUS*RADIUS:return false
-	for wall:Rect2 in nearby:
-		if entry_fraction(center,p,wall)!=INF:return false
+	for wall in nearby:
+		if wall is Rect2:
+			if entry_fraction(center,p,wall)!=INF:return false
+		elif preload("res://diagonal_masonry.gd").segment_fraction(center,p,wall[0],wall[1])!=INF:return false
 	return true
 
 static func water_pools(center:Vector2,seed_value:int)->Array[Rect2]:
@@ -205,7 +209,7 @@ static func water_pools(center:Vector2,seed_value:int)->Array[Rect2]:
 		pools.append(Rect2(center+offset-extent*.5,extent))
 	return pools
 
-func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,nearby:Array[Rect2])->Array[Rect2]:
+func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,nearby:Array)->Array[Rect2]:
 	var center:Vector2=patch.position
 	var pools:=water_pools(center,int(patch.seed))
 	var rng:=RandomNumberGenerator.new()
@@ -237,7 +241,7 @@ func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,near
 				material.set_pixelv(at,Color(reflection.b,reflection.g,WATER_TAG))
 	return pools
 
-func _paint_fire(patch:Dictionary,pigment:Image,top:Vector2,nearby:Array[Rect2])->Array[Vector2]:
+func _paint_fire(patch:Dictionary,pigment:Image,top:Vector2,nearby:Array)->Array[Vector2]:
 	var center:Vector2=patch.position
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=int(patch.seed)
@@ -301,9 +305,12 @@ func _build_patch(patch:Dictionary)->void:
 	var material:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
 	var center:Vector2=patch.position
 	var top:Vector2=(center-Vector2.ONE*size).snapped(Vector2.ONE*CELL)
-	var nearby:Array[Rect2]=[]
-	for wall:Rect2 in game.walls+game.voids:
-		if wall.intersects(Rect2(top,Vector2.ONE*size*CELL)):nearby.append(wall)
+	var nearby:Array=[]
+	var blockers:Array=game.walls+game.voids
+	for i in blockers.size():
+		var wall:Rect2=blockers[i]
+		if wall.intersects(Rect2(top,Vector2.ONE*size*CELL)):
+			nearby.append([wall,game.diagonal_walls[i]] if i<game.walls.size() and game.diagonal_walls.has(i) else wall)
 	var fire:bool=patch.id=="flame_flask"
 	var sites:Array[Vector2]=[]
 	var pools:Array[Rect2]=[]

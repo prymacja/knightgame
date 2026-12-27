@@ -78,3 +78,8 @@ A death in the new encounter checkpoints the normal corpse record: 80 gold, two 
 ## Admin floor regeneration
 
 The Admin Commands button **Regenerate level** replaces only the current procedural floor with an independent random layout seed. Its additive layout_seed belongs to that floor's record, and drives the private plan cache, environment, properties, enemies and loot on every revisit. Candidate generation is validated before replacement. The original run seed, inventory, health, stamina, calendar, other floor records and authored Boss-1 are preserved. The replacement ledger and safe new entry coordinate are saved atomically before switching scenes; failure leaves the existing floor installed.
+
+
+## Diagonal masonry partitions
+
+New procedural floors also select an additive diagonal_masonry_v1 flag. The independent seed stream may fill one existing unused wall registry slot with a 45-degree freestanding stone partition in spacious chambers after the ordinary layout is accepted. A candidate is rejected near walls, gates, camps, actors, special rooms, loot or props, and unless both ordinary and padded routes still work. Old visited floors, the authored Boss-1 and other floor seeds are unchanged. The oriented prism shares the same world-registered stone relief, native pixel pitch, occlusion and shader owner slot as cardinal masonry. The enclosing AABB is only broad-phase; physical collision, enemy routing, throwables and smoke use its exact local rectangle.

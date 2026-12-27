@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Diagonal=preload("res://diagonal_masonry.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const Rules=preload("res://expedition/layout_rules.gd")
@@ -1175,8 +1176,9 @@ static func _prop_routes_ok(plan: Dictionary, grid: AStarGrid2D, occupied: AStar
 static func player_route_grid(plan: Dictionary) -> AStarGrid2D:
 	var padded := plan.duplicate()
 	var walls: Array[Rect2]=[]
-	for wall: Rect2 in plan.walls:
-		walls.append(wall.grow_individual(10.,0. if wall.size.x>=wall.size.y else 10.,10.,20.))
+	for i in plan.walls.size():
+		var wall:Rect2=plan.walls[i]
+		walls.append(wall if plan.get("diagonal_walls",{}).has(i) else wall.grow_individual(10.,0. if wall.size.x>=wall.size.y else 10.,10.,20.))
 	padded.walls=walls
 	return route_grid(padded,Vector2.INF,11.)
 
@@ -1402,6 +1404,45 @@ static func spawn_destructibles(plan: Dictionary, existing_active: Array, player
 		if not accepted: return []
 	return result
 
+# A conservative decorrelation stream adds a real diagonal masonry
+# partition to sufficiently spacious chambers, never to gate walls or
+# authored Boss-1. Use only a free wall slot, leaving all owner IDs stable.
+static func add_diagonal_partition(plan:Dictionary,seed_value:int,depth:int)->bool:
+	if plan.has("custom_floor") or not plan.has("floor_regions") or plan.has("diagonal_walls"):return false
+	var slot:=-1
+	for i in plan.walls.size():
+		if plan.walls[i].position.x<-8000.:slot=i;break
+	if slot<0:return false
+	var rng:=_roll(seed_value,depth,0x6469)
+	if rng.randf()>.72:return false
+	var old:Rect2=plan.walls[slot]
+	for attempt in 72:
+		var region:Rect2=plan.floor_regions[rng.randi_range(0,plan.floor_regions.size()-1)]
+		var safe:=region.grow(-104.)
+		if not safe.has_area():continue
+		var center:=Vector2(rng.randf_range(safe.position.x,safe.end.x),rng.randf_range(safe.position.y,safe.end.y)).snapped(Vector2(2,2))
+		var angle:=PI*.25 if rng.randf()<.5 else -PI*.25
+		var form:=Vector4(cos(angle),sin(angle),float(rng.randi_range(48,72)),10.)
+		var box:=Diagonal.aabb(center,form)
+		if not region.encloses(box.grow(34.)):continue
+		if plan.walls.any(func(w:Rect2):return box.grow(30.).intersects(w)):continue
+		if plan.get("special_rooms",[]).any(func(room:Dictionary):return room.bounds.intersects(box.grow(30.))):continue
+		if plan.props.any(func(prop:Dictionary):return prop_bounds(prop).grow(26.).intersects(box)):continue
+		if plan.rocks.any(func(rock:Vector3):return box.grow(rock.z+26.).has_point(Vector2(rock.x,rock.y))):continue
+		if plan.enemies.any(func(foe:Dictionary):return box.grow(EnemyKind.clearance(foe.sprite)+40.).has_point(foe.position)):continue
+		if (plan.get("gates",[])+plan.get("fixtures",[])).any(func(feature:Dictionary):return box.grow(50.).has_point(feature.position)):continue
+		if box.grow(60.).has_point(plan.camp) or box.grow(50.).has_point(plan.entry) or box.grow(50.).has_point(plan.exit):continue
+		plan.walls[slot]=box
+		plan.diagonal_walls={slot:form}
+		var route:=route_grid(plan)
+		var occupied:=plan.duplicate()
+		occupied.rocks=plan.rocks.duplicate()
+		for spawn:Dictionary in plan.enemies:occupied.rocks.append(Vector3(spawn.position.x,spawn.position.y,EnemyKind.clearance(spawn.sprite)))
+		if _prop_routes_ok(plan,route,route_grid(occupied)) and _player_prop_routes_ok(plan,player_route_grid(plan)):return true
+		plan.walls[slot]=old
+		plan.erase("diagonal_walls")
+	return false
+
 static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := ROUTE_RADIUS) -> AStarGrid2D:
 	var grid := AStarGrid2D.new()
 	var bounds:=bounds_for(plan)
@@ -1421,8 +1462,18 @@ static func route_grid(plan: Dictionary, blocked_door := Vector2.INF, radius := 
 		# walls; its exterior remains entirely unavailable to pathfinding.
 	else:
 		grid.fill_solid_region(inner,false)
-	for wall: Rect2 in plan.walls:
-		grid.fill_solid_region(_grid_region(grid,wall.grow(radius)),true)
+	for i in plan.walls.size():
+		var wall:Rect2=plan.walls[i]
+		var form:Vector4=plan.get("diagonal_walls",{}).get(i,Vector4.ZERO)
+		var area:=_grid_region(grid,wall.grow(radius))
+		if form.z<=0.:
+			grid.fill_solid_region(area,true)
+		else:
+			var local_box:=Diagonal.local_box(form).grow(radius)
+			for y in range(area.position.y,area.end.y):
+				for x in range(area.position.x,area.end.x):
+					var cell:=Vector2i(x,y)
+					if local_box.has_point(Diagonal.local(grid.get_point_position(cell),wall,form)):grid.set_point_solid(cell,true)
 	for rock: Vector3 in plan.rocks:
 		_mark_circle(grid,Vector2(rock.x,rock.y),rock.z+radius)
 	if plan.get("has_regent",false):

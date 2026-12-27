@@ -827,7 +827,7 @@ func _state(index: int) -> Dictionary:
 	if not run.floors.has(index):
 		run.floors[index] = {
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
-			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,"enemy_tiers_v2":index<Layout.PROCEDURAL_FLOOR_COUNT,"exit_room_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,
+			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,"enemy_tiers_v2":index<Layout.PROCEDURAL_FLOOR_COUNT,"exit_room_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,"diagonal_masonry_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,
 		}
 	return run.floors[index]
 

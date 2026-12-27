@@ -1,3 +1,4 @@
+#include "res://oriented_wall.gdshaderinc"
 uniform vec4 walls[15];
 uniform vec3 rocks[11];
 uniform int solid_prop_count=0;
@@ -264,6 +265,30 @@ float soft_visibility(vec2 src, vec2 target, int owner, int source_support, vec2
 		// infinite line may cross a long wall beyond the receiver, even
 		// when every point of the actual ray stays on the exposed side.
 		if (hi.x<box.x || lo.x>box.z || hi.y<box.y || lo.y>box.w) continue;
+		if (diagonal_wall(i)) {
+			// Project the finite light ray into the actual oriented wall
+			// coordinates. AABB-only tests must never darken its empty corners.
+			vec2 local_src=diagonal_local_point(src,box,i);
+			vec2 local_target=diagonal_local_point(target,box,i);
+			vec2 local_axis=diagonal_local_vector(axis,i);
+			vec2 local_side=vec2(-local_axis.y,local_axis.x);
+			vec2 local_ray=local_target-local_src;
+			vec4 local_box=diagonal_local_box(i);
+			vec2 inv=1./mix(local_ray,vec2(.0001),lessThan(abs(local_ray),vec2(.0001)));
+			vec2 t0=(local_box.xy-local_src)*inv,t1=(local_box.zw-local_src)*inv;
+			vec2 enter=min(t0,t1),leave=max(t0,t1);
+			if (max(0.,max(enter.x,enter.y))<=min(1.,min(leave.x,leave.y))) return 0.;
+			vec2 half_size=diagonal_wall_forms[i].zw;
+			float projection=dot(-local_src,local_side);
+			float gap=abs(projection)-dot(half_size,abs(local_side));
+			if (gap>0.) {
+				vec2 corner=-sign(projection)*sign(local_side)*half_size;
+				float along=max(1.,dot(corner-local_src,local_axis));
+				float penumbra=clamp(5.*(ray_length-along)/along,.01,24.);
+				visibility=min(visibility,smoothstep(0.,penumbra,gap));
+			}
+			continue;
+		}
 		vec2 center=(box.xy+box.zw)*.5;
 		vec2 half_size=(box.zw-box.xy)*.5;
 		float projection=dot(center-src,side);

@@ -71,7 +71,7 @@ bool hidden_by_masonry(vec2 foot,vec2 point) {
 	vec2 inv=inverse_ray(ray);
 	for (int i=0;i<15;i++) {
 		vec2 side;
-		float t=wall_entry(walls[i],eye,inv,side);
+		float t=wall_entry_for(walls[i],eye,inv,i,side);
 		if (t<=limit && !cut_jamb_cap(walls[i],point,t,side)) return true;
 	}
 	return false;
@@ -108,13 +108,13 @@ void fragment() {
 			if (nearest>1.) discard;
 			for (int i=0;i<15;i++) {
 				vec2 side;
-				float t=wall_entry(walls[i],eye,inv,side);
+				float t=wall_entry_for(walls[i],eye,inv,i,side);
 				if (t<=nearest && !cut_jamb_cap(walls[i],canvas_position,t,side)) discard;
 			}
 		} else {
 			for (int i=0;i<15;i++) {
 				vec2 side;
-				float t=wall_entry(walls[i],eye,inv,side);
+				float t=wall_entry_for(walls[i],eye,inv,i,side);
 				if (cut_jamb_cap(walls[i],canvas_position,t,side)) continue;
 				if (t<nearest) { nearest=t; normal=side; id=i; hit=walls[i]; }
 			}
@@ -127,10 +127,10 @@ void fragment() {
 		vec2 surface;
 		if (cap) {
 			vec2 foot=eye+delta*nearest;
-			surface=hit.z-hit.x>hit.w-hit.y ? foot : foot.yx;
+			surface=diagonal_wall(id) ? diagonal_local_point(foot,hit,id) : (hit.z-hit.x>hit.w-hit.y ? foot : foot.yx);
 			stride=vec2(0.);
 		} else {
-			surface=wall_uv(canvas_position,normal,nearest,stride);
+			surface=wall_uv_for(canvas_position,normal,nearest,id,stride);
 		}
 		// Integrate only along the compressed axis. Retain the single
 		// native output pixel and keep tangent detail at grazing angles.
@@ -170,9 +170,9 @@ void fragment() {
 			int host=int(round(tint.a*32.))-1;
 			vec2 inv=inverse_ray(canvas_position-eye);
 			vec2 side;
-			float limit=min(1.,wall_entry(walls[host],eye,inv,side));
+			float limit=min(1.,wall_entry_for(walls[host],eye,inv,host,side));
 			for (int i=0;i<15;i++) {
-				if (i!=host && wall_entry(walls[i],eye,inv,side)<limit) discard;
+				if (i!=host && wall_entry_for(walls[i],eye,inv,i,side)<limit) discard;
 			}
 		}
 		ivec2 size = textureSize(TEXTURE,0);

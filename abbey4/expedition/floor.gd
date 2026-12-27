@@ -171,6 +171,8 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	depth = floor_index
 	plan = layout
 	floor_state = state
+	if floor_state.get("diagonal_masonry_v1",false):Layout.add_diagonal_partition(plan,floor_seed(),floor_index)
+	diagonal_walls=plan.get("diagonal_walls",{})
 	has_regent = plan.get("has_regent",false)
 	dungeon_bounds = Layout.bounds_for(plan)
 	roof_fissures=RoofFissures.places(plan,floor_seed(),depth,dungeon_bounds)
@@ -267,6 +269,7 @@ func _ready() -> void:
 		shader.set_shader_parameter("arches",arches)
 		shader.set_shader_parameter("eye_height",EYE_HEIGHT)
 		shader.set_shader_parameter("walls",light.get_shader_parameter("walls"))
+		bind_diagonal_walls(shader)
 		shader.set_shader_parameter("atlas",atlas)
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
 		shader.set_shader_parameter("strip_height",painting.masonry.strip_height)
@@ -431,8 +434,8 @@ func _resolve_player(pos: Vector2) -> Vector2:
 	# Pad the actual box before the round player collision for smooth corners.
 	var physical := _resolve(pos,11.)
 	var padded := physical
-	for wall: Rect2 in walls:
-		padded = _push_box(padded,_player_box(wall),11.)
+	for i in walls.size():
+		if not diagonal_walls.has(i):padded=_push_box(padded,_player_box(walls[i]),11.)
 	# Real obstacles take priority where a narrow gap cannot fit the buffer.
 	return _resolve(padded,11.) if padded!=physical else physical
 
@@ -544,8 +547,8 @@ func _navigation_blocked(point:Vector2,radius:float)->bool:
 	if has_regent and North.resolve(point,radius).distance_squared_to(point)>.01:return true
 	var hits:=0
 	var borderline:=false
-	for wall:Rect2 in walls:
-		var gap:=point.distance_to(point.clamp(wall.position,wall.end))
+	for i in walls.size():
+		var gap:=wall_gap(point,i)
 		if gap>=radius:continue
 		hits+=1
 		borderline=borderline or radius-gap<=.1
@@ -566,9 +569,11 @@ func _navigation_blocked(point:Vector2,radius:float)->bool:
 
 func player_grid() -> AStarGrid2D:
 	# Leave generation and enemy routing independent of player clearance.
-	var boxes := walls.map(_player_box)
+	var boxes:Array[Rect2]=[]
+	for i in walls.size():boxes.append(walls[i] if diagonal_walls.has(i) else _player_box(walls[i]))
 	var live:Dictionary={"walls":boxes,"rocks":obstacles,"prop_boxes":prop_collision,"bounds":dungeon_bounds,"has_regent":has_regent}
 	if plan.has("floor_regions"):live.floor_regions=plan.floor_regions
+	if not diagonal_walls.is_empty():live.diagonal_walls=diagonal_walls
 	return Layout.route_grid(live,Vector2.INF,11.)
 
 func _sync_exit_path() -> void:

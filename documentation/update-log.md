@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T11:19:57+01:00 — Native diagonal masonry partitions
+
+- layout.gd / diagonal_masonry.gd and floor/Abbey collision: versioned independent 45-degree partitions fill a free indexed wall slot only in navigable open regions. The true rotated box (not its AABB) drives physics, enemy navigation, projectile and puddle clipping, incense walkability and floor re-entry.
+- Oriented wall projection/shading shares the same native themed masonry texture strip, relief, material IDs, occlusion and finite physical rays; ordinary branch is preserved. Extended smoke feathering and darkness probe. Seeded matrix 187/187 across 108 plans (69 real partitions); real Compatibility 25/25, including 44 exact projected face receiver samples and actual views from both sides. Regenerate-floor regression remained 13/13.
+
 ## 2026-12-27T11:14:45+01:00 — Admin procedural floor regeneration
 
 - expedition/expedition.gd, floor_plan_cache.gd, floor.gd and tuning.gd: regenerate the current procedural floor using a fresh persisted per-floor seed, with a fully reset encounter/prop/loot ledger and safe entry point. The cache isolates seed overrides and drops only changed cached floors when other settings are equal. The run-wide seed, other floors, inventory, health, stamina and authored Boss-1 remain intact.

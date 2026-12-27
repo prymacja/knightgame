@@ -135,10 +135,17 @@ bool crosses(vec4 box, vec2 src, vec2 inv) {
 
 #include "res://lantern_visibility.gdshaderinc"
 
+bool wall_crosses(int id,vec2 src,vec2 inv) {
+	vec4 box=walls[id];
+	if (!diagonal_wall(id)) return crosses(box,src,inv);
+	vec2 local=diagonal_local_point(src,box,id);
+	vec2 ray=diagonal_local_vector(1./inv,id);
+	return crosses(diagonal_local_box(id),local,inverse_ray(ray));
+}
 float visible(vec2 src, vec2 target, int owner) {
 	// Visible brick faces point south. Skip self-intersection only from
 	// that half-space. A grazing light cannot illuminate the far corner.
-	if (owner>=0 && owner<15 && src.y<=walls[owner].w) return 0.;
+	if (owner>=0 && owner<15 && !diagonal_wall(owner) && src.y<=walls[owner].w) return 0.;
 	vec2 ray = target-src;
 	vec2 inv = 1.0 / mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
 	float len2 = max(dot(ray,ray),0.01);
@@ -146,7 +153,7 @@ float visible(vec2 src, vec2 target, int owner) {
 	// contact shadows in the pigment pass, not full-height wall shadows.
 	if(src.y< -460. && target.y< -460.) return 1.;
 	for (int i=0;i<15;i++) {
-		if (i!=owner && crosses(walls[i],src,inv)) return 0.;
+		if (i!=owner && wall_crosses(i,src,inv)) return 0.;
 	}
 	for(int i=0;i<11;i++) {
 		vec3 rock = rocks[i];
@@ -384,10 +391,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 					t=lintel_entry(box,inverse_ray(world-eye),facing);
 				} else {
 					box=walls[owner];
-					t=wall_entry(box,eye,inverse_ray(world-eye),facing);
+					t=wall_entry_for(box,eye,inverse_ray(world-eye),owner,facing);
 				}
 				receiver=mix(eye,world,t)+facing*.25;
-				surface=wall_uv(world,facing,t,stride);
+				surface=wall_uv_for(world,facing,t,owner,stride);
 				height=surface.y;
 				// Derive the bevel in the wall plane, excluding floor and sprite edges.
 				vec2 du=vec2(2.,0.), dz=du.yx;
@@ -657,7 +664,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec2 ray=world+vec2(0.,24.)-player;
 		vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
 		for (int i=0;i<15;i++) {
-			if (player.y<walls[i].w && crosses(walls[i],player,inv)) sight=0.;
+			if (player.y<walls[i].w && wall_crosses(i,player,inv)) sight=0.;
 		}
 	}
 	if(outdoor_daylight<1. && !hero && (halo>0. || eruption_time>0.)) {
@@ -745,7 +752,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	// multiplication and addition order (including broad wet wall lobes).
 	vec3 gloss = vec3(0.);
 	if (beam!=0.) {
-		vec2 incident=wall_face ? vec2(facing.x==0. ? lamp_ray.x : lamp_ray.z,lamp_ray.y)*.86 : (local_wall_cover ? lamp_ray.xz : -delta);
+		vec2 incident=wall_face ? vec2(diagonal_wall(owner) ? dot(lamp_ray.xz,vec2(facing.y,-facing.x)) : (facing.x==0. ? lamp_ray.x : lamp_ray.z),lamp_ray.y)*.86 : (local_wall_cover ? lamp_ray.xz : -delta);
 		gloss=shine(n,incident,mat.g,ior)*beam*vec3(1.08,.72,.39);
 	}
 	if (flame!=0.) {
@@ -835,7 +842,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((tint_radius-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
-		if (strength!=0.) gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
+		if (strength!=0.) gloss+=shine(n,wall_face ? vec2(diagonal_wall(owner) ? dot(ray.xz,vec2(facing.y,-facing.x)) : (facing.x==0. ? ray.x : ray.z),ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
 	}
 	// Additional full-strength torches share the player falloff, wick
 	// rhythm, occlusion and material response without any fixture sprite.
@@ -863,7 +870,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		vec3 tint=mix(vec3(1.22,.81,.45),vec3(.92,.83,.66),smoothstep(68.,220.,gap));
 		extra_exposure=max(extra_exposure,power);
 		light+=power*tint+vec3(.026,.076,.085)*smoothstep(0.,.3,power);
-		vec2 incident=wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y)*.86 : ray.xz;
+		vec2 incident=wall_face ? vec2(diagonal_wall(owner) ? dot(ray.xz,vec2(facing.y,-facing.x)) : (facing.x==0. ? ray.x : ray.z),ray.y)*.86 : ray.xz;
 		if (power!=0.) gloss+=shine(n,incident,mat.g,ior)*power*vec3(1.08,.72,.39)*mat.r*specular_strength;
 	}
 	if (cutaway>0.) gloss*=smoothstep(0.,.1,sight);
@@ -951,7 +958,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			vec2 ray=world+vec2(0.,24.)-player;
 			vec2 inv=1./mix(ray,vec2(.0001),lessThan(abs(ray),vec2(.0001)));
 			for (int i=0;i<15;i++) {
-				if (player.y<walls[i].w && (i==owner || crosses(walls[i],player,inv))) blocked=true;
+				if (player.y<walls[i].w && (i==owner || wall_crosses(i,player,inv))) blocked=true;
 			}
 			// The hero material means this shield pixel already survived
 			// actual foreground architecture. Its local ribbon is not a

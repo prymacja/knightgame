@@ -112,12 +112,17 @@ func sync_view()->void:
 func _bind_boundaries()->void:
 	var near:Rect2=field.active_bounds().grow(Field.CELL+12.)
 	var selected:=PackedVector4Array()
-	for box:Rect2 in game.walls+game.voids:
+	var forms:=PackedVector4Array()
+	var blockers:Array=game.walls+game.voids
+	for i in blockers.size():
+		var box:Rect2=blockers[i]
 		if not box.has_area() or not box.intersects(near) or selected.size()>=32:continue
 		selected.append(Vector4(box.position.x,box.position.y,box.end.x,box.end.y))
+		forms.append(game.diagonal_walls.get(i,Vector4.ZERO) if i<game.walls.size() else Vector4.ZERO)
 	material.set_shader_parameter("boundary_count",selected.size())
-	selected.resize(32)
+	selected.resize(32);forms.resize(32)
 	material.set_shader_parameter("boundaries",selected)
+	material.set_shader_parameter("boundary_forms",forms)
 
 func _draw()->void:
 	if field.has_live():field.draw(self)

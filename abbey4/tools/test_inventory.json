@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "diagonal_wall_test.gd", "gpu_only": false,
+      "reason": "Actual diagonal prism, both faces, wall collision, ray/route and save/persistent seed checks.",
+      "args": ["--quick"], "expected": ["Diagonal wall audit:", "0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "regenerate_floor_test.gd", "gpu_only": false,
       "reason": "Actual Admin regeneration, per-floor seed, rebuilt loot/population, save and round-trip isolation of other floors.",
       "args": [], "expected": ["Floor regeneration audit:", "0 failures"], "timeout_seconds": 180

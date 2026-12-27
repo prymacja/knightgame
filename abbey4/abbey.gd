@@ -475,6 +475,28 @@ var aimed := false
 var cover: Array[float] = []
 
 var walls: Array = WALLS
+const DiagonalMasonry=preload("res://diagonal_masonry.gd")
+var diagonal_walls:Dictionary={}
+func wall_local_point(point:Vector2,index:int)->Vector2:
+	return DiagonalMasonry.local(point,walls[index],diagonal_walls[index]) if diagonal_walls.has(index) else point
+func wall_local_bounds(index:int)->Rect2:
+	return DiagonalMasonry.local_box(diagonal_walls[index]) if diagonal_walls.has(index) else walls[index]
+func wall_world_point(point:Vector2,index:int)->Vector2:
+	return DiagonalMasonry.world(point,walls[index],diagonal_walls[index]) if diagonal_walls.has(index) else point
+func wall_gap(point:Vector2,index:int)->float:
+	var local:=wall_local_point(point,index)
+	var box:=wall_local_bounds(index)
+	return local.distance_to(local.clamp(box.position,box.end))
+func bind_diagonal_walls(shader:ShaderMaterial)->void:
+	var forms:=PackedVector4Array()
+	forms.resize(15)
+	var mask:=0
+	for index:int in diagonal_walls:
+		if index<0 or index>=15:continue
+		forms[index]=diagonal_walls[index]
+		mask|=1<<index
+	shader.set_shader_parameter("diagonal_wall_mask",mask)
+	shader.set_shader_parameter("diagonal_wall_forms",forms)
 var rocks: Array = ROCKS
 var fires: Array = FIRES
 var dungeon_bounds := BOUNDS
@@ -592,6 +614,7 @@ func _ready() -> void:
 	for wall in walls:
 		wall_boxes.append(Vector4(wall.position.x,wall.position.y,wall.end.x,wall.end.y))
 	light.set_shader_parameter("walls",wall_boxes)
+	bind_diagonal_walls(light)
 	light.set_shader_parameter("rocks",PackedVector3Array(rocks))
 	light.set_shader_parameter("fire", fires[0] if not fires.is_empty() else Vector2(-9000, -9000))
 	if has_regent:
@@ -1230,8 +1253,8 @@ func is_wilderness()->bool: return false
 # solid walls, dungeon voids or the exterior of the current stage.
 func incense_walkable(at:Vector2)->bool:
 	if not at.is_finite() or not dungeon_bounds.has_point(at):return false
-	for wall:Rect2 in walls:
-		if wall.has_point(at):return false
+	for index in walls.size():
+		if wall_local_bounds(index).has_point(wall_local_point(at,index)):return false
 	for empty:Rect2 in voids:
 		if empty.has_point(at):return false
 	return true
@@ -1450,8 +1473,10 @@ func _resolve(pos: Vector2, radius: float) -> Vector2:
 		var clearance := radius + obstacle.z
 		if delta.length_squared() < clearance*clearance:
 			pos = center + (delta.normalized() if delta != Vector2.ZERO else Vector2.RIGHT)*clearance
-	for wall in walls:
-		pos = _push_box(pos,wall,radius)
+	for index in walls.size():
+		if diagonal_walls.has(index):
+			pos=wall_world_point(_push_box(wall_local_point(pos,index),wall_local_bounds(index),radius),index)
+		else:pos=_push_box(pos,walls[index],radius)
 	return pos.clamp(dungeon_bounds.position, dungeon_bounds.end)
 
 func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
@@ -1476,9 +1501,25 @@ func _walls_clear(a: Vector2, b: Vector2, margin := 0.) -> bool:
 		axis.y = 0.0001
 	var broad:=Rect2(a,b-a).abs().grow(.01)
 	var pads:=[Vector2(margin,0),Vector2(0,margin)]
-	for wall in walls+voids:
-		var box: Rect2 = wall
-		if not box.grow(margin+.01).intersects(broad):
+	var blockers:=walls+voids
+	for index in blockers.size():
+		var box:Rect2=blockers[index]
+		if not box.grow(margin+.01).intersects(broad):continue
+		if diagonal_walls.has(index) and index<walls.size():
+			var local_a:=wall_local_point(a,index)
+			var local_b:=wall_local_point(b,index)
+			var local_axis:=local_b-local_a
+			if absf(local_axis.x)<.0001:local_axis.x=.0001
+			if absf(local_axis.y)<.0001:local_axis.y=.0001
+			var local_box:=wall_local_bounds(index)
+			for pad in pads:
+				var p0:Vector2=(local_box.position-pad-local_a)/local_axis
+				var p1:Vector2=(local_box.end+pad-local_a)/local_axis
+				var low:=p0.min(p1);var high:=p0.max(p1)
+				if maxf(0.,maxf(low.x,low.y))<minf(1.,minf(high.x,high.y)):return false
+			if margin>0.:
+				for corner in [local_box.position,local_box.end,Vector2(local_box.position.x,local_box.end.y),Vector2(local_box.end.x,local_box.position.y)]:
+					if Geometry2D.get_closest_point_to_segment(corner,local_a,local_b).distance_to(corner)<margin:return false
 			continue
 		# A swept circle has rounded corners, just like _push_box. Using
 		# a fully grown rectangle here trapped large actors at wall tips.
