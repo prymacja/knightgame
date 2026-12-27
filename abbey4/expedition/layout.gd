@@ -65,7 +65,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false,safe_entry:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
 	# Beyond the original four floors there is no legacy interpretation.
@@ -91,6 +91,7 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 				# Deeper chambers have no implausible wooden storage chests.
 				if plan.environment>=1: plan.containers.clear()
 			_add_dungeon_props(plan, seed_value, floor_index, attempt)
+			if safe_entry and irregular and nine_floor and exit_room:plan.safe_entry_v1=true
 			if nine_floor and not _add_nine_enemies(plan,seed_value,floor_index,attempt,recovered_enemies,bandits,enemy_tiers): continue
 			if irregular and open_cells: plan.open_cells_v1=true
 			return plan
@@ -629,6 +630,7 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 		if serial>=target: return true
 		var room:Vector2=clusters[((serial/3 if human_layer else serial)+tries/80)%clusters.size()]
 		var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(42.,230.)).snapped(Vector2(2,2))
+		if reserved_entry_room(plan,p,EnemyKind.clearance(roster[serial]) if enemy_tiers else 36.):continue
 		if p.distance_to(plan.entry)<215. or p.distance_to(plan.exit)<92. or p.distance_to(plan.camp)<100.: continue
 		if plan.doorways.any(func(q):return p.distance_to(q)<82.): continue
 		if not _clear(p,36.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,30.): continue
@@ -686,6 +688,39 @@ static func room_index(plan:Dictionary,point:Vector2)->int:
 	for i in plan.get("floor_regions",[]).size():
 		if Rect2(plan.floor_regions[i]).has_point(point):return i
 	return -1
+
+# Reserve the entire actual entrance chamber, not a circle around the
+# stair. A body just outside the room is also excluded if its footprint
+# overlaps the protected chamber. Existing saved plans lack the version.
+static func reserved_entry_room(plan:Dictionary,point:Vector2,radius:=0.)->bool:
+	if not plan.get("safe_entry_v1",false):return false
+	var index:=room_index(plan,plan.entry)
+	if index<0:return false
+	var room:Rect2=plan.floor_regions[index]
+	return point.distance_to(point.clamp(room.position,room.end))<=radius
+
+static func room_ranks(plan:Dictionary,origin:Vector2)->Dictionary:
+	var result:Dictionary={}
+	var start:=room_index(plan,origin)
+	if start<0:return result
+	var regions:Array=plan.floor_regions
+	var queue:Array[int]=[start]
+	result[start]=0
+	var cursor:=0
+	while cursor<queue.size():
+		var index:=queue[cursor];cursor+=1
+		var room:Rect2=regions[index]
+		for other in regions.size():
+			if result.has(other):continue
+			var adjacent:Rect2=regions[other]
+			# Regions share an open edge (a gap is supplied by the actual
+			# topology). Corner-only contact does not connect chambers.
+			var overlap_x:=minf(room.end.x,adjacent.end.x)-maxf(room.position.x,adjacent.position.x)
+			var overlap_y:=minf(room.end.y,adjacent.end.y)-maxf(room.position.y,adjacent.position.y)
+			if overlap_x<-.01 or overlap_y<-.01 or maxf(overlap_x,overlap_y)<=.01:continue
+			result[other]=int(result[index])+1
+			queue.append(other)
+	return result
 
 static func _select_exit_room(plan:Dictionary,cardinal_rng:RandomNumberGenerator=null)->bool:
 	# Select the entrance, descent and bonfire BEFORE placing loot, rocks or

@@ -264,3 +264,27 @@ Rejected experiments: threading individual GDScript dependency stages (not a who
 ### Approved indoor shader compilation refinement
 
 Indoor-only compile specialization removes the impossible flat/outdoor branches from real projected dungeon compilation, retains all physical roof/wall/material/light paths at full resolution and leaves the original source, flat arena and outdoor variant independent. See [lighting](lighting.md#december-27-indoor-only-shader-compile-specialization). Fresh actual GL first dungeon 13.707→11.365s, reused-cache 5.340→4.286s; the isolated first draw 8.516→4.824s confirms a driver compile reduction rather than artificial warmup in the live map. These software Compatibility timings are descriptive; physical Windows GPU timing is unverified.
+
+### December 27 entrance-first preparation
+
+The interactive fresh-floor route installs the complete physical topology
+and all of the real logical actors but postpones optional remote-room
+sprite/material imports and grid prewarming until after the first actual
+draw. The entrance chamber is reserved in new procedural recipes; existing
+visited floors and Boss-1 retain their saved state and initial placement.
+A one-resource-at-a-time asynchronous import queue and chamber adjacency
+priority prepare material/pigment/metadata/physical masks together; visible
+or combat-demanded resources retain the authoritative synchronous fallback.
+No missing logical enemies, save gaps, temporary collision holes or
+placeholder visuals are introduced. On stationary Travel or a quiet,
+non-combat floor with the local stream completed, the existing independent
+worker may prepare adjacent immutable geometry. The first draw does not
+compete with a new speculative next-floor job. The dungeon preparation
+coroutine skips the three wilderness-only script roots; a later V choice
+still prepares each skipped root in a separate step, not a single blocking
+scene load.
+
+Cold engine/driver shader compilation is independent of room layout
+generation. Exact native lighting is retained; no lower-resolution scene
+or hidden live-map compile is used. See [performance gauntlet](performance-gauntlet.md)
+for measured limits and the rejected compile experiments.

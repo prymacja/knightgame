@@ -184,3 +184,35 @@ The first real Play pointer route measured the unused Camp/hiring preview compil
 ## December 27 approved indoor-only compiler specialization
 
 A separate cached indoor shader derived from the exact same full lantern source specializes only real projected/local-cover/no-outdoor invariants. Roof, wet material, actors, lights, diagonal walls and fading layers are untouched, and dark-touch diagnostic remains dynamic. Actual isolated cold draw 8.516→4.824s; actual pointer first dungeon 13.707→11.365s cold, 5.340→4.286s reused-cache. Paired runtime medians roof 123.3/124.2ms, fade 184.2/186.0, dry 56.6/53.7 and Boss 102.1/86.6 (software Compatibility). The original flat source and distinct outdoor shader remain unchanged. Exact full buffers and real visible material/light witnesses, no resolution drop or hidden map compile. See [lighting](lighting.md#december-27-indoor-only-shader-compile-specialization).
+
+## December 27 entrance-first follow-up
+
+New procedural layouts reserve the complete entry chamber while preserving
+the intended roster. Historical saves and authored Boss-1 are unaffected.
+Logical geometry/actors are ready immediately: only expensive room resources
+are prepared outward from the player's current chamber, with exact
+on-demand fallbacks. Shared shadow metadata no longer forces an otherwise
+unused remote creature pigment/material upload. The local collision-grid
+broad phase enumerates each expanded wall/rock/prop only over its own
+area and calls the existing resolver for overlaps or boundary contacts.
+The exact full oracle matched the streamed floor's 42,354 sampled cells,
+and the existing three-radius every-cell route regression passed. In one
+paired headless run the cold bandit radius setup fell 72.78→20.24ms,
+small demon 93.89→27.85ms. The larger Drake mixed grid/atlas setup fell
+724.84→598.98ms; actual atlas decoding is now eligible for low-priority
+preparation rather than requiring it unconditionally at the entrance.
+The 99-seed-floor matrix (11 seeds across all nine procedural floors)
+retained every base roster and protected the whole entrance, including
+additive fauna and bandit gathering.
+
+Actual full-pointer cold Compatibility first floor measured 11.760→11.149s
+on the same software-renderer computer, after the previously approved
+specialization. The measured second-floor entry fell 486.8→321.5ms;
+the immediate test ascent varied 380.5→857.0ms in that single pair.
+Do not claim universal transition or physical Windows latency improvements:
+first-frame shader compilation still dominates, and route timings include
+frame fences/readback. A separate exact shader optimization of identical
+full-screen area-visibility calls reduced isolated cold compilation
+4.577→3.763s, but repeatedly worsened lit gameplay frames by roughly
+5–7%; rejected. Another body-part ray factoring had inconsistent gains
+and was also rejected. No lighting resolution or shader effect was dropped.

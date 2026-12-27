@@ -102,6 +102,7 @@ var interaction_ctrl_stage: Node
 var save_elapsed := 0.
 var hud_elapsed := 0.
 var plan_cache := PlanCache.new()
+var room_assets:=preload("res://expedition/floor_room_assets.gd").new()
 var loading_floor := false
 var surface_recovery := HealthRecovery.new()
 var surface_recovery_run := ""
@@ -230,7 +231,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -241,7 +242,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -830,6 +831,15 @@ func _cardinal_gate_mask()->int:
 		if not floors.has(index) or (floors[index].get("exit_room_v1",false) and floors[index].get("cardinal_gates_v1",false)):mask|=1<<index
 	return mask
 
+# Only untouched and explicitly versioned procedural floors reserve the
+# entrance chamber; never reinterpret an older saved encounter roster.
+func _safe_entry_mask()->int:
+	var mask:=0
+	var floors:Dictionary=run.get("floors",{})
+	for index in Layout.PROCEDURAL_FLOOR_COUNT:
+		if not floors.has(index) or floors[index].get("safe_entry_v1",false):mask|=1<<index
+	return mask
+
 # Regeneration has an independent per-floor seed, leaving the run-wide
 # seed, other floor records, and historical layouts untouched.
 func floor_seed(index:int)->int:
@@ -859,18 +869,18 @@ func regenerate_floor()->bool:
 	run.floors.erase(index)
 	var fresh:=_state(index)
 	fresh.layout_seed=next_seed
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	var replacement:=plan_cache.obtain(index)
 	if replacement.is_empty():
 		run.floors[index]=prior
-		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 		return false
 	fresh.position=replacement.entry
 	# Current inventory and bodily state already checkpointed above. The
 	# new floor can be resumed safely even if interrupted before instantiation.
 	if store.save_run(run,true)!=OK:
 		run.floors[index]=prior
-		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 		return false
 	if is_instance_valid(tuning):tuning.hide()
 	_enter_floor(index,"entry")
@@ -883,6 +893,7 @@ func _state(index: int) -> Dictionary:
 			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,"enemy_tiers_v2":index<Layout.PROCEDURAL_FLOOR_COUNT,"exit_room_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,"cardinal_gates_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,"diagonal_masonry_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,"dungeon_lights_camps_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,
 		}
 		run.floors[index]["dungeon_fauna_v1"]=index<3
+		run.floors[index]["safe_entry_v1"]=index<Layout.PROCEDURAL_FLOOR_COUNT
 	return run.floors[index]
 
 # Geometry flags are read without creating a floor record. Unvisited
@@ -904,7 +915,8 @@ func _remember_floor_geometry(index:int,plan:Dictionary)->void:
 # Visited/previously prepared immutable plans remain cached.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	if _in_floor() and not _in_encounter() and stage.stream_rooms and not stage.room_stream_first_frame:return
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
@@ -914,12 +926,24 @@ func _prefetch_floor() -> void:
 	# and fixture placements on a private copy. Avoid initiating extra
 	# work while the player is steering or actively fighting; no stage
 	# nodes are instantiated, and no visit or prelit flag is committed.
-	if not stage is Travel or stage.is_walking or not stage._motion().is_zero_approx() or stage.entry_pending or suspended:return
+	if suspended:return
+	if stage is Travel:
+		if stage.is_walking or not stage._motion().is_zero_approx() or stage.entry_pending:return
+	elif _in_floor() and not _in_encounter():
+		# The new entry room is a useful quiet preparation window for
+		# the next floor too. Avoid any new jobs in actual nearby combat,
+		# player motion, cinematics or while this room stream is pending.
+		if stage.paused or stage.hp<=0. or stage.boss_intro_active() or not stage.pending_room_actors.is_empty() or not stage._move_vector().is_zero_approx() or stage.velocity.length_squared()>1. or stage.attack_held or stage.swing>0.:return
+		if stage.enemies.any(func(d):return d.hp>0. and d.pos.distance_to(stage.player)<360.):return
+	else:return
 	for index:int in priorities:
 		var flags:=_floor_geometry_flags(index)
 		if flags!=0 and not plan_cache.geometry_ready(index,flags):
 			plan_cache.request_geometry(index,flags)
 			return
+		var available:Dictionary=plan_cache.prepared_geometry.get(index,{}).get("plan",plan_cache.plans.get(index,{}))
+		if not available.is_empty() and available.get("safe_entry_v1",false):
+			if not room_assets.prepare_plan(available,available.entry):return
 
 # Interactive entry never waits synchronously for a cold layout job.
 # A brief modal is drawn while the previous stage stays safely paused.
@@ -928,9 +952,9 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	if plan_cache.ready(index) and floor_scene!=null:
-		_enter_floor(index,arrival)
+		_enter_floor(index,arrival,true)
 		return
 	loading_floor=true
 	pause_stage()
@@ -948,7 +972,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if not is_inside_tree():return
 	if floor_scene==null:
 		while is_inside_tree() and not encounter_preparation.floor_ready():
-			encounter_preparation.step(true)
+			encounter_preparation.step(true,true)
 			await get_tree().process_frame
 		if not is_inside_tree():return
 		floor_scene=load(FLOOR_SCENE_PATH)
@@ -961,18 +985,19 @@ func _request_floor(index: int, arrival := "entry") -> void:
 		await host.prepare_dungeon_rendering()
 	if not is_inside_tree():return
 	loading_floor=false
-	_enter_floor(index,arrival)
+	_enter_floor(index,arrival,true)
 
 func _exit_tree() -> void:
 	plan_cache.close()
+	room_assets.close()
 	encounter_preparation.close()
 
-func _enter_floor(index: int, arrival := "entry") -> void:
+func _enter_floor(index: int, arrival := "entry",interactive:=false) -> void:
 	if index<0 or index>=Layout.FLOOR_COUNT: return
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
+	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
 	var plan := plan_cache.obtain(index)
 	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
 	if plan.is_empty() or floor_scene==null:
@@ -992,9 +1017,10 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	run.location = "floor"
 	run.depth = index
 	run.max_depth = maxi(run.max_depth, index + 1)
+	var fresh:bool=not run.floors.has(index)
 	var state:=_state(index)
 	var prepared:=plan_cache.obtain_geometry(index,_floor_geometry_flags(index))
-	dungeon.configure(self,index,plan if prepared.is_empty() else prepared,state,arrival,not prepared.is_empty())
+	dungeon.configure(self,index,plan if prepared.is_empty() else prepared,state,arrival,not prepared.is_empty(),interactive and fresh and arrival=="entry")
 	if dungeon.has_method("configure_followers"):dungeon.configure_followers(run.get("followers",[]),plan.entry)
 	add_child(dungeon)
 	_update_floor_status()
@@ -2261,6 +2287,7 @@ func _restore_sleep_at(next_dawn:float)->void:
 	_update_hud()
 
 func _process(delta: float) -> void:
+	room_assets.collect()
 	if _async_encounter_picker():_advance_encounter_preparation()
 	if run.is_empty():
 		return

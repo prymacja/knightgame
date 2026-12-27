@@ -15,6 +15,7 @@ var references:Array=[]
 var requests:Array[String]=[]
 var texture_index:=0
 var script_index:=0
+var deferred_outdoor_roots:Array[String]=[]
 var scene:PackedScene
 var max_step_usec:=0
 var sun_slot:=-1
@@ -43,13 +44,13 @@ class GroundJob extends RefCounted:
 	func generate()->void:
 		image=art.ground_image(plan,extent,source,is_cancelled)
 
-func step(allow_compile:=true)->void:
+func step(allow_compile:=true,dungeon_only:=false)->void:
 	if scene!=null:return
 	var started:=Time.get_ticks_usec()
-	_step(allow_compile)
+	_step(allow_compile,dungeon_only)
 	max_step_usec=maxi(max_step_usec,Time.get_ticks_usec()-started)
 
-func _step(allow_compile:bool)->void:
+func _step(allow_compile:bool,dungeon_only:bool)->void:
 	for i in range(requests.size()-1,-1,-1):
 		var path:=requests[i]
 		var status:=ResourceLoader.load_threaded_get_status(path)
@@ -62,8 +63,20 @@ func _step(allow_compile:bool)->void:
 		if ResourceLoader.has_cached(path):references.append(load(path));continue
 		if ResourceLoader.load_threaded_request(path,"Texture2D")==OK:requests.append(path)
 	if texture_index<TEXTURES.size() or not requests.is_empty() or not allow_compile:return
+	if not dungeon_only and not deferred_outdoor_roots.is_empty():
+		# Later wilderness choices still compile every skipped root one
+		# at a time; don't shift their cost into a monolithic PackedScene.
+		references.append(load(deferred_outdoor_roots.pop_front()))
+		return
+	if dungeon_only:
+		while script_index<3:
+			deferred_outdoor_roots.append("res://"+str(SCRIPTS[script_index]))
+			script_index+=1
 	if script_index<SCRIPTS.size():
-		references.append(load("res://"+str(SCRIPTS[script_index])))
+		var path:="res://"+str(SCRIPTS[script_index])
+		var started:=Time.get_ticks_usec()
+		references.append(load(path))
+		if OS.has_environment("KNIGHTGAME_FLOOR_PREP_TRACE"):print("FLOOR_PREP ",path," ",(Time.get_ticks_usec()-started)/1000.," ms")
 		script_index+=1
 	else:scene=load(SCENE_PATH)
 

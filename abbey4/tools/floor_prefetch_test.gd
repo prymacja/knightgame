@@ -108,7 +108,7 @@ func run()->void:
 	check(demo.plan_cache.ready(0) and demo.plan_cache.plans.size()==1 and (demo.plan_cache.task_id==-1 or demo.plan_cache.job.floor_index==0),"World Map prepares exact entrance but no wasteful distant floors")
 	samples.sort();print("Moving world frame intervals ms median/p95/max ",samples[45]," / ",samples[85]," / ",samples[-1])
 	var raw:Dictionary=demo.plan_cache.obtain(0)
-	check(raw==L.generate(42,0,true,false,true,true,true,true,true,true,true,true),"Prefetched entrance is the unchanged seeded raw layout")
+	check(raw==L.generate(42,0,true,false,true,true,true,true,true,true,true,true,true),"Prefetched entrance is the unchanged seeded raw layout")
 	var flags:=Cache.GEOMETRY_DIAGONAL|Cache.GEOMETRY_LIGHTS
 	var before_geometry:Dictionary=demo.run.floors.duplicate(true)
 	deadline=Time.get_ticks_msec()+10000

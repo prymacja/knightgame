@@ -47,6 +47,10 @@ var expedition
 var depth: int
 var actor_by_id: Dictionary = {}
 var enemy_source_by_id:Dictionary={}
+var stream_rooms:=false
+var pending_room_actors:Array[Devil]=[]
+var room_stream_steps:Array[Vector2i]=[]
+var room_stream_first_frame:=false
 # Reconstructed death sites do not add save data or interfere with loot.
 var corpse_sites:Dictionary={}
 var alerted_until: Dictionary = {}
@@ -167,7 +171,7 @@ func boss_intro_pose(foe)->Dictionary:
 
 
 
-func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String, geometry_prepared:=false) -> void:
+func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String, geometry_prepared:=false,progressive:=false) -> void:
 	expedition = host
 	flow = host
 	external_display = true
@@ -175,6 +179,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	depth = floor_index
 	plan = layout
 	floor_state = state
+	stream_rooms=progressive and layout.get("safe_entry_v1",false) and not is_wilderness()
 	if not geometry_prepared and floor_state.get("diagonal_masonry_v1",false):Layout.add_diagonal_partition(plan,floor_seed(),floor_index)
 	diagonal_walls=plan.get("diagonal_walls",{})
 	has_regent = plan.get("has_regent",false)
@@ -342,6 +347,13 @@ func _ready() -> void:
 			if foe.ally_target==null and foe.mode in ["wind","lunge","chant"]:
 				foe.mode="recover"
 				foe.timer=.3
+	if stream_rooms:_mark_first_room_drawn.call_deferred()
+
+func _mark_first_room_drawn()->void:
+	if not is_inside_tree():return
+	await get_tree().process_frame
+	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
+	if is_inside_tree():room_stream_first_frame=true
 
 const PASSAGE_FADE := 80.
 
@@ -567,6 +579,8 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 		var extent:=Vector2.ONE*(rock.z+pad)
 		areas.append(Rect2(Vector2(rock.x,rock.y)-extent,extent*2.))
 	for box: Rect2 in prop_collision: areas.append(box.grow(pad))
+	if plan.has("floor_regions") and not plan.has("custom_floor") and not has_regent:
+		return _stamp_navigation_contacts(routes,pad,areas)
 	var marked:=PackedByteArray()
 	marked.resize(routes.region.size.x*routes.region.size.y)
 	for area: Rect2 in areas:
@@ -581,6 +595,45 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 				if routes.is_point_solid(cell):continue
 				var point:=routes.get_point_position(cell)
 				routes.set_point_solid(cell,_navigation_blocked(point,pad))
+	return routes
+
+# Exact local broad phase. Enumerate a wall/rock/prop only over its own
+# expanded bounds instead of scanning every collider for every cell.
+# Overlapping and sub-.1 contacts still invoke the full original oracle.
+func _stamp_navigation_contacts(routes:AStarGrid2D,pad:float,areas:Array[Rect2])->AStarGrid2D:
+	var width:=routes.region.size.x
+	var count:=PackedByteArray()
+	var borderline:=PackedByteArray()
+	count.resize(width*routes.region.size.y)
+	borderline.resize(count.size())
+	for i in areas.size():
+		var area:=areas[i]
+		var first:=Vector2i(((area.position-routes.offset)/routes.cell_size).floor())
+		var last:=Vector2i(((area.end-routes.offset)/routes.cell_size).ceil())
+		var wall:=i<walls.size()
+		var rock:=not wall and i<walls.size()+obstacles.size()
+		var circle:=Vector3.ZERO
+		if rock:circle=obstacles[i-walls.size()]
+		for y in range(maxi(0,first.y),mini(routes.region.end.y-1,last.y)+1):
+			for x in range(maxi(0,first.x),mini(routes.region.end.x-1,last.x)+1):
+				var cell:=Vector2i(x,y)
+				if routes.is_point_solid(cell):continue
+				var point:=routes.get_point_position(cell)
+				var gap:=0.
+				if wall:gap=pad-wall_gap(point,i)
+				elif rock:gap=pad+circle.z-point.distance_to(Vector2(circle.x,circle.y))
+				elif not area.has_point(point):continue
+				if (wall or rock) and gap<=0.:continue
+				var slot:=y*width+x
+				count[slot]+=1
+				if (wall or rock) and gap<=.1:borderline[slot]=1
+	for slot in count.size():
+		if count[slot]==0:continue
+		var cell:=Vector2i(slot%width,slot/width)
+		if count[slot]==1 and borderline[slot]==0:
+			routes.set_point_solid(cell,true)
+		elif _navigation_blocked(routes.get_point_position(cell),pad):
+			routes.set_point_solid(cell,true)
 	return routes
 
 func _navigation_blocked(point:Vector2,radius:float)->bool:
@@ -804,6 +857,28 @@ func _physics_process(dt:float)->void:
 	elif hp>0 and not before.is_equal_approx(player):
 		campaign_moved_seconds+=maxf(0.,dt)
 
+func _advance_room_preparation()->void:
+	if pending_room_actors.is_empty() or paused:return
+	# The first actual rendered world frame is not delayed by optional work.
+	if not room_stream_first_frame:return
+	var ranks:=Layout.room_ranks(plan,player)
+	var best:=0
+	var best_rank:=Vector2(INF,INF)
+	for i in pending_room_actors.size():
+		var actor:Devil=pending_room_actors[i]
+		var room:=Layout.room_index(plan,actor.pos)
+		var rank:=Vector2(float(ranks.get(room,1000)),actor.pos.distance_squared_to(player))
+		if rank.x<best_rank.x or (rank.x==best_rank.x and rank.y<best_rank.y):
+			best=i;best_rank=rank
+	var foe:Devil=pending_room_actors[best]
+	# Let imported native art finish while the knight can already move.
+	# Renderer/contact queries may still demand the exact resource sooner.
+	if foe.hp>0. and not expedition.room_assets.ready_for(foe.creature):return
+	pending_room_actors.remove_at(best)
+	if foe.hp>0.:
+		_prepare_enemy_resources(foe)
+	room_stream_steps.append(Vector2i(Layout.room_index(plan,foe.pos),int(best_rank.x)))
+
 func _process(dt:float) -> void:
 	# This real-delta clock runs uninterrupted across ordinary play and
 	# the paused close-up. It freezes only in unrelated paused menus.
@@ -814,6 +889,7 @@ func _process(dt:float) -> void:
 	_update_roof_daylight()
 	_refresh_stair_gate()
 	super._process(0. if boss_intro_active() else dt)
+	_advance_room_preparation()
 	_bind_dungeon_eye_shine()
 	if touch_sense!=null:touch_sense.sync(self,not boss_intro_active() and not inventory.has_torch_equipped() and not censer_light_active())
 	if paused and camp_zoom_active:
@@ -1126,7 +1202,7 @@ func _spawn() -> void:
 		# and allocating the physical route grid, never prewarm radius 23
 		# and overwrite it with an unprepared radius 58 afterward.
 		foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and source.sprite=="basilisk"
-		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
+		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)),not stream_rooms)
 		foe.aetherial=int(source.get("aetherial",0))
 		foe.incidental_wildlife=foe.creature=="crow" or (bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature))
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
@@ -1198,6 +1274,7 @@ func _spawn() -> void:
 			foe.pos=_resolve(foe.pos,foe.radius)
 		actor_by_id[source.id] = foe
 		enemies.append(foe)
+		if stream_rooms:pending_room_actors.append(foe)
 
 func god_mode() -> bool:
 	# Share the live Admin Commands toggle with the arena. Never silently

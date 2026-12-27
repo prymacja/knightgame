@@ -96,3 +96,36 @@ A new procedural floor stores `dungeon_lights_camps_v1` on first entry. The exis
 Bandits gather near their own fires, face the hearth, sit, play the lute or stand sentry. Their carried lights are stowed and most weapons out of sight until a lit player enters direct sensing range or a camp member is attacked. The group alarms together and equips its own physical, finite-fuel lights and rolled weapons; equipment, actor health/identity, corpse loot and the alarm survive save/re-entry.
 
 Run `godot --headless --path abbey4 --script res://tools/dungeon_light_furniture_test.gd` for deterministic geometry, art and real runtime/persistence; append `-- --stress --matrix-only` for a larger seed matrix. Run graphical Compatibility with `-- --runtime-only` to capture new furnitures and camp alarm.
+
+## Safe entrance and prioritized room preparation (December 27)
+
+New procedural floors and explicit admin regeneration store `safe_entry_v1`.
+The actual chamber rectangle containing the ascending stairs is reserved,
+including the clearance of enemy bodies just outside its boundary. The
+ordinary seeded roster still contains the intended 3–11 enemies, but
+placement, bandit hearth relocation and additive wildlife cannot populate
+that chamber. The new version is independent in the asynchronous cache;
+pre-existing saved floors, their kills/loot/positions and the authored
+Boss-1 are not rewritten. Enemies can still pursue or flee through the
+entrance later in play; this is a spawn rule, not an artificial safe zone.
+
+The full topology, physical props, light sources, actors, actor shadow
+indices and save ledger are authoritative immediately on entry. Only the
+expensive, non-authoritative resource preparation is streamed, prioritizing
+the actual chamber graph from the knight outwards. A reached/visible actor
+always uses its exact normal sprite and collision path even if its optional
+preparation has not completed; no rooms become temporarily traversable,
+empty, invulnerable, or unlit. Nearby demand changes priority as the player
+moves. This separation is important: holding back projected walls or
+remote caster identities would change lighting, reflected geometry, AI and
+saves. The small immutable topology is prepared on the existing worker;
+remote atlas imports advance one at a time, and exact navigation grids are
+prepared in bounded per-actor steps after the initial frame. Quiet stationary
+travel/entry also prepares the adjacent floor's pure geometry without
+committing a visit.
+
+Run `tools/room_streaming_test.gd` for the seeded placement matrix, real
+interactive entrance, actual movement, immediate full checkpoint, save/resume,
+deeper-room ordering, and exact render parity; use `-- --stress --matrix-only`
+for an expanded placement matrix and `-- --runtime-only --preview` for the
+actual Compatibility captures.

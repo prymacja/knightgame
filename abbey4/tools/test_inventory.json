@@ -1,6 +1,19 @@
 {
   "graphical": [
     {
+      "script": "room_streaming_test.gd",
+      "gpu_only": false,
+      "reason": "New safe entrance, actual movement before remote preparation, complete saves, prioritized deeper-room resources and exact native pigment/material/lit buffers.",
+      "args": [
+        "--runtime-only"
+      ],
+      "expected": [
+        "Room streaming audit:",
+        "0 failures"
+      ],
+      "timeout_seconds": 240
+    },
+    {
       "script": "floor_prefetch_test.gd", "gpu_only": false,
       "reason": "Actual keyboard World Map travel and gate, exact idle prepared masonry/fixtures, cache recipe isolation, 6,000 nearest-cell witnesses, incremental body grids, adjacent floor, checkpoint and extinguished camp persistence.",
       "args": [], "expected": ["Floor prefetch audit: 27 checks, 0 failures"], "timeout_seconds": 300

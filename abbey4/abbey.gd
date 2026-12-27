@@ -660,7 +660,7 @@ func _register_obstacles() -> void:
 	for p in fires:
 		obstacles.append(Vector3(p.x, p.y, 10))
 
-func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0,bandit_grade_cap:=2) -> void:
+func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0,bandit_grade_cap:=2,prepare_resources:=true) -> void:
 	d.creature=sprite if EnemyKind.known(sprite) else ""
 	if d.creature=="crow":d.incidental_wildlife=true
 	d.wound_seed=posmod(hash([sprite,bandit_seed]),16)
@@ -683,6 +683,10 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	d.cooldown=.9 if d.dragon or d.cantor else (.5 if not d.creature.is_empty() else 0.)
 	if d.creature=="bandit":
 		Bandits.setup(d,randi() if bandit_seed==null else int(bandit_seed),bandit_depth,bandit_grade_cap)
+	if prepare_resources:_prepare_enemy_resources(d)
+
+func _prepare_enemy_resources(d:Devil)->void:
+	var profile:=EnemyKind.combat_profile(d) if d.boss_one and d.creature=="basilisk" else EnemyKind.profile(d.creature)
 	# Prewarm the radius of every configured species, including legacy
 	# enemies and debug spawns on a previously cleared floor. The static
 	# arena still creates its two common radii; expeditions need only the

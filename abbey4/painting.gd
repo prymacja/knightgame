@@ -99,6 +99,7 @@ const BAKED_MASKS := {
 }
 var masks:Dictionary={}
 var creature_sheets:Dictionary={}
+var creature_atlases:Dictionary={}
 var gore_source_images:Dictionary={}
 var gore_image_jobs:Dictionary={}
 var gore_image_requested:Dictionary={}
@@ -2331,10 +2332,10 @@ func enemy_shadow_pose(d)->Dictionary:
 		var stride:int=ATLAS.get_meta("directions",ATLAS_STRIDE)
 		return {"frame":index/stride,"heading":(index%stride)*DIRECTIONS/stride}
 	if not d.creature.is_empty():
-		var sheet:=_creature_sheet(d.creature)
-		if sheet.is_empty(): return {}
+		var atlas:=_creature_atlas(d.creature)
+		if atlas==null:return {}
 		var info:=creature_pose(d)
-		var span:Vector2i=sheet.atlas.get_meta("clips")[info.clip]
+		var span:Vector2i=atlas.get_meta("clips")[info.clip]
 		return {"frame":span.x+clampi(floori(float(info.phase)*span.y),0,span.y-1),"heading":posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)}
 	var info:=turning_enemy_pose(d)
 	var atlas:Resource=TURNS[CHANTER if d.cantor else PENITENT]
@@ -2345,6 +2346,16 @@ func enemy_shadow_pose(d)->Dictionary:
 
 # Load one matched native pigment/material/anchor atlas and pre-baked
 # silhouette for each recovered creature. No old actor art is substituted.
+# Pose metadata is small and independent of texture uploads. The full
+# shadow registry must exist even for actors beyond the first visible room.
+func _creature_atlas(id:String)->Resource:
+	var family:String=game.EnemyKind.family(id)
+	if not creature_atlases.has(family):
+		var path:="res://art/%s_turn.tres"%family
+		if not ResourceLoader.exists(path):return null
+		creature_atlases[family]=load(path)
+	return creature_atlases[family]
+
 func _creature_sheet(id:String)->Dictionary:
 	if not creature_sheets.has(id):
 		var path:="res://art/%s_turn"%id
@@ -2358,7 +2369,7 @@ func _creature_sheet(id:String)->Dictionary:
 		# rather than uploading redundant 1:1 copies for each color.
 		var geometry_path:="res://art/%s_turn"%game.EnemyKind.family(id)
 		var spec:Texture2D=load(geometry_path+"_spec.png")
-		var atlas:Resource=load(geometry_path+".tres")
+		var atlas:Resource=_creature_atlas(id)
 		creature_sheets[id]={"texture":texture,"spec":spec,"atlas":atlas}
 		var baked_path:=geometry_path+"_hit_mask.res"
 		if ResourceLoader.exists(baked_path): masks[texture]=load(baked_path)
@@ -2371,8 +2382,8 @@ func creature_pose(d)->Dictionary:
 	# The authored idle one-shot is purely visual. AI, recoil, attacks
 	# and the dog play/wag behavior keep their existing priority.
 	if AmbientIdle.active(d):
-		var sheet:=_creature_sheet(d.creature)
-		if not sheet.is_empty() and sheet.atlas.get_meta("clips").has(d.idle_action_clip):
+		var atlas:=_creature_atlas(d.creature)
+		if atlas!=null and atlas.get_meta("clips").has(d.idle_action_clip):
 			return {"clip":d.idle_action_clip,"phase":clampf(d.idle_action_phase,0.,.999999),"facing":d.idle_action_heading}
 	if Bees.dispersing(d):
 		return {"clip":"Walk","phase":fposmod(d.stride*1.5/TAU,1.),"facing":d.strike}

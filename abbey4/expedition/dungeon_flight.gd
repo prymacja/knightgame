@@ -137,7 +137,7 @@ static func eye_centres(game,d)->PackedVector2Array:
 	var index:=int(pose.frame)*8+int(pose.heading)
 	var records:Array=eye_points.get(family,[])
 	if index<0 or index>=records.size():return points
-	var atlas:Resource=game.painting._creature_sheet(d.creature).get("atlas")
+	var atlas:Resource=game.painting._creature_atlas(d.creature)
 	if atlas==null:return points
 	var pivot:Vector2=atlas.get_meta("anchors")[index]
 	var origin:Vector2=d.pos.snapped(Vector2(2,2))-pivot*2.
@@ -174,6 +174,7 @@ static func populate(plan:Dictionary,seed_value:int,depth:int)->Array[Dictionary
 		for attempt in 96:
 			var room:Vector2=rooms[rng.randi_range(0,rooms.size()-1)]
 			var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(38.,210.)).snapped(Vector2(2,2))
+			if Layout.reserved_entry_room(plan,p,radius):continue
 			if p.distance_to(plan.entry)<215. or p.distance_to(plan.exit)<94. or p.distance_to(plan.camp)<110.:continue
 			if plan.doorways.any(func(q):return p.distance_to(q)<82.):continue
 			if not Layout._clear(p,radius+12.,plan.walls,occupied.rocks,plan) or Layout._special_reserved(plan,p,radius+12.):continue

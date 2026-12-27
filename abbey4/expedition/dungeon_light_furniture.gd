@@ -49,6 +49,7 @@ static func _ordered_sites(plan:Dictionary,sites:Array[Vector2])->Array[Vector2]
 	return copy
 
 static func _camp_fit(plan:Dictionary,at:Vector2,grid:AStarGrid2D)->bool:
+	if Layout.reserved_entry_room(plan,at,82.+EnemyKind.clearance("bandit")):return false
 	if not Layout._clear(at,30.,plan.walls,plan.rocks,plan) or Layout._special_reserved(plan,at,40.):return false
 	for p:Vector2 in [plan.camp,plan.entry,plan.exit]+plan.doorways:
 		if at.distance_to(p)<105.:return false
@@ -104,6 +105,7 @@ static func _camp_actor_sites(plan:Dictionary,center:Vector2,used:Array[Vector2]
 	for attempt in 96:
 		var theta:=rng.randf()*TAU
 		var at:Vector2=(center+Vector2.from_angle(theta)*rng.randf_range(47.,82.)).snapped(Vector2(2,2))
+		if Layout.reserved_entry_room(plan,at,EnemyKind.clearance("bandit")):continue
 		if used.any(func(other):return at.distance_to(other)<48.):continue
 		if not Layout._clear(at,24.,plan.walls,plan.rocks,plan) or Layout._special_reserved(plan,at,24.):continue
 		if plan.props.any(func(prop):return Layout._box_gap(Layout.prop_bounds(prop),at)<24.):continue
