@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:41:49+01:00 — AtEase runtime fixture follows genuine resident mount state
+
+- `abbey4/tools/at_ease_runtime_test.gd`: Windows CI selected the first three of five Town knights, although three or four now ride. Independent baseline reproduced six failed assertions: two mounted witnesses used real native saddle key z=3, one on-foot witness passed; the old test forcibly called the pedestrian-only `_stop` on riders, which live mounting dispatch never does. Run the existing duration, motion, exact cached native planted pose and exit checks for every real on-foot knight across actual initial entry and two deterministic population variants (at least three independent witnesses), and independently test that actual mounted knights pause and resume with native saddle keys and never plant a weapon. No production behavior or layout changes.
+- Two independent headless runs passed 104/104, actual Compatibility 115/115; existing settlement animal/mounted regression 17/17 headless and 21/21 actual. Original dungeon/Town rendered captures reviewed; genuine mounted equipment and hover masks retained. The first isolated Linux graphical launch reported its shader cache directory was not yet created; actual rendering and regression completed. Windows CI remains separate. Updated `documentation/combat.md`.
+
 ## 2026-12-27T17:41:00+01:00 — Measured wilderness entry latency, exact terrain and outdoor shader
 
 - The actual V-picker baseline isolated the first cold Software Compatibility shader render (22.922s of 25.332s); CPU navigation was only 3–10ms. Approved outdoor-only compilation now removes impossible roof/dungeon branches and zero-area wall sentinel visibility rays, using the original lantern source and cached derived Shader; original dungeon/flat source and resource unchanged, fallback with real roof/wall geometry. Cold click→first render 12.820s (49.4% faster), warm disk cache 4.220s vs 4.458s; no title/travel shader freeze transfer.

@@ -65,24 +65,54 @@ func run()->void:
 	town.process_mode=Node.PROCESS_MODE_DISABLED
 	check(town.ease.seconds==0.,"Surface pause clears inactivity")
 	town.process_mode=Node.PROCESS_MODE_INHERIT
-	var pop=town.inhabitants
-	for j in 3:
-		var actor:Dictionary=pop.actors.filter(func(a):return a.role=="knight")[j]
-		actor.until_ease=0.
-		pop._stop(actor,.5)
-		check(actor.at_ease and actor.wait>=5. and actor.wait<=18. and pop._pose_key(actor).z==2,"NPC knight pauses with native AtEase key")
-		pop._prepare_pose(actor,pop._pose_key(actor))
-		check(actor.pose.key.z==2 and actor.pose.pitch==2.,"Cached native knight rest pose")
-		var at:Vector2=actor.position
-		actor.wait=1.
-		pop._update_actor(actor,.5,pos)
-		check(actor.at_ease and actor.position==at,"AtEase knight does not translate")
-		actor.wait=.01
-		pop._update_actor(actor,.02,pos)
-		check(not actor.at_ease,"Knight leaves pose at end of pause")
-	var peasant:Dictionary=pop.actors.filter(func(a):return a.role=="man")[0]
-	pop._stop(peasant,.5)
-	check(not peasant.at_ease and pop._pose_key(peasant).z!=2,"Ordinary wandering actor remains unchanged")
+	var foot_count:=0
+	# The real Town now has three or four mounted knights. Test each
+	# remaining pedestrian, across the actual entry and two deterministic
+	# population variants, without changing anyone's mounted assignment.
+	# This retains at least the three original planted-pose witnesses.
+	for seed_value:int in [-1,883,884]:
+		if seed_value>=0:town._populate_settlement(seed_value,false)
+		var pop=town.inhabitants
+		var knights:Array=pop.actors.filter(func(a):return a.role=="knight")
+		var foot_knights:Array=knights.filter(func(a):return not pop._mounted(a))
+		var riders:Array=knights.filter(func(a):return pop._mounted(a))
+		check(knights.size()==5 and not foot_knights.is_empty() and not riders.is_empty(),"Town population has actual mounted and on-foot knights in entry %d"%seed_value)
+		for actor:Dictionary in foot_knights:
+			foot_count+=1
+			check(Ease.supported(actor.look),"On-foot knight has supported actual weapon")
+			actor.until_ease=0.
+			pop._stop(actor,.5)
+			check(actor.at_ease and actor.wait>=5. and actor.wait<=18. and pop._pose_key(actor).z==2,"NPC knight pauses with native AtEase key")
+			pop._prepare_pose(actor,pop._pose_key(actor))
+			check(actor.pose.key.z==2 and actor.pose.pitch==2.,"Cached native knight rest pose")
+			var at:Vector2=actor.position
+			actor.wait=1.
+			pop._update_actor(actor,.5,pos)
+			check(actor.at_ease and actor.position==at,"AtEase knight does not translate")
+			actor.wait=.01
+			pop._update_actor(actor,.02,pos)
+			check(not actor.at_ease,"Knight leaves pose at end of pause")
+		for rider:Dictionary in riders:
+			# Rider has its own real stopping/starting path. Even with the
+			# pedestrian rest timer expired, the rider stays mounted and
+			# never plants a weapon through the horse or caches a foot pose.
+			rider.until_ease=0.
+			rider.walking=false
+			rider.wait=1.
+			var at:Vector2=rider.position
+			pop._update_actor(rider,.5,pos)
+			pop._prepare_pose(rider,pop._pose_key(rider))
+			check(not rider.at_ease and rider.position==at and rider.pose.key.z==3 and rider.pose.pitch==2.,"Mounted knight pauses in the native saddle pose")
+			rider.wait=.01
+			pop._update_actor(rider,.02,pos)
+			check(not rider.at_ease and pop._mounted(rider) and pop._pose_key(rider).z==3,"Mounted knight remains in saddle after pause ends")
+		var peasants:Array=pop.actors.filter(func(a):return a.role=="man" and not pop._mounted(a))
+		check(not peasants.is_empty(),"Actual on-foot commoner available")
+		if not peasants.is_empty():
+			var peasant:Dictionary=peasants[0]
+			pop._stop(peasant,.5)
+			check(not peasant.at_ease and pop._pose_key(peasant).z!=2,"Ordinary wandering actor remains unchanged")
+	check(foot_count>=3,"At least three independently generated on-foot knight rest witnesses")
 	check(Store.export_inventory(demo.inventory)==inventory_before,"Town inactivity changes no inventory")
 	demo._open_surface("world")
 	await process_frame
