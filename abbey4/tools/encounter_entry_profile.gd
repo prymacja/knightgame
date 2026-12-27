@@ -30,11 +30,11 @@ func run()->void:
 			var recipe:Dictionary=demo._encounter_recipe(terrain)
 			var extent:Rect2=recipe.bounds.grow(192.)
 			var prep_start:=Time.get_ticks_usec()
-			while not demo.encounter_preparation.ready() or not demo.encounter_preparation.ground_ready(recipe,extent):
+			while not demo.encounter_preparation.ground_ready(recipe,extent) or demo.encounter_preparation.texture_index<demo.encounter_preparation.TEXTURES.size() or not demo.encounter_preparation.requests.is_empty():
 				if Time.get_ticks_usec()-prep_start>60000000:print("PREP TIMEOUT");quit(4);return
 				if DisplayServer.get_name()=="headless":OS.delay_msec(1)
 				await process_frame
-			print("Stationary preparation ms ",float(Time.get_ticks_usec()-prep_start)/1000.)
+			print("Stationary asynchronous ground/texture preparation ms ",float(Time.get_ticks_usec()-prep_start)/1000.)
 		var start:=Time.get_ticks_usec();v();await frames(1)
 		var menu:=(Time.get_ticks_usec()-start)/1000.;start=Time.get_ticks_usec()
 		if not Picker.click(root,demo):print("CLICK FAIL");quit(2);return

@@ -1064,9 +1064,14 @@ func _async_encounter_picker()->bool:
 
 func _advance_encounter_preparation()->void:
 	encounter_preparation.collect_ground()
-	# Resource warmup occurs while in peaceful surfaces, not during combat.
-	# One main-thread compile stage at a time; texture imports are threaded.
-	if not loading_floor and not _in_floor() and is_instance_valid(stage):encounter_preparation.step(suspended or not stage is Travel or not stage.is_walking)
+	# Imported textures can prepare while travelling. GDScript compilation
+	# runs on the main thread and can block a moving/stationary map for
+	# hundreds of milliseconds. Only compile after a real encounter choice
+	# (or the explicit dungeon preparation coroutine), never silently on
+	# one stopped movement frame or during ordinary menu interaction.
+	if not loading_floor and not _in_floor() and is_instance_valid(stage):
+		var chosen:=pending_encounter_choice!=null and not encounter_preview.is_empty() and is_instance_valid(dialog) and stage is World
+		encounter_preparation.step(chosen)
 	if encounter_preview.is_empty() or not is_instance_valid(dialog) or not stage is World:
 		_advance_idle_encounter_ground()
 		return

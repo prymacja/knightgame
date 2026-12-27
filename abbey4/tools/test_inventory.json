@@ -186,6 +186,11 @@
       "args": [], "expected": ["Outdoor specialization audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "world_preparation_test.gd", "gpu_only": false,
+      "reason": "Actual moving World Map, exact idle ground and asynchronous texture imports, V menu cancel without hidden GDScript compile, explicit bounded first actual dungeon entry.",
+      "args": [], "expected": ["World preparation audit: 7 checks, 0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "arena_expansion_test.gd", "gpu_only": false,
       "reason": "Actual queued V picker, cancellation, legacy/new deterministic bounds, terrain cache, clear central space and saved encounter restoration.",
       "args": [], "expected": ["Arena expansion and picker regression: 27 checks, 0 failures"], "timeout_seconds": 300
