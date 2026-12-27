@@ -7,7 +7,6 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
-$probeRoot = $null
 $startupWatch = [Diagnostics.Stopwatch]::StartNew()
 $previousStartupTrace = $env:KNIGHTGAME_STARTUP_TRACE
 $startupTrace = $null
@@ -249,15 +248,75 @@ try {
     Write-Host "Using Godot $version"
     Write-StartupPhase "engine_selected version=$version"
 
-    # Let Godot import project assets as part of the ordinary project launch.
-    # A separate headless editor import fails in restricted Windows profiles
-    # when Godot cannot create its per-user safe-save files, even though the
-    # project itself is writable and the game can launch normally.
-    if ($Verify) {
-        Write-Host 'Preparing project resources...'
-        Write-StartupPhase 'cache_miss_import_begin'
-        Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
-        Write-StartupPhase 'import_complete'
+    # A running game does not import a clean source project. Keep the
+    # ordinary fast path native: only inspect small import declarations and
+    # the actual named products, never hash the assets or open an editor
+    # merely to verify a warm launch. This is a readiness check, not a byte
+    # attestation. The full import and test discovery still run on -Verify.
+    function Test-ResourceCacheReady {
+        $cache = Join-Path $project '.godot'
+        $imported = Join-Path $cache 'imported'
+        foreach ($name in @('uid_cache.bin', 'global_script_class_cache.cfg')) {
+            $required = Join-Path $cache $name
+            if (-not [IO.File]::Exists($required) -or ([IO.FileInfo]::new($required)).Length -le 0) { return $false }
+        }
+        if (-not [IO.Directory]::Exists($imported)) { return $false }
+        # Enumerating product names once avoids per-product content reads.
+        $files = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+        foreach ($file in ([IO.DirectoryInfo]::new($imported)).EnumerateFiles()) {
+            if ($file.Length -gt 0) { [void]$files.Add($file.Name) }
+        }
+        $declarations = 0
+        $folders = @($project) + @([IO.Directory]::EnumerateDirectories($project) | Where-Object { [IO.Path]::GetFileName($_) -ne '.godot' })
+        foreach ($folder in $folders) {
+            $search = if ($folder -eq $project) { [IO.SearchOption]::TopDirectoryOnly } else { [IO.SearchOption]::AllDirectories }
+            foreach ($declaration in [IO.Directory]::EnumerateFiles($folder, '*.import', $search)) {
+                $declarations++
+                $text = [IO.File]::ReadAllText($declaration)
+                $entry = [regex]::Match($text, '(?m)^dest_files=\[(?<paths>[^\r\n]*)\]\s*$')
+                if (-not $entry.Success) { return $false }
+                $targets = [regex]::Matches($entry.Groups['paths'].Value, '"res://\.godot/imported/(?<file>[^"/]+)"')
+                if ($targets.Count -eq 0) { return $false }
+                foreach ($target in $targets) {
+                    if (-not $files.Contains($target.Groups['file'].Value)) { return $false }
+                }
+            }
+        }
+        return $declarations -gt 0
+    }
+
+    function Import-ProjectResources {
+        # Godot's headless editor can reject a restricted Windows profile
+        # while writing its own editor-settings safe-save. Only the editor
+        # import subprocess uses a fresh writable profile; restore the real
+        # environment before the game starts, so user:// saves/settings are
+        # never redirected or deleted. Imported resources remain in project.
+        $importProfile = Join-Path ([IO.Path]::GetTempPath()) ('Abbey4-editor-import-' + [guid]::NewGuid().ToString('N'))
+        $oldAppData = $env:APPDATA
+        $oldLocalAppData = $env:LOCALAPPDATA
+        try {
+            $env:APPDATA = Join-Path $importProfile 'Roaming'
+            $env:LOCALAPPDATA = Join-Path $importProfile 'Local'
+            [void][IO.Directory]::CreateDirectory($env:APPDATA)
+            [void][IO.Directory]::CreateDirectory($env:LOCALAPPDATA)
+            Write-Host 'Preparing project resources...'
+            Write-StartupPhase 'cache_miss_import_begin'
+            Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
+            if (-not (Test-ResourceCacheReady)) { throw 'Godot import did not produce the required project caches.' }
+            Write-StartupPhase 'import_complete'
+        } finally {
+            $env:APPDATA = $oldAppData
+            $env:LOCALAPPDATA = $oldLocalAppData
+            Remove-Item -LiteralPath $importProfile -Recurse -Force -ErrorAction SilentlyContinue
+        }
+    }
+
+    $importedThisLaunch = $false
+    if ($Verify -or -not (Test-ResourceCacheReady)) {
+        Import-ProjectResources
+        $importedThisLaunch = $true
+    } else {
+        Write-StartupPhase 'cache_ready'
     }
 
     if ($Verify) {
@@ -405,10 +464,21 @@ try {
     }
 
     Write-Host 'Starting Abbey4...'
-    Write-StartupPhase 'game_launch'
     $launchArguments = $arguments
     if ($StartupProbe) { $launchArguments += @('--headless', '--quit-after', '6') }
+    Write-StartupPhase 'game_launch'
     $game = Start-Process -FilePath $engine -ArgumentList $launchArguments -WorkingDirectory $project -Wait -PassThru
+    $reachedMenu = $startupTrace -and (Test-Path -LiteralPath $startupTrace -PathType Leaf) -and (Select-String -LiteralPath $startupTrace -Pattern 'game_menu_ready' -Quiet)
+    # A nonzero initialization exit can also indicate stale/corrupt cache
+    # bytes despite the structural fast check. A probe additionally knows
+    # whether the menu was reached even if Godot returned exit code 0.
+    # Retry only once, and never relaunch a game that displayed its menu.
+    if (-not $importedThisLaunch -and -not $reachedMenu -and ($game.ExitCode -ne 0 -or $StartupProbe)) {
+        Write-StartupPhase 'cache_repair_after_start_failure'
+        Import-ProjectResources
+        Write-StartupPhase 'game_launch'
+        $game = Start-Process -FilePath $engine -ArgumentList $launchArguments -WorkingDirectory $project -Wait -PassThru
+    }
     if ($game.ExitCode -ne 0) {
         throw "Godot exited with code $($game.ExitCode)."
     }
@@ -426,7 +496,4 @@ try {
 finally {
     $env:KNIGHTGAME_STARTUP_TRACE = $previousStartupTrace
     if ($Verify) { $env:KNIGHTGAME_VERIFY_SETTLEMENTS = $previousSettlementVerify }
-    if ($probeRoot -and (Test-Path -LiteralPath $probeRoot -PathType Container)) {
-        Remove-Item -LiteralPath $probeRoot -Recurse -Force -ErrorAction SilentlyContinue
-    }
 }

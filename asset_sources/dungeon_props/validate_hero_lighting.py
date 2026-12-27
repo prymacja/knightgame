@@ -25,8 +25,18 @@ void main() {
     vec2 world=proof_fixed ? proof_world : camera+gl_FragCoord.xy*2.;
     vec4 ink=texture(TEXTURE,uv);
     vec2 h=vec2(pixel.x,0.), v=vec2(0.,pixel.y);
+    vec3 mat=texture(material_map,uv).rgb;
+    vec3 left=vec3(0.), right=vec3(0.), up=vec3(0.), down=vec3(0.);
+    // Same exact inputs as the runtime foreground layer. Only the stone
+    // branch reads material neighbours. Preserve their order and native UV.
+    if (mat.b>.93) {
+        left=texture(material_map,uv-h).rgb;
+        right=texture(material_map,uv+h).rgb;
+        up=texture(material_map,uv-v).rgb;
+        down=texture(material_map,uv+v).rgb;
+    }
     vec3 out_ink=shade(ink.rgb,texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb,
-        texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,pixel,world,world-player+vec2(0.,24.));
+        texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,mat,left,right,up,down,uv,world,world-player+vec2(0.,24.));
     COLOR=proof_transparent && ink.a<.42 ? vec4(.06,.05,.04,1.) : vec4(out_ink,1.);
 }'''
 proof=shader(0x8B30,header+shade_fragment)

@@ -29,12 +29,7 @@ evidence, and timeouts all fail the verification. No wildcard exclusions.
 The default per-test timeout is 180 seconds; bounded exceptions and why
 are listed in `abbey4/tools/test_inventory.json`.
 
-The Windows job also invokes the real ordinary launcher twice with
-`Play.ps1 -StartupProbe`: a clean launch must write an import attestation
-and reach the actual main scene, then an unchanged launch must hit the
-cache and reach the main scene again. This short headless mode does not
-replace `-Verify` or the graphical loading audit. The normal launcher
-records its exact phases in the Git-ignored `.godot/launcher-startup-last.log`.
+The Windows job invokes the real ordinary `Play.ps1 -StartupProbe` launcher with no imported products, then an unchanged warm checkout, then a deliberately removed native menu texture product. It requires a genuine cold import, nonempty lookup/product files and the actual menu-ready trace. The warm check must skip all editor imports and preserve the product timestamp; the partial loss must import and recover the real menu. This short headless mode does not replace `-Verify` or the graphical loading audit. The normal launcher records its phases in the Git-ignored `.godot/launcher-startup-last.log`; `cache_ready` describes required-file readiness, not the older SHA attestation.
 
 A separate Linux/Xvfb production Compatibility job reads the same
 manifest and runs each registered graphical test, including the eight

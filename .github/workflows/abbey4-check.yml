@@ -28,12 +28,34 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $trace = 'abbey4/.godot/launcher-startup-last.log'
+          $cache = 'abbey4/.godot'
+          if (Test-Path -LiteralPath "$cache/imported") { throw 'Cold launcher fixture already has imported products.' }
           powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -StartupProbe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_stamp_written' -Quiet)) { throw 'Clean ordinary launch did not attest its imports.' }
+          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_miss_import_begin' -Quiet) -or
+              -not (Select-String -LiteralPath $trace -Pattern 'import_complete' -Quiet) -or
+              -not (Select-String -LiteralPath $trace -Pattern 'game_menu_ready' -Quiet)) { throw 'Clean ordinary launch did not import and reach the real menu.' }
+          # Check real generated resources, not just optimistic trace markers.
+          $declaration = Get-Content -LiteralPath 'abbey4/art/menu_ui/menu_gauntlet.png.import' -Raw
+          if ($declaration -notmatch 'path="res://([^"\r\n]+)"') { throw 'Menu import declaration missing target.' }
+          $product = Join-Path 'abbey4' $Matches[1]
+          foreach ($required in @("$cache/uid_cache.bin", "$cache/global_script_class_cache.cfg", $product)) {
+            if (-not (Test-Path -LiteralPath $required -PathType Leaf) -or (Get-Item -LiteralPath $required).Length -le 0) { throw "Cold import did not produce $required" }
+          }
+          $productTime = (Get-Item -LiteralPath $product).LastWriteTimeUtc
           powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -StartupProbe
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_hit' -Quiet)) { throw 'Unchanged ordinary launch repeated the full editor scan.' }
+          if (-not (Select-String -LiteralPath $trace -Pattern 'cache_ready' -Quiet) -or
+              -not (Select-String -LiteralPath $trace -Pattern 'game_menu_ready' -Quiet) -or
+              (Select-String -LiteralPath $trace -Pattern 'cache_miss_import_begin' -Quiet) -or
+              (Get-Item -LiteralPath $product).LastWriteTimeUtc -ne $productTime) { throw 'Unchanged ordinary launch repeated the editor import or failed to reach the menu.' }
+          # A partial cache loss is not mistaken for a healthy imported dir.
+          Remove-Item -LiteralPath $product
+          powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -StartupProbe
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Select-String -LiteralPath $trace -Pattern 'import_complete' -Quiet) -or
+              -not (Select-String -LiteralPath $trace -Pattern 'game_menu_ready' -Quiet) -or
+              -not (Test-Path -LiteralPath $product -PathType Leaf)) { throw 'Missing imported product was not repaired.' }
       - name: Verify clean import and demos
         shell: powershell
         run: |
