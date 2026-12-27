@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T01:08:05+01:00 — Final Rations apple leaf
+
+- `asset_sources/item_icons/bake.py` adds a small attached faded sage-green leaf beside the sharp brown apple stalk, retaining the existing apple, fish and thin-biscuit geometry. Rebuilt Rations cell and its manifest/contact preview only; 67 unrelated atlas cells remain byte-exact. Native audit 1,784/1,784 and actual Equipment, spawner and Provisioner 8/8 in both headless and Compatibility. Reviewed live inventory and transparent native sprite.
+
 ## 2026-12-27T00:49:54+01:00 — Refine Rations apple and biscuits
 
 - In `asset_sources/item_icons/bake.py`, painted three independently angled thin hardtack planes with one-texel sidewalls, perforated top and distinct rims. Redesigned the red apple as a rounded, shaded fruit with paired shoulders and exposed diagonal woody stalk. Dried fish geometry and count margin retained. Rebuilt only the changed Rations cell/manifest entry and updated its documentation contact cell. All 67 unrelated atlas cells and records remain byte-identical.

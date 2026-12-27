@@ -409,6 +409,12 @@ def rations(g):
     g.poly([(27,16),(28,17),(28,19),(26,21),(23,21),(25,19)],apple[2])
     g.point((26,18),apple[3]);g.point((24,20),apple[3])
     g.line([(23,15),(24,16),(26,15)],apple[0])
+    # Tiny dry stem and a separate muted sage-green leaf, on top of
+    # the fish silhouette, not extra garnish below the fruit.
+    leaf=ramp('394936 617657 849372')
+    g.poly([(26,13),(27,12),(29,12),(30,13),(28,14),(26,14)],leaf[0])
+    g.line([(27,13),(28,12),(29,13)],leaf[2])
+    g.point((28,13),leaf[1]);g.point((27,14),leaf[1])
     g.line([(24,15),(25,13),(26,12)],WOOD[1])
     g.point((26,12),WOOD[4]);g.point((25,13),WOOD[3]);g.point((24,14),WOOD[2])
     # Dried-fish surface patches stay unchanged.
