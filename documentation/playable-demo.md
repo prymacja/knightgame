@@ -1,6 +1,6 @@
 # Playable Demo
 
-Open Abbey4 in Godot 4.8 or run [Play.cmd](../abbey4/Play.cmd). Choose **Play** on the launcher. The former standalone arena is now Boss-1, the authored tenth expedition floor, reached through ordinary stairs or Navigation. The arena scene remains only as an internal developer/test fixture.
+On Windows, double-click [Play.cmd](../abbey4/Play.cmd) to find Godot 4.8 or newer and start Abbey4. If Godot is installed in a custom location, set `GODOT_BIN` to the full executable path before running the launcher. To open the project in the editor, import `abbey4/project.godot` in Godot's Project Manager. Choose **Play** on the game menu to begin. The former standalone arena is now Boss-1, the authored tenth expedition floor, reached through ordinary stairs or Navigation. The arena scene remains only as an internal developer/test fixture.
 
 ## First expedition
 

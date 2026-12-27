@@ -249,53 +249,15 @@ try {
     Write-Host "Using Godot $version"
     Write-StartupPhase "engine_selected version=$version"
 
-    # The editor's project scan used to run on every ordinary launch.
-    # A successful prior import may now be reused only when the exact
-    # executable, all project inputs, imported products and Godot's source
-    # caches still attest to the same byte fingerprint. At stamp creation
-    # provenance and SHA-256 are both captured from the identical bytes; a
-    # subsequent matching digest need not re-read imported assets for MD5.
-    # A missing/invalid stamp,
-    # failed lightweight probe or -Verify always takes the full import path.
-    $cacheFresh = $false
-    $priorInputs = ''
-    if (-not $Verify) {
-        try {
-            # On a miss, the same native process supplies the exact source
-            # snapshot it already hashed (or computes one if the stamp/cache
-            # is absent). This also allows an unchanged fresh checkout to be
-            # attested after its very first successful import.
-            # Run the verifier outside the game project: Godot otherwise
-            # initializes the pointer/HUD autoload and imports its dependent
-            # textures before the verifier, even for an empty cache.
-            $probeRoot = Join-Path ([IO.Path]::GetTempPath()) ('Abbey4-launcher-probe-' + [guid]::NewGuid().ToString('N'))
-            [void][IO.Directory]::CreateDirectory($probeRoot)
-            [IO.File]::WriteAllText((Join-Path $probeRoot 'project.godot'), "config_version=5`n[application]`nconfig/name=`"Abbey4 import verifier`"`n")
-            $probeOptions = @('--headless', '--script', ('"' + (Join-Path $project 'tools/launcher_import_cache.gd') + '"'), '--', ('"--project-root=' + $project + '"'))
-            Write-StartupPhase 'cache_probe_begin'
-            $probe = Invoke-GodotCheck 'Resource cache probe' ($probeOptions + @('--check', '--snapshot-on-miss')) -ReturnOutput -ProbeProject $probeRoot
-            $cacheFresh = $probe -match '(?m)^ABBEY_RESOURCE_CACHE_HIT\s*$'
-            if (-not $cacheFresh -and $probe -match '(?m)^ABBEY_RESOURCE_INPUTS=([0-9a-f]{64})\s*$') { $priorInputs = $Matches[1] }
-        } catch { $cacheFresh = $false; $priorInputs = '' }
-    }
-    if ($cacheFresh) {
-        Write-Host 'Project resources are current.'
-        Write-StartupPhase 'cache_hit'
-    } else {
+    # Let Godot import project assets as part of the ordinary project launch.
+    # A separate headless editor import fails in restricted Windows profiles
+    # when Godot cannot create its per-user safe-save files, even though the
+    # project itself is writable and the game can launch normally.
+    if ($Verify) {
         Write-Host 'Preparing project resources...'
         Write-StartupPhase 'cache_miss_import_begin'
         Invoke-GodotCheck 'Resource import' @('--headless', '--editor', '--import')
         Write-StartupPhase 'import_complete'
-        if (-not $Verify -and $priorInputs) {
-            # Failure to record the optimization must never prevent launch.
-            try {
-                $stampResult = Invoke-GodotCheck 'Resource cache attestation' ($probeOptions + @('--write', ("--expected-input=" + $priorInputs))) -ReturnOutput -ProbeProject $probeRoot
-                if ($stampResult -match '(?m)^ABBEY_RESOURCE_CACHE_WRITTEN\s*$') { Write-StartupPhase 'cache_stamp_written' }
-                else { Write-StartupPhase 'cache_stamp_rejected' }
-            } catch { Write-StartupPhase 'cache_stamp_failed' }
-        } elseif (-not $Verify) {
-            Write-StartupPhase 'cache_stamp_no_snapshot'
-        }
     }
 
     if ($Verify) {

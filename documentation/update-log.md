@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:23:46+01:00 — Make fresh Godot launches direct
+
+- Normal `Play.cmd` launches now let Godot start the project and handle its first asset import, instead of requiring a separate headless editor import and cache probe that can fail in restricted Windows profiles. Explicit `-Verify` keeps its import and verification flow.
+- Updated the playable-demo quickstart with the Windows launcher, Godot 4.8+ discovery, `GODOT_BIN` fallback and editor import path. A real `Play.cmd` launch reached `game_menu_ready` on Godot 4.8; no test suite was run.
+- Affected: `abbey4/Play.ps1`, `documentation/playable-demo.md`, `documentation/update-log.md`.
+
 ## 2026-12-27T17:14:03+01:00 — Raven bill curves downward
 
 - Following the profile review, revised the two-jaw model to bow the distal upper ridge and shared mandible seam downward, retaining the already approved black pigment, independent wedge tail, width/length, body and flight poses. All 12 side idle profiles now descend 2–3 native pixels from the substantial proximal ridge to a connected tip at row 33 instead of the previous horizontal row 31; all 24 diagonal idle profiles preserve the physical curve under perspective foreshortening. The head stops just above the ground-contact plane during Peck rather than forcing the curved bill through the floor. Rebuilt all 272 paired directional poses, 34 physical caster and solar frames in place, exact hit masks and preview bank. All 1,330 unrelated caster frames byte-identical; stable ID, body scale and gameplay unchanged. Affected `asset_sources/passive_wildlife/bake_crow.py`, `Crow.blend`, paired crow assets, shared caster archive, enemy/source guides and `crow_test.gd`.
