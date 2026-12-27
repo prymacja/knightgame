@@ -141,8 +141,9 @@ func compare_reticle(raw:Image,box:Rect2,kind:int,fill:float,frame:int,condition
 	for y in Organ.NATIVE:
 		for x in Organ.NATIVE:
 			var expected:=ring.get_pixel(x,y)
-			if x>=4 and x<36 and y>=4 and y<36:
-				var ink:=organ.get_pixel(x-4,y-4)
+			var pad:=(Organ.NATIVE-Organ.ORGAN_NATIVE)/2
+			if x>=pad and x<pad+Organ.ORGAN_NATIVE and y>=pad and y<pad+Organ.ORGAN_NATIVE:
+				var ink:=organ.get_pixel(x-pad,y-pad)
 				if ink.a>.999:expected=ink
 			if expected.a<.999:continue
 			for dx in 2:
@@ -150,7 +151,7 @@ func compare_reticle(raw:Image,box:Rect2,kind:int,fill:float,frame:int,condition
 					var actual:=raw.get_pixelv(Vector2i(box.position)+Vector2i(x*2+dx,y*2+dy))
 					matches+=1
 					if not same_color(actual,expected):mismatch+=1
-	return matches>4000 and mismatch==0
+	return matches>2800 and mismatch==0
 
 func compare_organs(game,raw:Image)->bool:
 	var b:Array=game.hud.organ_layout().rings
@@ -213,11 +214,11 @@ func organ_art_audit()->void:
 		var screen:=Rect2(0,0,1280,720)
 		fits=fits and screen.encloses(layout.crest) and layout.crest.position==Art.CREST_AT and screen.encloses(layout.name_rect) and layout.name_rect.position.x>=layout.crest.end.x and layout.rings.size()==3
 		for i in 3:
-			fits=fits and screen.encloses(layout.rings[i]) and layout.rings[i].size==Organ.SIZE and not layout.name_rect.intersects(layout.rings[i]) and layout.rings[i].position.x==Art.CREST_AT.x and layout.rings[i].position.y==Art.CREST_AT.y+Art.CREST_SIZE+Organ.SPACING+i*(Organ.SIZE.y+Organ.SPACING)
+			fits=fits and screen.encloses(layout.rings[i]) and layout.rings[i].size==Organ.SIZE and not layout.name_rect.intersects(layout.rings[i]) and layout.rings[i].position.x==Art.CREST_AT.x+(Art.CREST_SIZE-Organ.SIZE.x)*.5 and layout.rings[i].position.y==Art.CREST_AT.y+Art.CREST_SIZE+Organ.SPACING+i*(Organ.SIZE.y+Organ.SPACING)
 			if i>0:fits=fits and not layout.rings[i].intersects(layout.rings[i-1])
-	check(fits and short.crest==long_name.crest and short.rings==long_name.rings and " ".join(long_name.lines)==long_label and Organ.full_name({"name":"John","cognomen":"The Brave"})=="Sir John the Brave","Fixed original upper-left crest and reticles; full knight identity wraps without moving or clipping them")
+	check(Organ.SIZE.x<Art.CREST_SIZE and Organ.SIZE.x==Organ.NATIVE*Organ.PITCH and absf(Art.CREST_SIZE/64.-1.2)<.02 and fits and short.crest==long_name.crest and short.rings==long_name.rings and " ".join(long_name.lines)==long_label and Organ.full_name({"name":"John","cognomen":"The Brave"})=="Sir John the Brave","Fixed original upper-left crest and reticles; full knight identity wraps without moving or clipping them")
 	var camp:=Organ.layout(Menu.FONT,long_label,true)
-	var compact:bool=camp.crest==short.crest and camp.rings[0].position.x==Art.CREST_AT.x and camp.rings[0].position.y>=camp.name_rect.end.y and camp.rings[2].end.x<300.
+	var compact:bool=camp.crest==short.crest and camp.rings[0].position.x==Art.CREST_AT.x+(Art.CREST_SIZE-Organ.SIZE.x)*.5 and camp.rings[0].position.y>=camp.name_rect.end.y and camp.rings[2].end.x<300.
 	for i in range(1,3):
 		compact=compact and camp.rings[i].position.y==camp.rings[0].position.y and camp.rings[i].position.x==camp.rings[i-1].end.x+Organ.SPACING
 	check(compact,"Dungeon camp reserves a compact top-left organ row while retaining the original crest")
@@ -266,16 +267,16 @@ func run()->void:
 	var rim_start:=Time.get_ticks_usec()
 	var display:=Art.crest_display(icon)
 	var reduced:=original.duplicate()
-	reduced.resize(64,64,Image.INTERPOLATE_NEAREST)
-	check(display.get_size()==Vector2(64,64) and display.get_image().get_data()==reduced.get_data(),"HUD crest is exactly half linear size, nearest sampled from unchanged 128px source")
+	reduced.resize(Art.CREST_SIZE,Art.CREST_SIZE,Image.INTERPOLATE_NEAREST)
+	check(display.get_size()==Vector2.ONE*Art.CREST_SIZE and display.get_image().get_data()==reduced.get_data(),"HUD crest nearest-sampled 76px, approximately 20 percent larger than the prior 64px display")
 	check(icon.get_image().get_size()==Vector2i(128,128) and icon.get_image().get_data()==original.get_data(),"Downsampling never mutates the canonical cached Creator source, including the headless renderer")
 	var rim:=Art.crest_frame(display).get_image()
 	print("Native crest rim build: ",float(Time.get_ticks_usec()-rim_start)/1000.," ms")
 	var intact:=true
-	for y in 64:
-		for x in 64:
+	for y in Art.CREST_SIZE:
+		for x in Art.CREST_SIZE:
 			if reduced.get_pixel(x,y).a>.5:intact=intact and rim.get_pixel(x+Art.CREST_RIM,y+Art.CREST_RIM).a==0.
-	check(intact and rim.get_used_rect().has_area() and rim.get_size()==Vector2i(68,68),"Gold rim is entirely outside the source silhouette and cannot obscure crest pigments")
+	check(intact and rim.get_used_rect().has_area() and rim.get_size()==Vector2i.ONE*(Art.CREST_SIZE+2*Art.CREST_RIM),"Gold rim is entirely outside the source silhouette and cannot obscure crest pigments")
 	native_meter_audit(Art.HEALTH_SIZE,Art.HEALTH_TINT)
 	native_meter_audit(Art.STAMINA_SIZE,Art.STAMINA_TINT)
 	var joins:=Art.PITCH==2. and Art.HEALTH_SIZE.y==Art.STAMINA_SIZE.y and Art.HEALTH_SIZE.x>Art.STAMINA_SIZE.x and audit_join(icon)

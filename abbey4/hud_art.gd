@@ -7,7 +7,7 @@ extends RefCounted
 const Menu=preload("res://menu_theme.gd")
 const PITCH:=2.
 const CREST_AT:=Vector2(12,12)
-const CREST_SIZE:=64
+const CREST_SIZE:=76 # 64 * 1.2, rounded to the closest even logical extent
 const CREST_RIM:=2
 # Both bars share one x anchor and only two logical pixels between them.
 # Additional native columns extend behind the reduced crest; meter pixel pitch is unchanged.

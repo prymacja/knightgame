@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T11:12:14+01:00 — Resize live crest and organ HUD
+
+- `abbey4/hud_art.gd` increases the fixed crest display from 64 to 76 logical pixels, the nearest even dimension to +20%, while retaining the original 128-pixel Creator source. `organ_hud.gd` uses compact 32-native-texel/64-logical-pixel rings and 24-native-texel organ poses, aligned beneath the crest center with the same two-pixel pitch. All reticles are narrower than the crest; native depletion, heartbeat, hover and name/color behavior remain intact.
+- Updated combat guide and real HUD tests. Headless HUD 46/46, actual Compatibility HUD 55/55 and dungeon camp 61/61, including all 303 depletion states, long identity, alternate styles, compact camp row, loot/throwables and common resolutions. Reviewed the actual CRT-composited gameplay capture.
+
 ## 2026-12-27T10:47:04+01:00 — Boss-1 lighting and title correction
 
 - abbey4/abbey.gd, lantern.gdshader, and art/basilisk_boss_receiver.png register the large actor's original pose normals and reconstructed physical XY/Z receivers for all 400 directional cells. The reproducible asset_sources/basilisk/receiver_depth.py projects the existing shadow voxel surfaces into the original alpha exactly: 486,521 opaque texels, zero missing rays; no enemy source art or ordinary profile changes. High neutral roof lighting follows the shaft axis above the comb, reducing the unnatural washed-out overlay without flattening the original feathers.

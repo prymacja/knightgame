@@ -4,9 +4,10 @@ extends RefCounted
 # viewport pixels; the frame and depletion cells share that same grid
 # regardless of zoom, stretch scale or current visual preset.
 const PITCH:=2.
-const NATIVE:=40
-const SIZE:=Vector2(80,80)
-const ORGAN_NATIVE:=32
+const NATIVE:=32
+const SIZE:=Vector2(64,64)
+const SOURCE_NATIVE:=32
+const ORGAN_NATIVE:=24
 const HUDArt=preload("res://hud_art.gd")
 const CREST_SIZE:=float(HUDArt.CREST_SIZE)
 const CREST_AT:=HUDArt.CREST_AT
@@ -59,17 +60,15 @@ static func layout(font:Font,label:String,camp:=false)->Dictionary:
 	var lines:=_name_lines(font,label)
 	var text_width:=0.
 	for line in lines:text_width=maxf(text_width,_text_width(font,line))
-	# Restore the exact original crest anchor, independent of name length.
-	# Align the wider organ cells with its left edge: centering them would
-	# push the left rim into the dark outer CRT margin.
+	# The original crest anchor stays fixed. Smaller medallions center
+	# beneath its footprint on the two-logical-pixel native grid.
 	var crest:=Rect2(CREST_AT,Vector2.ONE*CREST_SIZE)
-	# Long imported identities may wrap past the crest's lower edge.
-	# In that case clear the wider reticle column as well.
-	var name_x:=CREST_SIZE+12. if lines.size()*NAME_LINE<=CREST_SIZE+SPACING else SIZE.x+8.
+	# The identity clears both the wider crest and the narrower column.
+	var name_x:=CREST_SIZE+12.
 	var name_at:=crest.position+Vector2(name_x,maxf(0.,(CREST_SIZE-lines.size()*NAME_LINE)*.5))
 	var name_rect:=Rect2(name_at,Vector2(text_width,lines.size()*NAME_LINE))
 	var rings:Array[Rect2]=[]
-	var top:=crest.position+Vector2(0.,CREST_SIZE+SPACING)
+	var top:=crest.position+Vector2((CREST_SIZE-SIZE.x)*.5,CREST_SIZE+SPACING)
 	# Dungeon camp's left follower panel needs the rest of the vertical
 	# space. Keep the same three native rings readable in a compact row
 	# during that modal view, restoring the combat stack on leaving.
@@ -85,7 +84,7 @@ static func ring_level(fill:float)->int:
 	return clampi(roundi(fill*100.),1,99)
 
 static func ring_pixel(kind:int,at:Vector2i,level:int)->Color:
-	var p:=Vector2(at)-Vector2(19.5,19.5)
+	var p:=(Vector2(at)-Vector2.ONE*(float(NATIVE)-1.)*.5)*(40./float(NATIVE))
 	var radius:=p.length()
 	if radius>19.65:return Color.TRANSPARENT
 	var threshold:int=BAYER[(at.x&3)+(at.y&3)*4]
@@ -116,7 +115,11 @@ static func ring(kind:int,level:int)->Texture2D:
 static func pose_image(kind:int,frame:int)->Image:
 	var key:=Vector2i(kind,frame)
 	if not source_poses.has(key):
-		source_poses[key]=SHEETS[kind].get_image().get_region(Rect2i(frame*ORGAN_NATIVE,0,ORGAN_NATIVE,ORGAN_NATIVE))
+		# Reduce each original pose independently to a compact native
+		# cell, never resize its shared source or magnify with fractional pitch.
+		var image:Image=SHEETS[kind].get_image().get_region(Rect2i(frame*SOURCE_NATIVE,0,SOURCE_NATIVE,SOURCE_NATIVE))
+		image.resize(ORGAN_NATIVE,ORGAN_NATIVE,Image.INTERPOLATE_NEAREST)
+		source_poses[key]=image
 	return source_poses[key]
 
 static func organ(kind:int,frame:int,condition:float)->Texture2D:
@@ -145,7 +148,7 @@ static func organ(kind:int,frame:int,condition:float)->Texture2D:
 							break
 					var lum:=ink.get_luminance()
 					var dark:=Color(.07+lum*.17,.019+lum*.045,.017+lum*.035)
-					if rim:dark=Color("63322b").lerp(dark,.25)
+					if rim:dark=Color("50271f").lerp(dark,.25)
 					ink=ink.lerp(dark,t)
 				else:
 					var lum:=ink.get_luminance()
