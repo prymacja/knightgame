@@ -306,3 +306,26 @@ actual Compatibility captures of two Boss wall mounts, each lit and unlit,
 matched all twelve full native pigment/material/lit buffers byte-for-byte;
 13/13 capture checks in each process. The focused ordered-membership audit
 passed 4/4 headless. Windows hardware has not been measured.
+
+### Survey-grid proof reuse
+
+The ordinary map survey still runs at the same .15s interval and visits
+exactly the same 32-unit cells in the same order. Only unmapped cells within
+the original 126-unit distance invoke the existing solver. Cache the exact
+geometry-only centre clearance on the current Floor; cache the separate
+exact player-to-centre visibility result only for the current unrounded
+player position. Both caches clear on obstacle registration, including
+actual crate/prop destruction and rubble removal, and cannot reach a new
+floor or the persistent state. No cell becomes surveyed on speculation.
+
+Six actual seeded moving/stationary paired traces (60–120 survey ticks each)
+compare the entire map ledger **and insertion order every tick** against an
+independent original survey implementation. Representative second-run
+medians: moving Floor 1 66.624→10.007ms, Floor 5 24.958→6.288ms, Boss 8.397→4.622ms;
+stationary Floor 1 2.060→1.548ms, Floor 5 120.907→3.729ms, Boss 8.277→1.720ms.
+The difficult stationary Floor 5 saves ~0.98ms per actual 150ms survey tick,
+not 0.98ms every rendered frame. The final independent rerun confirms gains
+(123.831→4.225ms for stationary Floor 5). Focused test 27/27, actual prop
+and rubble removal, invalidation, checkpoint/re-entry, irregular geometry
+693/693 and floor persistence 52/52. Map data/sequence, UI, geometry,
+visibility and saves unchanged; no rendering engine edits.

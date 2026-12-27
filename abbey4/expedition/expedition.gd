@@ -2320,9 +2320,9 @@ func _survey_ground() -> void:
 			if mapped.has(cell):
 				continue
 			var point := bounds.position + (Vector2(cell) + Vector2(.5, .5)) * cell_size
-			if stage.player.distance_to(point) > 126. or not Layout.inside_floor(stage.plan,point):
+			if stage.player.distance_to(point) > 126.:
 				continue
-			if stage._resolve(point, 11.).distance_to(point) < .1 and stage._clear_path(stage.player, point):
+			if stage.survey_cell_visible(point):
 				mapped[cell] = true
 
 func _survey_map() -> Control:

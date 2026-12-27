@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "wall_mount_batch_test.gd", "gpu_only": false,
+      "reason": "Actual lit and unlit Boss room wall torches and native pigment, material and lit buffers; headless exact original wall-major order, reversed and duplicate fixtures.",
+      "args": ["--preview"], "expected": ["Wall mount batch audit: 13 checks, 0 failures"], "timeout_seconds": 240
+    },
+    {
       "script": "room_streaming_test.gd",
       "gpu_only": false,
       "reason": "New safe entrance, actual movement before remote preparation, complete saves, prioritized deeper-room resources and exact native pigment/material/lit buffers.",

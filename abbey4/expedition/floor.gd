@@ -60,6 +60,12 @@ var rubble_swing := -1
 var prop_collision: Array[Rect2]=[]
 var prop_slots:Dictionary={}
 var prop_hit_swings:Dictionary={}
+# Only native survey grid centres enter this transient floor-local cache.
+# Contact validity is geometry-only; visibility also belongs to one exact
+# player position. Both are discarded with any obstacle registration.
+var survey_clearance:Dictionary={}
+var survey_rays:Dictionary={}
+var survey_origin:=Vector2.INF
 const TORCH_FLAME = TorchFlame.ATLAS
 const WALL_TORCH = preload("res://art/wall_torch.png")
 const CANDLES := [preload("res://art/candle_0.png"), preload("res://art/candle_1.png"), preload("res://art/candle_2.png")]
@@ -484,6 +490,20 @@ func _clear_path(a:Vector2,b:Vector2,margin:=0.0)->bool:
 		var hi:=t0.max(t1)
 		if maxf(0.,maxf(lo.x,lo.y))<minf(1.,minf(hi.x,hi.y)): return false
 	return true
+
+# The map uses exact existing solver/ray semantics, including asymmetric
+# walls and fragile props. Keeping the two proofs apart allows moving
+# players to reuse already-tested centres while stationary players avoid
+# repeating unchanged blocked rays. This changes neither save nor fog rules.
+func survey_cell_visible(point:Vector2)->bool:
+	if not survey_clearance.has(point):
+		survey_clearance[point]=Layout.inside_floor(plan,point) and _resolve(point,11.).distance_to(point)<.1
+	if not survey_clearance[point]:return false
+	if survey_origin!=player:
+		survey_origin=player
+		survey_rays.clear()
+	if not survey_rays.has(point):survey_rays[point]=_clear_path(player,point)
+	return survey_rays[point]
 
 func _resolve_player(pos: Vector2) -> Vector2:
 	# Leave the north edge of horizontal walls at the original clearance.
@@ -946,6 +966,9 @@ func prop_visual(prop:Dictionary)->Dictionary:
 	return prop
 
 func _register_obstacles() -> void:
+	survey_clearance.clear()
+	survey_rays.clear()
+	survey_origin=Vector2.INF
 	obstacles.clear()
 	for rock: Vector3 in rocks:
 		if rock.z > 0.:

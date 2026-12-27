@@ -5,6 +5,7 @@ extends SceneTree
 # graphical captures are made from the ordinary game scene, not mock art.
 var checks:=0
 var failures:=0
+var capture_dir:=""
 func _initialize()->void:run.call_deferred()
 func check(ok:bool,label:String)->void:
 	checks+=1
@@ -39,13 +40,16 @@ func sample(stage,positions:Array[Vector2],caption:String)->void:
 	check(exact,"Original wall/fixture order and exact membership: "+caption)
 func capture(stage,name:String)->void:
 	stage._process(0.);await frames(5);await RenderingServer.frame_post_draw
-	var prefix:=OS.get_environment("MOUNT_CAPTURE_DIR").path_join(name)
+	var prefix:=capture_dir.path_join(name)
 	for tuple:Array in [["-lit",stage.lit],["-pigment",stage.world_buffer],["-material",stage.surface_buffer]]:
 		var image:Image=tuple[1].get_texture().get_image()
 		check(image.get_width()>0,"Actual native "+name+tuple[0])
 		image.save_png(prefix+tuple[0]+".png")
 func run()->void:
-	var capture_only:=OS.has_environment("MOUNT_CAPTURE_DIR")
+	capture_dir=OS.get_environment("MOUNT_CAPTURE_DIR")
+	if "--preview" in OS.get_cmdline_user_args() and capture_dir.is_empty():capture_dir=OS.get_temp_dir().path_join("wall-mount-audit-"+str(Time.get_ticks_usec()))
+	var capture_only:=not capture_dir.is_empty() and DisplayServer.get_name()!="headless"
+	if capture_only:DirAccess.make_dir_recursive_absolute(capture_dir)
 	change_scene_to_file("res://game_flow.tscn");await frames()
 	var flow=current_scene;flow.open_destination("expedition");await frames()
 	var demo=flow.active;demo.store.directory="user://mount-batch-"+str(Time.get_ticks_usec());demo.seed_text="42";demo._start_run();await frames();demo.set_process(false)
