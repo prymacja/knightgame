@@ -89,7 +89,7 @@ func run()->void:
 		var result:=oracle.pixels_for(copied,"AtEase",0,2)
 		check(preview.portrait.texture.get_image().get_data()==result.image.get_region(result.used).get_data(),"Changed cloak pixel exact independent render")
 		await frames()
-		if DisplayServer.get_name()!="headless":root.get_texture().get_image().save_png("/tmp/gauntlet-ui-shop-hire.png")
+		if DisplayServer.get_name()!="headless":check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("gauntlet-ui-shop-hire.png"))==OK,"Actual hire preview saved in platform temp")
 		for i in 16:
 			copied.id="synthetic-"+str(i)
 			preview.clear_offer();preview.show_offer(copied)

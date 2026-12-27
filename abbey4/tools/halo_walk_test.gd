@@ -92,7 +92,7 @@ func run()->void:
 					Art.paint_halo(source,material,Rig.ANCHOR,r.j.neck,r.j.fore,r.mirror)
 					if r.j.has("bow"):Devotion.warp(source,material,Rig.ANCHOR,r.j.bow,true)
 					check(source.get_data()==r.halo_img.get_data(),"Exact native halo attachment "+motion)
-	sheet.save_png("/tmp/halo-walk-final.png")
+	check(sheet.save_png(OS.get_temp_dir().path_join("halo-walk-final.png"))==OK,"Native halo contact sheet saved in platform temp")
 	var studio:=Studio.new()
 	root.add_child(studio);await process_frame
 	var idx:int=studio.entity_values.find("angel")
@@ -109,7 +109,7 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		area.queue_redraw()
 		await process_frame;await RenderingServer.frame_post_draw
-		check(root.get_texture().get_image().save_png("/tmp/halo-walk-actual.png")==OK,"Actual detached test screenshot")
+		check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("halo-walk-actual.png"))==OK,"Actual detached test screenshot")
 	area.queue_free();studio.queue_free()
 	print("Halo walk: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)

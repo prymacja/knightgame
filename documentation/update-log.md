@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:00:22+01:00 — Portable regression screenshot destinations
+
+- Windows CI passed all 2,211 Censer assertions on 377cdac but rejected its Linux-only literal screenshot path. Use Godot's platform-native temporary directory for every hardcoded test PNG destination, including Censer, Halo, hire preview and Horse Equipment. Assert successful artifact export instead of silently ignoring it. No game runtime, assets, shaders, or acceptance checks changed. Actual Linux headless Censer 2,212/2,212 and Halo 1,986/1,986; actual Compatibility Censer 2,214/2,214, Halo 1,987/1,987, hire 19/19 and horse equipment with explicit preview 46/46. Verified written PNG files. Physical Windows CI pending.
+
+Affected: `abbey4/tools/{censer_swing_test,halo_walk_test,ui_shop_hire_gauntlet_test,horse_equipment_test}.gd`, `documentation/update-log.md`.
+
 ## 2026-12-27T16:30:16+01:00 — Versioned upper-tier roof fissure regression
 
 - The Windows explicit launcher tail contained a stale first-floor-only live witness. Retain the original unversioned seeded checks; validate the real versioned floor 1/2/3/4 aperture counts of 3/2/1/0, exact packed geometry/slants and wet pool registries, zero unused slots, noon and midnight behavior, exact reopened floor-two state, and an unversioned legacy floor-three restore with no ceiling source. No runtime lighting, layout, save or native assets changed.

@@ -60,7 +60,7 @@ func run()->void:
 			var finish:=Art.ground_world(forward,hand,Art.ACTIVE_LAST)/Vector2(1.,.51)
 			var sign:=1. if hand=="right_arm" else -1.
 			check(start.dot(side)*sign>25. and finish.dot(side)*sign < -25.,"Strike traverses both flanks")
-	sheet.save_png("/tmp/censer-lateral-sheet.png")
+	check(sheet.save_png(OS.get_temp_dir().path_join("censer-lateral-sheet.png"))==OK,"Native censer contact sheet saved in platform temp")
 	var studio:=Studio.new()
 	root.add_child(studio)
 	await process_frame
@@ -80,7 +80,7 @@ func run()->void:
 	if DisplayServer.get_name()!="headless":
 		area.queue_redraw()
 		await process_frame;await RenderingServer.frame_post_draw
-		check(root.get_texture().get_image().save_png("/tmp/censer-lateral-test-area.png")==OK,"Actual detached test screenshot")
+		check(root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("censer-lateral-test-area.png"))==OK,"Actual detached test screenshot")
 	area.queue_free();studio.queue_free()
 	await process_frame
 	change_scene_to_file("res://game_flow.tscn")
@@ -150,6 +150,6 @@ func run()->void:
 		click(g,MOUSE_BUTTON_LEFT,true);click(g,MOUSE_BUTTON_LEFT,false);tick(g,Art.ACTIVE_LAST)
 		g.settings.global_light=.6;g._process(0.);g.painting.queue_redraw()
 		await process_frame;await RenderingServer.frame_post_draw
-		check(g.lit.get_texture().get_image().save_png("/tmp/censer-lateral-actual.png")==OK,"Actual dungeon swing capture")
+		check(g.lit.get_texture().get_image().save_png(OS.get_temp_dir().path_join("censer-lateral-actual.png"))==OK,"Actual dungeon swing capture")
 	print("Censer swing: ",checks," checks, ",failures," failures")
 	quit(1 if failures>0 else 0)

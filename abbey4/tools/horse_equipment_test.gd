@@ -180,9 +180,8 @@ func run()->void:
 		if "--preview" in OS.get_cmdline_user_args():
 			await RenderingServer.frame_post_draw
 			var shot:=root.get_texture().get_image()
-			var folder:=OS.get_environment("TEMP")
-			if folder.is_empty():folder="/tmp"
-			shot.save_png(folder.path_join("horse-equipment-verified.png"))
+			var folder:=OS.get_temp_dir()
+			check(shot.save_png(folder.path_join("horse-equipment-verified.png"))==OK,"Horse Equipment preview saved in platform temp")
 		check(top.icon!=null and lower.icon!=null,"Actual equipped horse icon textures")
 		var barding:=HorseArt.icon_image("horse_armor")
 		check(lower.icon.get_size()==Vector2(32,32) and lower.icon.get_image().get_data()==barding.get_data() and lower.texture_filter==CanvasItem.TEXTURE_FILTER_NEAREST,"Actual equipped Barding uses the authored native dark steel illustration")
@@ -202,8 +201,7 @@ func run()->void:
 		await frames()
 		if DisplayServer.get_name()!="headless" and "--preview" in OS.get_cmdline_user_args():
 			await RenderingServer.frame_post_draw
-			var folder:=OS.get_environment("TEMP")
-			if folder.is_empty():folder="/tmp"
-			root.get_texture().get_image().save_png(folder.path_join("barding-spawner-verified.png"))
+			var folder:=OS.get_temp_dir()
+			check(root.get_texture().get_image().save_png(folder.path_join("barding-spawner-verified.png"))==OK,"Barding Item Spawner preview saved in platform temp")
 	print("Horse Equipment audit: %d checks, %d failures"%[checks,failures])
 	quit(1 if failures>0 else 0)
