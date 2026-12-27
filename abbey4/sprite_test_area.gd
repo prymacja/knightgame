@@ -513,7 +513,7 @@ func _draw()->void:
 	var foot:Vector2=(player-Vector2(0,lift)).snapped(Vector2(2,2))
 	if elderly: _elderly_shadow(foot)
 	var dest:=Rect2(foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.)
-	if (attack_left>0. or bandit_preview and pose_clip in ["Across","Jab"]) and not civilian and active_weapon!="torch":
+	if (attack_left>0. or bandit_preview and pose_clip in ["Across","Jab"]) and not civilian and active_weapon!="torch" and not pose_clip.ends_with("Jab"):
 		var fade:=1.-smoothstep(.705,1.,float(pose_frame)/13. if bandit_preview else _attack_phase())
 		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
 	draw_texture_rect(preview_texture,dest,false)

@@ -12,7 +12,7 @@ const Tactics=preload("res://enemy_tactics.gd")
 const DAMAGE:=.42
 const PUSH:=75.
 const STAMINA:=8.
-const MARGIN:=7.
+const MARGIN:=11.
 const FRAME_TIME:=Art.FRAME_TIME
 var game
 var time:=0.
@@ -144,7 +144,7 @@ func _contacts(a:Vector2,b:Vector2)->void:
 		hits[d]=true
 		var damage:=DAMAGE
 		var blocked:=false
-		if d.creature=="bandit":
+		if d.creature=="bandit" and d.mode!="helpless":
 			var protection:Dictionary=Bandit.incoming(game,d,damage,game.player)
 			damage=protection.damage;blocked=protection.blocked
 		if game._skeleton_blocks(d,game.player):
@@ -156,7 +156,7 @@ func _contacts(a:Vector2,b:Vector2)->void:
 		if blocked:
 			game.painting.impact_sparks(point-Vector2(0,20),away,4)
 			continue
-		damage=Kind.weapon_strike_damage(d.creature,d.hp,damage)
+		damage=d.hp if d.mode=="helpless" else Kind.weapon_strike_damage(d.creature,d.hp,damage)
 		if damage>0.:game._sfx("blunt",-15.,1.16)
 		d.hp-=damage
 		d.hurt=maxf(d.hurt,.075)

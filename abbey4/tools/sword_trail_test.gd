@@ -169,6 +169,7 @@ func game_contacts() -> void:
 	game.inventory.body.right_arm="sword"
 	game.inventory.body.left_arm="shield"
 	var scene=game.painting
+	scene.contact_margin_enabled=false # exact original ink/zone retirement audit; separate margin audit tests widened contact
 	scene.trace_headless()
 	var r:Rig=scene.knight
 	check(r.j.frame==9 and scene.tracing,"Actual game did not render held strike")

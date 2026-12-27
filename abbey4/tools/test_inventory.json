@@ -21,6 +21,11 @@
       "args": [], "expected": ["Crow audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "combat_refinements_test.gd", "gpu_only": false,
+      "reason": "Actual native expanded weapon masks, lodged thrust and no trails, airborne invulnerability, wound balance/migration and increasing material-exact blood pigment.",
+      "args": [], "expected": ["Combat refinements audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "creator_live_preview_test.gd", "gpu_only": false,
       "reason": "Live Creator identity, exact three-direction plain-tunic appearance, small-window geometry and confirmation data.",
       "args": [], "expected": ["Creator live preview audit:", "0 failures"], "timeout_seconds": 180

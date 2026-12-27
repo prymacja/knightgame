@@ -164,7 +164,9 @@ func sample_tick(g,party,enemy,frame:int,compare:bool)->int:
 	var hits:=0
 	for a in party.actors:
 		party._contact_at(a,frame)
+		g.painting.contact_margin_enabled=false # verify exact cached base path
 		var result:int=g.painting.follower_hit_zone(party.contact,a.pos,enemy)
+		g.painting.contact_margin_enabled=true
 		if result>0:hits+=1
 		if compare:
 			var expected:=reference_hit(g.painting,party.contact,a.pos,enemy)

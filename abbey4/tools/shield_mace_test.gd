@@ -163,6 +163,7 @@ func live_contact()->void:
 	game.inventory.body.right_arm="mace"
 	game.inventory.body.left_arm="shield"
 	var scene=game.painting
+	scene.contact_margin_enabled=false # exact original ink/zone retirement audit; separate margin audit tests widened contact
 	scene.trace_headless()
 	var m:Rig=scene.knight
 	check(m.weathered_mace_sweep and m.j.frame==9 and scene.tracing,"Actual game did not render tattered held mace")

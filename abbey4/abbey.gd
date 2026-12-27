@@ -56,6 +56,7 @@ enum Phase { READY, FIGHT, REST, WON, DEAD }
 class Devil:
 	var aetherial:=0 # visual-only, Normal by default
 	var boss_one:=false # stable Boss-1 instance only; not a species flag
+	var wound_seed:=0
 	var pos: Vector2
 	var velocity := Vector2.ZERO
 	var facing := -1.0
@@ -400,6 +401,14 @@ var mace_hit_cooldown:=0.
 var sharpness_wear_swing:=-1
 var attack_linger_frames_left := 0
 var attack_pose_hold := false
+# A genuine flesh contact retires the stabbing hit mask immediately.
+# The arm stays extended for a short actual-time hold, then withdraws.
+const STAB_LODGED_SECONDS:=.24
+const STAB_EXTENSION_PHASE:=.644
+var stab_lodged_swing:=-1
+var stab_hold_left:=0.
+var stab_pending_target:Devil
+var stab_pending_velocity:=Vector2.ZERO
 var hold_direction := Vector2.RIGHT
 const Cut = preload("res://blade.gd")
 var cut := 0
@@ -635,6 +644,7 @@ func _register_obstacles() -> void:
 func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0,bandit_grade_cap:=2) -> void:
 	d.creature=sprite if EnemyKind.known(sprite) else ""
 	if d.creature=="crow":d.incidental_wildlife=true
+	d.wound_seed=posmod(hash([sprite,bandit_seed]),16)
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
 	d.elite=d.dragon or d.creature=="drake"
@@ -1387,7 +1397,7 @@ func _combat_step(dt:float)->void:
 		holding=false
 	elif bash_remaining>0.:
 		direction=bash_direction
-	elif (swing<=0 or cut!=Cut.THRUST or dodge>0 or dodge_queue>0) and mouse_in_window and (aimed or phase != Phase.READY or holding or attack_queue > 0 or bash_queued):
+	elif not _stab_contact_closed() and (swing<=0 or cut!=Cut.THRUST or dodge>0 or dodge_queue>0) and mouse_in_window and (aimed or phase != Phase.READY or holding or attack_queue > 0 or bash_queued):
 		var aim_offset := _aim_offset()
 		if aim_offset.length()>9.:
 			direction = aim_offset.normalized()
@@ -1619,7 +1629,7 @@ func _launch_jump()->void:
 	dash_dir=jump_queued_direction
 	jump_speed=JUMP_DISTANCE*settings.jump_distance/jump_duration
 	impulse=Vector2.ZERO
-	invulnerable=.19
+	invulnerable=maxf(invulnerable,jump_duration)
 	_spend_stamina(settings.jump_cost)
 
 func _knight(dt: float, movement: Vector2, holding: bool) -> void:
@@ -1633,10 +1643,24 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		painting.sword_touched.clear()
 		painting.clear_head_contacts()
 		painting.sword_motion=null
-	var pose_locked:=attack_linger_frames_left>0
+	var lodging:=_stab_lodged()
+	var pose_locked:=attack_linger_frames_left>0 or lodging
+	# Do not freeze velocity/ballistics in the air; the native arm hold is
+	# independent of the jump arc. Grounded recovery remains committed.
+	if lodging:
+		stab_hold_left=maxf(0.,stab_hold_left-dt)
+		attack_linger_frames_left=0
+		if stab_hold_left<=0.:
+			# Preserve each weapon's original physical impulse, but
+			# apply it on the yank instead of pushing a lodged foe away
+			# from the still-outstretched tip.
+			if stab_pending_target!=null and stab_pending_target.hp>0. and stab_pending_target in enemies:
+				stab_pending_target.velocity=stab_pending_velocity
+			stab_pending_target=null
+			stab_pending_velocity=Vector2.ZERO
 	attack_pose_hold=pose_locked
 	# Count in fixed physics ticks so the slider is stable at any display FPS.
-	if pose_locked:
+	if pose_locked and attack_linger_frames_left>0:
 		attack_linger_frames_left-=1
 	if god_mode():
 		hp=100
@@ -1691,7 +1715,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		else:
 			jump_prepare=0. if god_mode() else maxf(0.,jump_prepare-dt)
 			if jump_prepare<=0.:_launch_jump()
-	elif not censer_swing.active() and not throwables.active() and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
+	elif not lodging and not censer_swing.active() and not throwables.active() and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
 		jump_effort_rate=effort_rate()
 		jump_queued_direction=queued_dir if queued_dir!=Vector2.ZERO else direction
 		jump_prepare_total=JUMP_PREP_BASE*(1./jump_effort_rate-1.)
@@ -1710,6 +1734,10 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		cut=Cut.attack_cut(attack_weapon,swing_alt,slash_index)
 		swing_duration=Cut.attack_duration(attack_weapon,swing_alt)
 		swing = swing_duration
+		stab_lodged_swing=-1
+		stab_hold_left=0.
+		stab_pending_target=null
+		stab_pending_velocity=Vector2.ZERO
 		attack_linger_frames_left=0
 		attack_pose_hold=false
 		queued_stab = false
@@ -1739,6 +1767,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if jump_grounded_busy() and not player_mounted():speed=0.
 	if swing > 0:
 		speed *= 0.32
+		if lodging and dodge<=0. and not player_mounted(): speed=0.
 		var previous := swing
 		var recoil:=_mace_recoiling()
 		var release_time:=Cut.release_time(_strike_weapon())
@@ -1749,10 +1778,10 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			var endpoint:=release_time*(.126/.285 if cut==Cut.THRUST else .1824/.285)
 			var rate:=_active_effort(attack_effort_rate)
 			swing=maxf(0.,swing-dt*settings.attack_speed*rate) if recoil else _effort_clock(swing,dt*settings.attack_speed,rate,release_time,endpoint)
-			if not recoil and previous>endpoint and swing<=endpoint:
+			if not recoil and not _stab_contact_closed() and previous>endpoint and swing<=endpoint:
 				attack_linger_frames_left=roundi(settings.attack_linger_frames)
 				hold_direction=direction
-		attack_pose_hold=attack_linger_frames_left>0
+		attack_pose_hold=attack_linger_frames_left>0 or _stab_lodged()
 		if not recoil and previous > release_time and swing <= release_time:
 			var heavy:=_strike_weapon() in ["mace","battle_axe","halberd"]
 			_sfx("heavy" if heavy else "slash",-9. if heavy else -12.,1.09 if cut==Cut.THRUST else .87)
@@ -1763,7 +1792,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 			if dodge<=0. and not player_mounted():
 				impulse += direction * (175. if cut==Cut.THRUST else 221.*float(settings.slash_step))
 			flash = 0.48
-		if not recoil and not Cut.recoils(_strike_weapon()) and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
+		if not recoil and not _stab_contact_closed() and not Cut.recoils(_strike_weapon()) and DisplayServer.get_name()=="headless" and swing_phase()>=4./14.:
 			painting.trace_headless()
 			_sweep()
 			painting.traced_id=-1
@@ -1844,10 +1873,35 @@ func _start_mace_recoil(enemy) -> void:
 	painting.sword_motion=null
 	painting.bind_mace_impact()
 
+func _stab_contact_closed()->bool:
+	return swing>0. and stab_lodged_swing==swing_id
+
+func _stab_lodged()->bool:
+	return _stab_contact_closed() and stab_hold_left>0.
+
+func _lodge_stab()->void:
+	if _stab_contact_closed():return
+	stab_lodged_swing=swing_id
+	stab_hold_left=STAB_LODGED_SECONDS
+	# The Jab is extended at pose 8. Keep the true animation clock ready
+	# for the retracting fraction after the hold, not a second windup.
+	swing=Cut.release_time(_strike_weapon())*(1.-(STAB_EXTENSION_PHASE-.285)/.715)
+	attack_linger_frames_left=0
+	attack_pose_hold=true
+	hold_direction=direction
+	if dodge<=0. and not player_mounted():
+		impulse=Vector2.ZERO
+		velocity=Vector2.ZERO
+	painting.tracing=false
+	painting.traced_id=-1
+	painting.sword_motion=null
+
 func swing_phase() -> float:
 	# Baked attacks have 14 poses. Index 9 completes the stroke.
 	if _mace_recoiling():
 		return mace_recoil_phase*smoothstep(0.,1.,clampf(swing/mace_recoil_duration,0.,1.))
+	if _stab_lodged():
+		return STAB_EXTENSION_PHASE
 	if attack_pose_hold:
 		return .705
 	var release_time:=Cut.release_time(_strike_weapon())
@@ -1865,7 +1919,12 @@ func swing_phase() -> float:
 func _sweep(mounted_contacts:Dictionary={}) -> void:
 	var weapon:=_strike_weapon()
 	if Cut.recoils(weapon) and mace_recoil_swing==swing_id: return
+	if mounted_contacts.is_empty() and _stab_contact_closed():return
+	var physical_stab:=mounted_contacts.is_empty() and cut==Cut.THRUST and weapon in ["sword","spear","halberd"]
 	var targets:=enemies
+	if physical_stab:
+		targets=enemies.duplicate()
+		targets.sort_custom(func(a,b):return player.distance_squared_to(a.pos)<player.distance_squared_to(b.pos))
 	if Cut.recoils(weapon):
 		# Enemy display order isn't hit order. Pick the earliest swept
 		# head sample, including several newly crossed poses this tick.
@@ -1901,7 +1960,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 		var applied_damage:=base_damage*strike_condition_factor
 		if has_method("player_attack_speed_multiplier"):applied_damage*=float(call("player_attack_speed_multiplier"))
 		var blocked:=false
-		if d.creature=="bandit":
+		if d.creature=="bandit" and d.mode!="helpless":
 			var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
 			applied_damage=protection.damage
 			blocked=protection.blocked
@@ -1911,7 +1970,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			applied_damage=0.
 			if Skeletons.modular(d):Skeletons.wear_shield(d)
 		elif Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
-		applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
+		applied_damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage,blocked)
 		d.hp-=applied_damage
 		if not blocked and applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut")
 		if weapon=="torch" and applied_damage>0. and not blocked and d.hp>0.:ignite_enemy(d)
@@ -1950,17 +2009,25 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			# rather than silently deleting it; only the shove is stronger.
 			d.velocity=thrust_axis*Cut.MOUNTED_POLEARM_PUSH*settings.stab_push*1.40*(.65 if d.elite else 1.)
 			d.charge_push=d.velocity.length_squared()>1.
-		elif not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"]):
-			d.velocity=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
+		elif not committed and (inner_hit or sword_hit or weapon in ["mace","spear","halberd","battle_axe","torch"] or physical_stab):
+			var push:Vector2=(direction if cut==Cut.THRUST else offset.normalized())*force*(.55 if d.elite else 1.)
+			if physical_stab and dodge<=0. and not player_mounted() and d.hp>0.:
+				stab_pending_target=d
+				stab_pending_velocity=push
+				d.velocity=Vector2.ZERO
+			else:d.velocity=push
 		if d.hp <= 0:
 			_finish_enemy_death(d,axis)
 		elif not committed and not EnemyTactics.wounded_toad_in_air(d) and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.landing_phase=-1.
 			d.mode = "stagger"
-			d.timer = 0.19
+			d.timer = STAB_LODGED_SECONDS+.19 if physical_stab else .19
 			d.stagger_time = d.timer
 		if d.hp>0. and d.creature not in ["skeleton","bee_swarm"]:painting.burst(d.pos-Vector2(0,22),axis,false)
+		if physical_stab and applied_damage>0.:
+			_lodge_stab()
+			break
 		if Cut.recoils(weapon):
 			# Contact comes from the actual intersecting native weapon/foe
 			# pixel, not the enemy's center. A successful strike alone sparks.
@@ -1988,14 +2055,14 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 		if Skeletons.modular(d):Skeletons.wear_shield(d)
 		painting.impact_sparks(painting.follower_contact_point,axis,8)
 		return
-	if d.creature=="bandit":
+	if d.creature=="bandit" and d.mode!="helpless":
 		var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
 		if protection.blocked:
 			painting.impact_sparks(painting.follower_contact_point,axis,8)
 			return
 		applied_damage=protection.damage
 	if Skeletons.modular(d):applied_damage=Skeletons.armor_damage(d,applied_damage)
-	applied_damage=EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
+	applied_damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,applied_damage)
 	d.hp-=applied_damage
 	if applied_damage>0.:_sfx("blunt" if weapon in ["mace","torch"] else "cut",-18.)
 	if weapon=="torch" and applied_damage>0. and d.hp>0.:ignite_enemy(d)
@@ -2879,6 +2946,9 @@ func _intercept_extended_guard(d:Devil,previous:float,wind:float)->bool:
 	return true
 
 func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
+	# From takeoff through the last airborne tick, even a raised guard
+	# cannot consume stamina/condition or transmit a physical hit.
+	if dodge>0.:return
 	if BeeSwarm.untouchable(d) and (BeeSwarm.dispersing(d) or d.mode=="dead" or inventory.body.head=="beekeeper_hat"):return
 	var raw_damage:float=_enemy_attack_damage(d)
 	if invulnerable > 0 and not guard:
@@ -2941,6 +3011,7 @@ func _receive(d: Devil, guard_hit:=Vector2.INF) -> void:
 	if venom and hp>0:poison_player()
 
 func _apply_hit_damage(raw_damage:float,toward:Vector2,d:Devil)->void:
+	if dodge>0.:return
 	if BeeSwarm.untouchable(d) and (BeeSwarm.dispersing(d) or d.mode=="dead" or inventory.body.head=="beekeeper_hat"):return
 	# A landed hit cannot be evaded by completing an equipment swap on
 	# this frame. Cancel before applying damage/wear to the current gear.

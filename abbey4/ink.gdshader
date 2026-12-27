@@ -77,8 +77,47 @@ bool hidden_by_masonry(vec2 foot,vec2 point) {
 	return false;
 }
 
+// Blotches are anchored to native sprite coordinates. A coarse patch
+// rank and finer irregular edge form clustered old/dried blood rather
+// than RGB noise or a flashing monochrome hurt overlay. Health loss
+// monotonically reveals additional covered pigment cells.
+float stain_hash(vec2 p,float seed) {
+	vec3 v=fract(vec3(p.x,p.y,seed)*.1031);
+	v+=dot(v,v.yzx+33.33);
+	return fract((v.x+v.y)*v.z);
+}
+float stain_patch(vec2 cell,vec2 offset,float size,float seed) {
+	vec2 block=floor((cell+offset)/size);
+	vec2 center=block*size-offset+vec2(.5+size*.7*stain_hash(block,seed+3.),.5+size*.7*stain_hash(block,seed+7.));
+	float edge=length((cell-center)*vec2(.82,1.08));
+	return stain_hash(block,seed)*.82+edge*.075;
+}
+vec3 wound_pigment(vec3 base,vec2 native,float health_loss,float seed) {
+	vec2 cell=floor(native);
+	// Two offset coarse fields overlap, avoiding a single regular grid
+	// of spots without per-pixel neighbourhood loops/trigonometry.
+	float rank=min(stain_patch(cell,vec2(0.),5.,seed),stain_patch(cell,vec2(3.,4.),7.,seed+19.));
+	rank+=stain_hash(cell,seed+11.)*.09;
+	float cover=step(rank,health_loss*.69);
+	float grain=stain_hash(cell,seed+13.);
+	float shade=dot(base,vec3(.2126,.7152,.0722));
+	vec3 dark_blood=vec3(.17,.038,.025)+vec3(.36,.055,.039)*shade;
+	dark_blood*=.82+.24*grain;
+	return mix(base,dark_blood,cover*(.69+.20*grain));
+}
+
 void fragment() {
 	vec4 tint=encoded_tint;
+	float wounds=0.;
+	float wound_seed=0.;
+	// A separate encoded red marker is decoded before all original
+	// sprite/prop/status branches; material draws never carry it.
+	if (!materials && tint.r>=16.) {
+		float marker=tint.r-16.;
+		wound_seed=floor(marker*.5);
+		wounds=marker-wound_seed*2.;
+		tint.r=1.;
+	}
 	int view_slot=-1;
 	// Green has only an integer marker added. Restore the exact input
 	// tint before ordinary wall/prop/actor material and status decoding.
@@ -197,6 +236,7 @@ void fragment() {
 		COLOR = vec4(prop_material ? data : stamp.rgb*vec3(tint.rg,1.),(tint.a<1. && !materials) ? stamp.a : step(.5,stamp.a));
 	} else {
 		vec4 texel = texture(TEXTURE, UV, -0.65);
+		if (wounds>.001) texel.rgb=wound_pigment(texel.rgb,canvas_position,wounds,wound_seed);
 		texel.a = smoothstep(0.13,0.83,texel.a);
 		// Both passes use pigment density to open the dark voids between ribs.
 		// Keep the sockets and crown intact. The material tag stays discrete

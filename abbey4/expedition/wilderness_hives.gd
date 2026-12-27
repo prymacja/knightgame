@@ -135,8 +135,10 @@ static func overlaps(canvas,hive:Dictionary)->bool:
 	var a:=hive_art(hive)
 	if a.is_empty():return false
 	var dest:=rect(hive)
-	var area:Rect2=dest.intersection(canvas._active_trace_box())
-	if not area.has_area():return false
+	var active:Rect2=canvas._active_trace_box()
+	if not active.has_area():return false
+	var area:Rect2=dest.intersection(active)
+	if not area.has_area() and (not canvas.contact_margin_enabled or not dest.intersects(active.grow(canvas._weapon_margin_radius()*2.))):return false
 	var size:Vector2i=canvas.knight.spark.get_size()
 	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
 		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
@@ -148,6 +150,15 @@ static func overlaps(canvas,hive:Dictionary)->bool:
 			if canvas.knight.spark.get_pixelv(local).a>.13 or canvas._sword_motion_zone(local)!=0 or canvas._mace_motion_hit(local):
 				canvas.prop_contact_point=p
 				return true
+	if canvas.contact_margin_enabled:
+		var margin_area:Rect2=dest.intersection(active.grow(canvas._weapon_margin_radius()*2.))
+		var margin:BitMap=canvas._build_contact_margin()
+		for y in range(floori(margin_area.position.y*.5),ceili(margin_area.end.y*.5)):
+			for x in range(floori(margin_area.position.x*.5),ceili(margin_area.end.x*.5)):
+				var p:=Vector2(x*2+1,y*2+1)
+				if margin_area.has_point(p) and canvas._margin_hit(p,margin,canvas.trace_top) and a.image.get_pixelv(Vector2i((p-dest.position)*.5)).a>.5:
+					canvas.prop_contact_point=p
+					return true
 	return false
 
 # A tiny passive emitter: continuous, differently phased wandering orbits,

@@ -1074,6 +1074,8 @@ func _spawn() -> void:
 			# An old in-flight attack was a grounded bite, not a new leap.
 			if not record.has("canid_leap") and foe.mode in ["wind","recover","stagger"]:
 				foe.canid_leap=false;foe.canid_leap_ready=false;foe.canid_warn_left=0.
+		if EnemyKind.health_retuned(foe.creature):
+			foe.hp=EnemyKind.restored_health(foe.creature,record,foe.max_hp,float(source.get("hp_scale",1.)))
 		if foe.creature=="skeleton":
 			foe.hp=Skeletons.restored_health(record,foe.max_hp,float(source.get("hp_scale",1.)))
 		if foe.creature=="giant_toad":
@@ -1768,6 +1770,7 @@ func snapshot() -> void:
 			status.bear_rear_interrupted=foe.bear_rear_interrupted
 		if foe.creature=="bandit":status.bandit_data=foe.bandit_data.duplicate(true)
 		if foe.creature=="skeleton":status.skeleton_max_hp=foe.max_hp
+		if EnemyKind.health_retuned(foe.creature):status.balance_max_hp=foe.max_hp
 		if Skeletons.modular(foe):status.skeleton_data=foe.skeleton_data.duplicate(true)
 		status.burn_remaining=foe.burn_remaining
 		status.burn_tick=foe.burn_tick

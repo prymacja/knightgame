@@ -143,6 +143,7 @@ func run()->void:
 	g.exploration=true;g.phase=g.Phase.FIGHT;g.mouse_in_window=false
 	g.hp=100;g.dodge=0.;g.settings.godmode=false
 	scene=g.painting
+	scene.contact_margin_enabled=false
 	var legacy:Array[float]=[]
 	var production:Array[float]=[]
 	var contact_count:=0

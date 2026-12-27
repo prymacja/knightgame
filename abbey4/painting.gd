@@ -289,6 +289,115 @@ var trace_top:=Vector2.ZERO
 var mask_only:=false
 var contact_trace_only:=false
 const INNER_SCALE:=0.922
+# Two original art texels (four world units) of invisible forgiveness.
+# Keep the visual ink and its exact/ranked contact path unchanged.
+const WEAPON_MARGIN_PX:=2
+var contact_margin_enabled:=true # exact legacy benchmark can disable only the extension
+var contact_margin:BitMap
+var follower_margin_cache:Dictionary={}
+
+func _weapon_margin_radius()->int:
+	return WEAPON_MARGIN_PX+int(game._strike_weapon()=="spear" and game.swing_alt and game.cut!=game.Cut.THRUST)
+
+func _build_contact_margin()->BitMap:
+	if not contact_margin_enabled:return null
+	if contact_margin!=null:return contact_margin
+	var source:Image=knight.spark
+	var mask:=BitMap.new()
+	mask.create_from_image_alpha(source,.13)
+	var size:=source.get_size()
+	if sword_motion!=null and sword_motion_id==game.swing_id:
+		if sword_motion_is_mace:
+			for i:int in knight.tip_motion_cells:mask.set_bit(i%size.x,i/size.x,true)
+		elif knight.split_sword_sweep and knight.motion_bounds.has_area():
+			var motion:=sword_motion.get_data()
+			var bounds:Rect2i=knight.motion_bounds.intersection(Rect2i(Vector2i.ZERO,size))
+			for y in range(bounds.position.y,bounds.end.y):
+				for x in range(bounds.position.x,bounds.end.x):
+					if motion[y*size.x+x]>0:mask.set_bit(x,y,true)
+	mask.grow_mask(_weapon_margin_radius(),Rect2i(Vector2i.ZERO,size))
+	contact_margin=mask
+	return mask
+
+func _margin_hit(world:Vector2,mask:BitMap,top:Vector2)->bool:
+	if mask==null:return false
+	var local:=Vector2i(((world-top)*.5).floor())
+	return Rect2i(Vector2i.ZERO,mask.get_size()).has_point(local) and mask.get_bitv(local)
+
+func _cell_offsets(radius:=WEAPON_MARGIN_PX)->Array[Vector2i]:
+	var offsets:Array[Vector2i]=[]
+	for y in range(-radius,radius+1):
+		for x in range(-radius,radius+1):
+			if x*x+y*y<=radius*radius:offsets.append(Vector2i(x,y))
+	return offsets
+
+# Actual overlap is always tried first. A near-miss qualifies only if an
+# original neighboring weapon cell exists; no enlarged enemy collider or
+# weapon art. The physical line of sight still gates damage in _sweep.
+func _trace_margin_enemies(full_sword:bool,torch_jab:bool,head_contacts:Dictionary={})->void:
+	if not contact_margin_enabled:return
+	var active:=_active_trace_box()
+	if not active.has_area():return
+	var margin_area:=active.grow(float(_weapon_margin_radius())*2.)
+	var bounds:=Rect2i(Vector2i.ZERO,knight.spark.get_size())
+	var offsets:=_cell_offsets(_weapon_margin_radius())
+	for enemy in enemy_poses:
+		if enemy.last_hit==game.swing_id or enemy.hp<=0. or Bees.untouchable(enemy) or touched.get(enemy,-1)==game.swing_id:continue
+		var data:Array=enemy_poses[enemy]
+		var overlap:=margin_area.intersection(data[0])
+		if not overlap.has_area():continue
+		var mask:=_build_contact_margin()
+		var body:=_mask(data[1])
+		var inv:Transform2D=data[2]
+		var region:Rect2=data[3]
+		var first:=Vector2i((overlap.position*.5).floor())
+		var last:=Vector2i((overlap.end*.5).ceil())
+		var best_zone:=Wardrobe.SwordZone.NONE
+		var best_rank:=2147483647
+		var best_point:=Vector2.INF
+		for y in range(first.y,last.y):
+			for x in range(first.x,last.x):
+				var point:=Vector2(x*2+1,y*2+1)
+				if not _margin_hit(point,mask,trace_top):continue
+				var sample:Vector2=inv*point-data[4]+region.position
+				if not region.has_point(sample) or not body.get_bitv(Vector2i(sample)):continue
+				var cell:=Vector2i(((point-trace_top)*.5).floor())
+				if full_sword:
+					# Preserve body/tip distinction at the expanded edge by
+					# consulting its actual original neighboring cells.
+					for offset:Vector2i in offsets:
+						var at:=cell+offset
+						if not bounds.has_point(at):continue
+						var zone:int=knight.sword_zone_at(at)
+						var motion_zone:int=_sword_motion_zone(at)
+						if zone==Wardrobe.SwordZone.BODY or motion_zone==Wardrobe.SwordZone.BODY:
+							best_zone=Wardrobe.SwordZone.BODY;break
+						if zone==Wardrobe.SwordZone.TIP or motion_zone==Wardrobe.SwordZone.TIP:best_zone=Wardrobe.SwordZone.TIP
+					if best_zone==Wardrobe.SwordZone.NONE:continue
+				if not head_contacts.is_empty():
+					# Dilation cannot invent a new head sample/rank.
+					var rank:=2147483647
+					for offset:Vector2i in offsets:
+						rank=mini(rank,int(head_contacts.get(cell+offset,2147483647)))
+					if rank<best_rank:
+						best_rank=rank;best_point=point
+				elif torch_jab:
+					var rank:=roundi((trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)).distance_squared_to(point))
+					if rank<best_rank:best_rank=rank;best_point=point
+				else:best_point=point
+				if best_point.is_finite() and (not full_sword or best_zone==Wardrobe.SwordZone.BODY) and head_contacts.is_empty() and not torch_jab:break
+			if best_point.is_finite() and (not full_sword or best_zone==Wardrobe.SwordZone.BODY) and head_contacts.is_empty() and not torch_jab:break
+		if not best_point.is_finite():continue
+		touched[enemy]=game.swing_id
+		if full_sword:sword_touched[enemy]=Vector2i(game.swing_id,best_zone)
+		if not head_contacts.is_empty():
+			head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best_rank)
+			inner_touched[enemy]=game.swing_id
+			contact_points[enemy]=best_point
+		elif torch_jab:
+			head_touched[enemy]=Vector2i(game.swing_id,best_rank)
+			contact_points[enemy]=best_point
+
 
 func _mask(tex:Texture2D) -> BitMap:
 	if BAKED_MASKS.has(tex): return BAKED_MASKS[tex]
@@ -314,8 +423,9 @@ func _active_trace_box()->Rect2:
 
 func overlaps_rock(p: Vector2,r: float) -> bool:
 	var box:=Rect2(p-Vector2.ONE*r*1.5,Vector2.ONE*r*3.)
-	var area:=box.intersection(_active_trace_box())
-	if not area.has_area(): return false
+	var active:=_active_trace_box()
+	if not active.has_area() or not box.intersects(active.grow(_weapon_margin_radius()*2. if contact_margin_enabled else 0.)):return false
+	var area:=box.intersection(active)
 	var edge:=Masonry.rock_outline(p,r,Masonry.Wear.stream(p,17))
 	for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
 		for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
@@ -324,6 +434,16 @@ func overlaps_rock(p: Vector2,r: float) -> bool:
 			if (knight.spark.get_pixelv(local).a>.13 or _sword_motion_zone(local)!=Wardrobe.SwordZone.NONE or _mace_motion_hit(local)) and Geometry2D.is_point_in_polygon(point,edge):
 				prop_contact_point=point
 				return true
+	if contact_margin_enabled:
+		area=box.intersection(_active_trace_box().grow(_weapon_margin_radius()*2.))
+		if area.has_area():
+			var margin:=_build_contact_margin()
+			for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
+				for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
+					var point:=Vector2(x*2+1,y*2+1)
+					if _margin_hit(point,margin,trace_top) and Geometry2D.is_point_in_polygon(point,edge):
+						prop_contact_point=point
+						return true
 	return false
 
 # Strike the actual registered pigment silhouette, including the raised
@@ -333,7 +453,9 @@ func overlaps_prop(prop:Dictionary) -> bool:
 	if not tracing or not DungeonProps.load_atlases(): return false
 	var sprite:=DungeonProps.dest(prop)
 	var size:=knight.spark.get_size()
-	var area:=sprite.intersection(_active_trace_box())
+	var active:=_active_trace_box()
+	if not active.has_area():return false
+	var area:=sprite.intersection(active)
 	if not area.has_area(): return false
 	var image:=DungeonProps.atlas_image(prop)
 	var origin:=DungeonProps.cell(prop).position
@@ -367,6 +489,16 @@ func overlaps_prop(prop:Dictionary) -> bool:
 			if image.get_pixelv(Vector2i((Vector2(world_x,world_y)-sprite.position)*.5)+origin).a>.5:
 				prop_contact_point=Vector2(world_x,world_y)
 				return true
+	if contact_margin_enabled:
+		area=sprite.intersection(_active_trace_box().grow(_weapon_margin_radius()*2.))
+		if area.has_area():
+			var margin:=_build_contact_margin()
+			for y in range(floori(area.position.y*.5),ceili(area.end.y*.5)):
+				for x in range(floori(area.position.x*.5),ceili(area.end.x*.5)):
+					var point:=Vector2(x*2+1,y*2+1)
+					if sprite.has_point(point) and _margin_hit(point,margin,trace_top) and image.get_pixelv(Vector2i((point-sprite.position)*.5)+origin).a>.5:
+						prop_contact_point=point
+						return true
 	return false
 
 # Include fresh steel movement, never an old discarded fan. The game
@@ -486,6 +618,7 @@ func _trace_head_stroke(box:Rect2)->void:
 		head_touched[enemy]=Vector2i(game.swing_id,head_trace_serial*1024+best)
 		contact_points[enemy]=best_point
 		inner_touched[enemy]=game.swing_id
+	_trace_margin_enemies(false,false,contacts)
 
 func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	if enemy.hp<=0. or Bees.untouchable(enemy) or not game.enemies.has(enemy):return 0
@@ -508,7 +641,7 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	if not ink_box.has_area():return 0
 	var box:=Rect2(top+Vector2(ink_box.position)*2.,Vector2(ink_box.size)*2.)
 	var overlap:=box.intersection(data[0])
-	if not overlap.has_area():return 0
+	if not overlap.has_area() and (not contact_margin_enabled or not box.grow(WEAPON_MARGIN_PX*2.).intersects(data[0])):return 0
 	var body:=_mask(data[1])
 	var inv:Transform2D=data[2]
 	var region:Rect2=data[3]
@@ -529,9 +662,36 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 			follower_contact_point=pixel
 			if hit==Wardrobe.SwordZone.BODY:return hit
 			zone=hit
+	# The immutable follower contact signature is shared by the margin
+	# bitmap; one cache entry serves an entire synchronized party.
+	if zone==0 and contact_margin_enabled:
+		var expanded:=box.grow(WEAPON_MARGIN_PX*2.).intersection(data[0])
+		if expanded.has_area():
+			var key:=str(model.last_contact)
+			var margin:BitMap=follower_margin_cache.get(key)
+			if margin==null:
+				margin=BitMap.new()
+				margin.create_from_image_alpha(model.spark,.13)
+				margin.grow_mask(WEAPON_MARGIN_PX,Rect2i(Vector2i.ZERO,model.spark.get_size()))
+				if follower_margin_cache.size()>=128:follower_margin_cache.erase(follower_margin_cache.keys()[0])
+				follower_margin_cache[key]=margin
+			for y in range(floori(expanded.position.y*.5),ceili(expanded.end.y*.5)):
+				for x in range(floori(expanded.position.x*.5),ceili(expanded.end.x*.5)):
+					var pixel:=Vector2(x*2+1,y*2+1)
+					if not _margin_hit(pixel,margin,top):continue
+					var point:Vector2=inv*pixel-data[4]+region.position
+					if region.has_point(point) and body.get_bitv(Vector2i(point)):
+						follower_contact_point=pixel
+						if not model.split_sword_sweep:return Wardrobe.SwordZone.BODY
+						var cell:=Vector2i(((pixel-top)*.5).floor())
+						for offset:Vector2i in _cell_offsets():
+							var kind:int=model.sword_zone_at(cell+offset)
+							if kind==Wardrobe.SwordZone.BODY:return kind
+							if kind==Wardrobe.SwordZone.TIP:zone=kind
 	return zone
 func _trace_trail() -> void:
-	if game._mace_recoiling(): return
+	if game._mace_recoiling() or game._stab_contact_closed(): return
+	contact_margin=null
 	traced_id=game.swing_id
 	var box:=Rect2(trace_top,Vector2(knight.spark.get_size())*2.)
 	var center:=trace_top+Vector2(knight.ANCHOR)*2.-Vector2(0,36)
@@ -623,6 +783,7 @@ func _trace_trail() -> void:
 				head_touched[enemy]=Vector2i(game.swing_id,roundi(first_gap))
 			if full_sword:sword_touched[enemy]=Vector2i(game.swing_id,zone)
 		if found_inner:inner_touched[enemy]=game.swing_id
+	_trace_margin_enemies(full_sword,torch_jab)
 var sparks: Array[Dictionary] = []
 const Paving = preload("res://paving.gd")
 const Masonry = preload("res://masonry.gd")
@@ -1152,14 +1313,22 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 	# RGB inside the original sampled sprite alpha (one draw, no halo quad).
 	var burning:=false
 	var poisoned:=false
+	var wound:=0.
+	var wound_seed:=0
 	if tag>=.59:
 		var actor=game.enemies[roundi((tag-.59)/.027)]
 		burning=actor.hp>0. and Burn.active(actor)
 		poisoned=actor.hp>0. and Poison.active(actor)
+		# Flesh receives a stable native pigment stain. No new atlas,
+		# material tag or emissions; bone and swarms have no body to stain.
+		if actor.creature not in ["skeleton","bee_swarm","bat_swarm"] and actor.max_hp>0.:
+			wound=clampf(1.-actor.hp/actor.max_hp,0.,1.)
+			wound_seed=actor.wound_seed
 	elif tint.a>=1. and (tex==knight.art or tex==KNIGHT or tex==IRON) and game.hp>0.:
 		burning=Burn.active(game)
 		poisoned=Poison.active(game)
 	var pigment:=tint
+	if wound>0.001:pigment.r=16.+float(wound_seed)*2.+wound
 	if burning:pigment.b+=Burn.OVERLAY_MARKER
 	if poisoned:pigment.b+=Poison.OVERLAY_MARKER
 	draw_set_transform_matrix(pose)
@@ -1733,13 +1902,13 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			var corner:=foot-Vector2(model.ANCHOR)*2.
 			var fade:=1.-smoothstep(.705,1.,phase)
 			trace_top=corner
-			tracing=frame>=4 and fade>0. and not game._mace_recoiling() and not (clip.ends_with("Jab") and model.primary in ["sword","spear","halberd","torch"] and frame>=13)
+			tracing=frame>=4 and fade>0. and not game._mace_recoiling() and not game._stab_contact_closed() and not (clip.ends_with("Jab") and model.primary in ["sword","spear","halberd","torch"] and frame>=13)
 			# Sword and mace use their registered contact sweeps; a torch draws its own
 			# trailing flame inside the registered held part instead.
 			# A recovering sword still hits along its last contact arc. Keep
 			# that arc legible until the contact window really closes.
 			var visible_fade:=maxf(.24,fade) if (model.primary=="sword" and clip.trim_prefix("Air")!="Jab" or model.primary in ["spear","halberd","battle_axe"]) and tracing else fade
-			var trail_alpha:float=0. if model.primary=="torch" or game._mace_recoiling() else visible_fade
+			var trail_alpha:float=0. if model.primary=="torch" or clip.ends_with("Jab") or game._mace_recoiling() else visible_fade
 			game.light.set_shader_parameter("trail_sheet",model.sweep_texture)
 			game.light.set_shader_parameter("trail_alpha",trail_alpha)
 			game.light.set_shader_parameter("trail_rect",Vector4(corner.x,corner.y,cell.size.x*2.,cell.size.y*2.))
@@ -1887,7 +2056,7 @@ func _draw_follower(entry:Dictionary)->void:
 	# The ally's authored active sweep is independent of the player's
 	# global reticle/trail slot. Draw only the tiny native local ribbon.
 	var a=entry.actor
-	if not entry.get("camp",false) and a.combat() and a.attack_time>=0. and a.frame>=4 and a.frame<=10 and a.trail_texture!=null:
+	if not entry.get("camp",false) and a.combat() and a.clip!="Jab" and a.attack_time>=0. and a.frame>=4 and a.frame<=10 and a.trail_texture!=null:
 		var texture:Texture2D=a.trail_texture
 		var top:=foot.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
 		draw_texture_rect(texture,Rect2(top,texture.get_size()*2.),false,Color(1,1,1,.6))
@@ -2014,7 +2183,7 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.at_ease_active():
 		clip = "AtEase"
 		phase = 0.
-	if game.attack_pose_hold or game._mace_recoiling():
+	if game.attack_pose_hold or game._mace_recoiling() or game._stab_contact_closed():
 		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
 	_turn(IRON,p,facing,clip,phase,tint)
@@ -2228,7 +2397,7 @@ func _draw_bandit(d)->void:
 			masks[body.art]=bits
 			bandit_mask_keys[d]=[body.last.duplicate(),guard_shield]
 		enemy_poses[d][1]=body.art
-	if not mask_only and d.mode=="wind" and Bandits.wind_frame(d)>=4 and bandit_trails.has(d):
+	if not mask_only and d.mode=="wind" and Bandits.weapon(d)!="spear" and Bandits.wind_frame(d)>=4 and bandit_trails.has(d):
 		var trail:Texture2D=bandit_trails[d]
 		var top:Vector2=d.pos.snapped(Vector2(2,2))-Vector2(model.ANCHOR)*2.
 		draw_texture_rect(trail,Rect2(top,trail.get_size()*2.),false,view_clip_tint(Color(1,1,1,.55)))
@@ -2308,15 +2477,12 @@ func _draw_visible_enemy(d)->void:
 func _draw_devil(d) -> void:
 	if not d.creature.is_empty():
 		_draw_creature(d)
-		if d.hp>0. and not Bees.untouchable(d): _health(d,d.pos)
 		return
 	if d.dragon:
 		_draw_dragon(d)
-		_health(d,d.pos)
 		return
 	if directional:
 		_draw_turning_enemy(d)
-		_health(d,d.pos)
 		return
 	var frame := 0
 	var scale_by := 0.151 if not d.elite else 0.185
@@ -2346,13 +2512,9 @@ func _draw_devil(d) -> void:
 		_pose(p,CANTOR,Rect2(pose*724,0,724,724),362,0.109,1,tint,stretch,0.,game.actor_tag(d))
 	else:
 		_pose(p,DEMON,DEVIL_FRAMES[frame],DEVIL_PIVOTS[frame],scale_by,-d.facing,tint,stretch,0.,game.actor_tag(d))
-	_health(d,p)
 
-func _health(d,p: Vector2) -> void:
-	if not d.boss_one and d.hp > 0 and d.hp < d.max_hp and game._clear_path(game.player,d.pos):
-		var length := 34 if d.elite else 23
-		draw_rect(Rect2(p.x-length*0.5-1,p.y+4,length+2,4),view_clip_tint(Color("130f0a")))
-		draw_rect(Rect2(p.x-length*0.5,p.y+5,length*d.hp/d.max_hp,2),view_clip_tint(Color("d04835")))
+# Non-boss health is communicated by persistent native blood stains.
+# The separate BossOneBar owns the only visible enemy health meter.
 
 func _ritual(at: Vector2, progress: float, detonating: bool) -> void:
 	var ink := Color(1.0,0.31,0.12,0.55+0.45*progress)

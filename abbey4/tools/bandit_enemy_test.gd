@@ -235,7 +235,7 @@ func run()->void:
 	game.impulse=Vector2.ZERO;game.velocity=Vector2.ZERO
 	if DisplayServer.get_name()!="headless":await settle(game)
 	game._knight(1./60.,Vector2.ZERO,false)
-	check(actual_guard.hp==100. and actual_guard.bandit_data.guards==1 and B.current_condition(actual_guard,actual_shield)<1.,"Actual player native stab is blocked by the bandit's raised shield")
+	check(actual_guard.hp==actual_guard.max_hp and actual_guard.bandit_data.guards==1 and B.current_condition(actual_guard,actual_shield)<1.,"Actual player native stab is blocked by the bandit's raised shield")
 	game.painting.release_bandit_masks(actual_guard);game.enemies.clear();game.swing=0.;game.attack_pose_hold=false
 	# Finite torch disappears entirely at zero; an empty lantern remains as
 	# worn equipment. These updates also run before a dormant enemy senses.
@@ -297,7 +297,7 @@ func run()->void:
 	print("Bandit group CPU ticks us: median ",timings[100]," p95 ",timings[190]," max ",timings[-1])
 	var wounded=group[0]
 	wounded.bandit_data.brave=false
-	wounded.hp=19.;wounded.mode="idle";wounded.hit_stun=0.
+	wounded.hp=wounded.max_hp*.19;wounded.mode="idle";wounded.hit_stun=0.
 	wounded.pos=game.player+Vector2(42,0)
 	var before_distance:float=wounded.pos.distance_to(game.player)
 	for i in 60:
@@ -311,7 +311,7 @@ func run()->void:
 	# real bandit approach, proactive guard and counterattack.
 	var brave=actor(game,sample("sword",true,false,1),game.player+Vector2(46,0))
 	brave.bandit_data.brave=true
-	brave.hp=19.;brave.mode="flee";brave.bandit_data.flee_goal=brave.pos+Vector2(150,0)
+	brave.hp=brave.max_hp*.19;brave.mode="flee";brave.bandit_data.flee_goal=brave.pos+Vector2(150,0)
 	brave.cooldown=0.;brave.hit_stun=0.;game.swing=0.;game.attack_pose_hold=false
 	var guards:=0
 	var attacks:=0
@@ -352,7 +352,7 @@ func run()->void:
 			if pixels>10:tagged+=1
 		check(tagged==4,"All four bandit wardrobes reach the actual registered pigment/material draw pass")
 		check((int(game.light.get_shader_parameter("bandit_lamp_sheets"))&2)!=0 and int(game.light.get_shader_parameter("dynamic_fixture_count"))>=1,"Carried light uses actual enemy emitter slot, not a painted bright decoration")
-		e.hp=19.;e.mode="flee";e.bandit_data.face=Vector2.LEFT
+		e.hp=e.max_hp*.19;e.mode="flee";e.bandit_data.face=Vector2.LEFT
 		await capture(game,"bandits-flee-actual-gameplay.png")
 	# Fresh Expedition generation, exact gear/condition state and loot-only
 	# death ledger. The old floor generation flag is independently verified.
@@ -367,7 +367,7 @@ func run()->void:
 	await process_frame
 	var stage=demo.stage
 	freeze(stage)
-	check(stage.floor_state.bandit_pool_v1 and stage.enemies.size()==3 and stage.enemies.all(func(d):return d.creature=="bandit" and d.max_hp==100.),"Actual upper dungeon creates three human enemies")
+	check(stage.floor_state.bandit_pool_v1 and stage.enemies.filter(func(d):return d.creature=="bandit").size()==3 and stage.enemies.filter(func(d):return d.creature=="bandit").all(func(d):return is_equal_approx(d.max_hp,35.)) and stage.enemies.all(func(d):return d.creature=="bandit" or stage.floor_state.get("dungeon_fauna",false)),"Actual upper dungeon creates three human enemies")
 	# The persistent floor has its own sensing/AI gate. Confirm a live
 	# shield carrier really reaches Guard there as well, then intercepts
 	# an ordinary follower strike through the true campaign hit pipeline.
@@ -386,7 +386,7 @@ func run()->void:
 		stage.player=guard_origin
 		var witness=actor(stage,sample("sword",true,false,1),guard_site)
 		witness.bandit_data.brave=true
-		witness.hp=19.;witness.cooldown=10.
+		witness.hp=witness.max_hp*.19;witness.cooldown=10.
 		var item:=B.shield(witness)
 		witness.bandit_data.condition[item]=1.
 		for tick in 240:
@@ -395,14 +395,14 @@ func run()->void:
 			if witness.mode=="guard":break
 		var defended:bool=witness.mode=="guard" and B.pose(witness,stage.clock).clip=="Guard"
 		stage.apply_follower_hit(witness,stage.player,stage.player.direction_to(witness.pos),"sword",0)
-		actual_dungeon_guard=defended and witness.hp==19. and witness.bandit_data.guards==1 and B.current_condition(witness,item)<1.
+		actual_dungeon_guard=defended and is_equal_approx(witness.hp,witness.max_hp*.19) and witness.bandit_data.guards==1 and B.current_condition(witness,item)<1.
 		stage.painting.release_bandit_masks(witness);stage.enemies.erase(witness)
 		stage.player=original_player
 	check(actual_dungeon_guard,"Real upper dungeon sensing activates wounded brave shield guard and genuinely intercepts a hit")
-	var source:Dictionary=stage.plan.enemies[0]
+	var source:Dictionary=stage.plan.enemies.filter(func(e):return e.sprite=="bandit")[0]
 	var live=stage.actor_by_id[source.id]
 	var exact:Dictionary=live.bandit_data.duplicate(true)
-	live.hp=61.;live.bandit_data.condition[live.bandit_data.weapon]=.083
+	live.hp=live.max_hp*.61;live.bandit_data.condition[live.bandit_data.weapon]=.083
 	live.bandit_data.brave=true
 	exact.brave=true
 	exact.condition[exact.weapon]=.083
@@ -410,11 +410,11 @@ func run()->void:
 	check(demo.checkpoint(),"Actual bandit save checkpoint")
 	demo._enter_floor(1)
 	freeze(demo.stage)
-	check(demo.stage.enemies.size()==4 and demo.stage.enemies.all(func(d):return d.creature=="bandit"),"Actual second upper dungeon creates four bandits")
+	check(demo.stage.enemies.filter(func(d):return d.creature=="bandit").size()==4 and demo.stage.enemies.all(func(d):return d.creature=="bandit" or demo.stage.floor_state.get("dungeon_fauna",false)),"Actual second upper dungeon creates four bandits")
 	demo._enter_floor(0,"resume")
 	stage=demo.stage;freeze(stage)
 	live=stage.actor_by_id[id]
-	check(live.hp==61. and live.bandit_data.seed==exact.seed and live.bandit_data.look==exact.look and live.bandit_data.condition==exact.condition and live.bandit_data.gear==exact.gear and live.bandit_data.brave==exact.brave,"Floor revisit preserves actual bandit HP, model, inventory, condition and bravery")
+	check(is_equal_approx(live.hp,live.max_hp*.61) and live.bandit_data.seed==exact.seed and live.bandit_data.look==exact.look and live.bandit_data.condition==exact.condition and live.bandit_data.gear==exact.gear and live.bandit_data.brave==exact.brave,"Floor revisit preserves actual bandit HP, model, inventory, condition and bravery")
 	var loot:=B.loot_from(live.bandit_data)
 	live.hp=0.
 	stage._finish_enemy_death(live,Vector2.DOWN)
