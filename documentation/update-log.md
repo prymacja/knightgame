@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:34:42+01:00 — Settlement shop labels require visible building art
+
+- `abbey4/travel_view.gd`: named services on authored Town/Village maps are now labelled only when the camera intersects actual nontransparent native pixels of their building. A visible interaction-marker rectangle or empty corner of the building texture no longer produces a floating offscreen label. Partially visible art is still labelled, with the original fixed text pitch, safe-area placement, label hit range and exit-gate/path behavior. Cropped native service images are cached lazily and decisions reused for an unchanged camera; the editor's live layout reload invalidates both caches.
+- `abbey4/tools/settlement_scroll_test.gd`: independent per-native-texel visibility oracle at 1,524 sampled camera positions across four zoom levels in both maps, plus exact marker-only, transparent-corner, partial-art and offscreen edge witnesses. Actual headless 140/140 and Compatibility with review captures 161/161. `abbey4/tools/settlement_editor_model_test.gd`: moved the real shop four units into an exact cropped camera boundary, verified the label appears on live reload, then disappears on Reset+Save; 73/73 headless. World-map guide updated.
+
 ## 2026-12-27T17:33:08+01:00 — Full-crown long male hair
 
 - `abbey4/{studio_hair_beard_art,wardrobe}.gd`: replace the former crown with a perforated center and short stepped nape by five continuous, textured native directional hair plates, reflecting for all eight headings. Hair reaches 3–4 native texels farther down, with distinct face-framing locks and a tapered rear drape. An exact native under-raster of the three upper face scanlines seals fractional Guard scalp edges. The existing Angel uses this same hairstyle; short hair, tonsure, raised cowl, closed helmet, coif and other body types retain their previous rules. No character-creator additions or saved appearance migration.

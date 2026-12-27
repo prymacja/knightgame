@@ -96,6 +96,10 @@ var physical_obstacles:Array[Rect2]=[]
 var scenery_textures:Dictionary={}
 var scenery_alpha:Dictionary={}
 var scenery_alpha_order:Array[String]=[]
+# Only service art is retained for the exact cropped visibility test.
+var service_label_images:Dictionary={}
+var service_label_visibility:Dictionary={}
+var service_label_view:=Rect2()
 var scenery_fades:Dictionary={}
 const OCCLUSION_ALPHA:=.24
 const OCCLUSION_SPEED:=5.5
@@ -722,6 +726,7 @@ func reload_settlement_layout()->bool:
 	landmarks=_local_landmarks()
 	settlement_scenery=_make_settlement_scenery()
 	scenery_textures.clear();scenery_alpha.clear();scenery_alpha_order.clear();scenery_fades.clear()
+	service_label_images.clear();service_label_visibility.clear()
 	if inhabitants!=null:
 		inhabitants.obstacles.clear()
 		for obstacle:Rect2 in physical_obstacles:inhabitants.obstacles.append(obstacle.grow(SettlementPopulation.FOOT_RADIUS))
@@ -837,20 +842,22 @@ func _scenery_rect(scenery:Dictionary)->Rect2:
 			scenery.rect=box
 	return box
 
+func _scenery_native_image(scenery:Dictionary)->Image:
+	if scenery.has("texture_region"):
+		var page:=_settlement_texture(scenery.path)
+		if page!=null:
+			var page_image:=page.get_image()
+			if page_image!=null:return page_image.get_region(Rect2i(scenery.texture_region))
+		return null
+	var texture:=_scenery_texture(scenery)
+	return texture.get_image() if texture!=null else null
+
 func _scenery_opaque_at(scenery:Dictionary,point:Vector2)->bool:
 	var box:=_scenery_rect(scenery)
 	if not box.has_point(point):return false
 	var path:String=scenery.path+("#"+str(scenery.texture_region) if scenery.has("texture_region") else "")
 	if not scenery_alpha.has(path):
-		var texture:=_scenery_texture(scenery)
-		if texture==null:return false
-		var image:Image
-		if scenery.has("texture_region"):
-			var page:=_settlement_texture(scenery.path)
-			if page!=null:
-				var page_image:=page.get_image()
-				if page_image!=null:image=page_image.get_region(Rect2i(scenery.texture_region))
-		else:image=texture.get_image()
+		var image:=_scenery_native_image(scenery)
 		if image==null or image.is_empty():return false
 		var mask:=BitMap.new()
 		mask.create_from_image_alpha(image,.35)
@@ -1097,6 +1104,31 @@ func _draw_settlement()->void:
 				if marker.destination=="world" and native_layout.is_empty():
 					draw_rect(Rect2(marker.position-Vector2(28,4),Vector2(56,8)),Color("4b4838"))
 				if nearest==marker:draw_rect(Rect2(marker.position-Vector2(14,2),Vector2(28,2)),ACCENT)
+# A ground interaction marker can be visible while its actual shop is
+# beyond the camera. The label belongs to the building's native art, not
+# that marker or the transparent corners of the sprite's bounding box.
+func _service_building_visible(scenery:Dictionary,view:Rect2)->bool:
+	var box:=_scenery_rect(scenery)
+	var overlap:=view.intersection(box)
+	if not overlap.has_area():return false
+	if view.encloses(box):return true # All authored building textures contain visible art.
+	var key:String=scenery.path+("#"+str(scenery.texture_region) if scenery.has("texture_region") else "")
+	if not service_label_images.has(key):
+		var image:=_scenery_native_image(scenery)
+		if image==null or image.is_empty():return false
+		service_label_images[key]={"image":image,"used":image.get_used_rect()}
+	var source:Dictionary=service_label_images[key]
+	var image:Image=source.image
+	var start:=Vector2i(((overlap.position-box.position)/2.).floor())
+	var end:=Vector2i(((overlap.end-box.position)/2.).ceil())
+	var crop:=Rect2i(start,end-start).intersection(Rect2i(Vector2i.ZERO,image.get_size()))
+	var used:Rect2i=source.used
+	if not crop.intersects(used):return false
+	if crop.encloses(used):return true
+	# Native Image operations avoid scanning per-pixel in GDScript. Exact
+	# for a one-texel glimpse even at fractional native right/bottom edges.
+	return image.get_region(crop).get_used_rect().has_area()
+
 # Shop/landmark text is screen-space ink: the same glyph pitch at every
 # magnification and after the outdoor wash. If its normal ground anchor
 # leaves the safe screen area while the building is still visible, move
@@ -1105,10 +1137,19 @@ func settlement_labels()->Array[Dictionary]:
 	var placed:Array[Dictionary]=[]
 	if mode not in ["town","village"]:return placed
 	var view:=settlement_viewport()
+	if view!=service_label_view:
+		service_label_view=view
+		service_label_visibility.clear()
 	for marker:Dictionary in landmarks:
 		var box:=_marker_rect(marker.position)
 		var scenery:Dictionary=native_layout.get("by_id",{}).get(marker.get("object_id",""),{})
-		if not view.intersects(box) and (scenery.is_empty() or not view.intersects(_scenery_rect(scenery))):continue
+		if scenery.is_empty() or marker.destination=="world":
+			# Preserve exit gates/path and the retired procedural fallback.
+			if not view.intersects(box) and (scenery.is_empty() or not view.intersects(_scenery_rect(scenery))):continue
+		else:
+			if not service_label_visibility.has(scenery.id):
+				service_label_visibility[scenery.id]=_service_building_visible(scenery,view)
+			if not service_label_visibility[scenery.id]:continue
 		var at:=settlement_world_to_screen(Vector2(box.get_center().x,box.end.y))+Vector2(0.,24.)
 		var label_size:=Vector2(ceilf(font.get_string_size(marker.label,HORIZONTAL_ALIGNMENT_LEFT,-1,SETTLEMENT_LABEL_SIZE).x/2.)*2.+14.,24.)
 		var wanted:=(at-Vector2(label_size.x*.5,19.)).snapped(Vector2(2,2))

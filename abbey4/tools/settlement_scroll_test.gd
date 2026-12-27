@@ -58,14 +58,32 @@ func click_screen(stage:Travel,screen:Vector2)->void:
 	root.push_input(event,true)
 	event.pressed=false
 	root.push_input(event,true)
+# Independent per-native-texel oracle for actual building visibility. It does
+# not call Travel's crop or its cached visibility decision.
+var label_art:Dictionary={}
+func building_in_view(stage:Travel,scenery:Dictionary,view:Rect2)->bool:
+	var box:Rect2=scenery.rect
+	if not box.intersects(view):return false
+	if view.encloses(box):return true
+	var key:String=scenery.path+str(scenery.get("texture_region",""))
+	if not label_art.has(key):
+		var image:=stage._settlement_texture(scenery.path).get_image()
+		if scenery.has("texture_region"):image=image.get_region(Rect2i(scenery.texture_region))
+		label_art[key]=image
+	var image:Image=label_art[key]
+	for y in range(maxi(0,floori((view.position.y-box.position.y)/2.)),mini(image.get_height(),ceili((view.end.y-box.position.y)/2.))):
+		for x in range(maxi(0,floori((view.position.x-box.position.x)/2.)),mini(image.get_width(),ceili((view.end.x-box.position.x)/2.))):
+			if image.get_pixel(x,y).a>0.:return true
+	return false
+
 func label_audit(stage:Travel)->bool:
 	var view:=Rect2(stage.camera_offset,Travel.MAP_SIZE/stage.settlement_zoom)
 	var expected:Array[String]=[]
 	for marker:Dictionary in stage.landmarks:
 		var doorway:Rect2=stage._marker_rect(marker.position)
 		var scenery:Dictionary=stage.native_layout.by_id.get(marker.get("object_id",""),{})
-		if view.intersects(doorway) or (not scenery.is_empty() and view.intersects(Rect2(scenery.rect))):
-			expected.append(marker.label)
+		var shown:=view.intersects(doorway) or (not scenery.is_empty() and view.intersects(Rect2(scenery.rect))) if scenery.is_empty() or marker.destination=="world" else building_in_view(stage,scenery,view)
+		if shown:expected.append(marker.label)
 	var labels:=stage.settlement_labels()
 	if labels.map(func(record):return record.marker.label)!=expected:return false
 	for i in labels.size():
@@ -165,6 +183,41 @@ func zoom_audit(stage:Travel,demo,label:String)->void:
 	wheel(MOUSE_BUTTON_WHEEL_DOWN);wheel(MOUSE_BUTTON_WHEEL_DOWN);await frames()
 	check(stage.settlement_zoom==1.,label+" wheel returns to default zoom")
 	stage.player=original;stage._update_camera()
+func label_edge_audit(stage:Travel,label:String)->void:
+	var original_player:=stage.player
+	var original_zoom:=stage.settlement_zoom
+	stage.settlement_zoom=3.
+	var span:=Travel.MAP_SIZE/stage.settlement_zoom
+	var seen_marker_only:=false
+	var seen_clear_corner:=false
+	var seen_partial_art:=false
+	var seen_offscreen:=false
+	var exact:=true
+	for marker:Dictionary in stage.landmarks:
+		if marker.destination=="world" or marker.get("object_id","").is_empty():continue
+		var art:Dictionary=stage.native_layout.by_id[marker.object_id]
+		var box:Rect2=art.rect
+		var anchors:=[box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y),Vector2(marker.position)]
+		for anchor:Vector2 in anchors:
+			for corner:Vector2 in [Vector2.ZERO,Vector2(1,0),Vector2(0,1),Vector2.ONE]:
+				for shift:Vector2 in [Vector2(-12,-12),Vector2(12,12),Vector2(0,0)]:
+					stage.player=anchor+(Vector2(.5,.5)-corner)*span+shift
+					stage._update_camera()
+					var view:=stage.settlement_viewport()
+					var visible:=building_in_view(stage,art,view)
+					var shown:=stage.settlement_labels().any(func(v):return v.marker.destination==marker.destination)
+					exact=exact and visible==shown
+					if not visible and view.intersects(stage._marker_rect(marker.position)):
+						if not seen_marker_only:await snap(label.to_lower()+"-shop-marker-only")
+						seen_marker_only=true
+					if not visible and view.intersects(box):seen_clear_corner=true
+					if visible and not view.encloses(box) and not view.intersects(stage._marker_rect(marker.position)):
+						if not seen_partial_art:await snap(label.to_lower()+"-shop-partial-art")
+						seen_partial_art=true
+					if not visible and not view.intersects(box):seen_offscreen=true
+	check(exact and seen_marker_only and seen_clear_corner and seen_partial_art and seen_offscreen,label+" actual camera edge witnesses: marker-only, transparent corner, facade-only and fully offscreen")
+	stage.settlement_zoom=original_zoom;stage.player=original_player;stage._update_camera()
+
 func open_lane(stage:Travel,direction:Vector2,distance:=320.)->Vector2:
 	# Search the actual scrolling region, away from clamped camera sides
 	# and on real safe ground, independently of the specific street plan.
@@ -271,6 +324,7 @@ func run()->void:
 	check(town.landmarks.size()==13 and town.landmarks.map(func(v):return v.destination)==["shop","supplies","tavern","world","weaponsmith","tailor","saddler","jeweler","apothecary","chandler","general_goods","cathedral","hospital"],"All Town service markers and original indices registered")
 	await snap("town-entry")
 	await zoom_audit(town,demo,"Town")
+	await label_edge_audit(town,"Town")
 	obstacle_audit(town)
 	for movement:Array in [[Vector2.RIGHT,KEY_D,"horizontally"],[Vector2.DOWN,KEY_S,"vertically"]]:
 		var lane:=open_lane(town,movement[0])
@@ -352,6 +406,7 @@ func run()->void:
 	layout(village,"Village")
 	await snap("village-entry")
 	await zoom_audit(village,demo,"Village")
+	await label_edge_audit(village,"Village")
 	village.player=village.landmarks[2].approach;village._update_camera();await snap("village-far")
 	village.player=village.landmarks[1].position
 	tap(KEY_SPACE);await frames()
