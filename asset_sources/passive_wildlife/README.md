@@ -51,9 +51,9 @@ godot --headless --path . --script res://tools/killer_hare_art_test.gd
 The art audit checks every individual cell for a connected unclipped body and identical material/palette/weapon-contact alpha, exact native spawner crops, unchanged rest dimensions relative to the ordinary hare, visibly white fur and direction-appropriate red eyes, exact closed-hold attack endpoints, mouth aperture at contact, all 46 voxel tiles and actual Studio/Test and Painting contact direction registration. The successful shadow append retained all 1,284 unrelated caster tiles byte-identically.
 
 
-## Crow
+## Raven (stable crow assets and ID)
 
-Original common-crow articulated geometry, not an enlarged bird raster. The silhouette uses a dark pointed bill, slender throat, curved flight-feather fans, folded wing quills, broad tail and hinged talons on an olive-charcoal palette. The same perspective and two-world-unit texel grid are used throughout. Fixed 56×56 cell, ground pivot (28,40); six Idle, twelve Peck and sixteen Fly frames in all eight directions. Fly 0–3 take off, 4–11 flap, 12–15 land. Native ground registration and physical surfaces remain fixed during lift, so the sun shadow visibly moves away from the rising body. Every model cell has corresponding pigment/spec/palette/mask, 34 physical voxel poses and 34 true mesh solar sample sets. The editable source and regeneration commands are:
+Original common-crow articulated geometry, not an enlarged bird raster. The silhouette uses a dark pointed bill, slender throat, curved flight-feather fans, folded wing quills, broad tail and hinged talons on a near-black charcoal and blue-black plume palette. This pigment-only rebake keeps the common-crow-derived articulated geometry and exact existing ID/shape rather than changing old spawn/save semantics. All 31,560 opaque native texels keep their original presence, while mean raw luminance drops from 66.56 to 36.93 (0–255). The relief, IDs, physical shadow and solar pages are byte-identical. The same perspective and two-world-unit texel grid are used throughout. Fixed 56×56 cell, ground pivot (28,40); six Idle, twelve Peck and sixteen Fly frames in all eight directions. Fly 0–3 take off, 4–11 flap, 12–15 land. Native ground registration and physical surfaces remain fixed during lift, so the sun shadow visibly moves away from the rising body. Every model cell has corresponding pigment/spec/palette/mask, 34 physical voxel poses and 34 true mesh solar sample sets. The editable source and regeneration commands are:
 
 ```sh
 blender -b --python asset_sources/passive_wildlife/bake_crow.py
@@ -66,4 +66,4 @@ godot --headless --path . --script res://tools/bake_passive_wildlife_masks.gd --
 godot --headless --path . --script res://tools/crow_test.gd
 ```
 
-All prior shared model voxel slots are retained byte-for-byte, and the Crow-only bake switches leave the ordinary mammal sheets unchanged. The test also supports the real graphical Compatibility renderer.
+All prior shared model voxel slots are retained byte-for-byte, and the crow-only bake switches leave the ordinary mammal sheets unchanged. The real graphical Compatibility test samples the identical registered Raven pigment in sunlight, darkness and actual equipped lantern light, as well as native motion, the exact cropped spawner bank and the renamed Studio/spawner labels.

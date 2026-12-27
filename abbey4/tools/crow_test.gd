@@ -9,6 +9,7 @@ const Flight=preload("res://crow_flight.gd")
 const Pool=preload("res://expedition/wildlife_pool.gd")
 const Land=preload("res://expedition/wilderness_layout.gd")
 const Solar=preload("res://expedition/snake_solar_shadow.gd")
+const SpawnCell=preload("res://enemy_spawn_cell.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -28,6 +29,26 @@ func button(test,label:String)->Button:
 	for b:Button in test.test_return_buttons:
 		if b.text==label:return b
 	return null
+func raven_samples(stage,actor)->Dictionary:
+	var material:Image=stage.surface_buffer.get_texture().get_image()
+	var ink:Image=stage.world_buffer.get_texture().get_image()
+	var lit:Image=stage.lit.get_texture().get_image()
+	var tag:float=stage.actor_tag(actor)
+	var bounds:Rect2=stage.painting.enemy_poses[actor][0]
+	var at:=Rect2i(Vector2i(((bounds.position+stage.painting.position)*.5).floor()),Vector2i((bounds.size*.5).ceil())).intersection(Rect2i(Vector2i.ZERO,material.get_size()))
+	var pigment:=PackedColorArray()
+	var luma:=0.
+	var raw:=0.
+	var lit_colors:Dictionary={}
+	for y in range(at.position.y,at.end.y):
+		for x in range(at.position.x,at.end.x):
+			if absf(material.get_pixel(x,y).b-tag)>1./255.:continue
+			var color:=ink.get_pixel(x,y)
+			var light_color:=lit.get_pixel(x,y)
+			pigment.append(color);raw+=color.get_luminance()
+			luma+=light_color.get_luminance();lit_colors[light_color.to_rgba32()]=true
+	return {"count":pigment.size(),"pigment":pigment,"raw_mean":raw/maxi(1,pigment.size()),"lit_mean":luma/maxi(1,pigment.size()),"lit_colors":lit_colors.size()}
+
 func run()->void:
 	check(Kind.passive("crow") and Kind.wildlife("crow") and Kind.natural_animal("crow") and "crow" in Kind.spawn_ids() and "crow" in Rig.ids() and Kind.profile("crow").damage==0.,"Crow in real passive bestiary and native spawner, never a hostile species")
 	var meta:Resource=load("res://art/crow_turn.tres")
@@ -43,6 +64,7 @@ func run()->void:
 	var exact:=true
 	var distinct:=true
 	var width:=0
+	var near_black:=true
 	for i in cells.size():
 		var rect:Rect2i=cells[i]
 		var ink:=art.get_region(rect)
@@ -51,10 +73,22 @@ func run()->void:
 		var use:=ink.get_used_rect()
 		exact=exact and anchors[i]==Vector2(28,40) and use.has_area() and use.position.x>0 and use.position.y>0 and use.end.x<rect.size.x and use.end.y<rect.size.y
 		width=maxi(width,use.size.x)
+		var count:=0
+		var luma:=0.
+		var levels:Dictionary={}
 		for y in range(use.position.y,use.end.y):
 			for x in range(use.position.x,use.end.x):
 				var at:=Vector2i(x,y);var opacity:=ink.get_pixelv(at).a
 				exact=exact and opacity==finish.get_pixelv(at).a and opacity==ids.get_pixelv(at).a and mask.get_bitv(rect.position+at)==(opacity>.13)
+				if opacity>0.:
+					var color:=ink.get_pixelv(at)
+					var value:=color.get_luminance()
+					count+=1;luma+=value;levels[color.to_rgba32()]=true
+					near_black=near_black and value<.29
+		# Every pose must read as near-black, without collapsing its
+		# visible feather clusters to a flat silhouette.
+		near_black=near_black and count>20 and luma/maxi(1,count)>=.10 and luma/maxi(1,count)<.19 and levels.size()>=12
+	check(near_black,"Every native Raven pose has near-black pigment and distinct muted feather tones")
 	check(exact and width>=24 and width<=34,"All authored silhouettes and hit/material/palette cells register exactly at realistic native wingspan")
 	for h in 8:
 		var poked:=art.get_region(cells[(6+5)*8+h])
@@ -90,6 +124,10 @@ func run()->void:
 	check(rays,"All poses and eight headings cast registered native 3D surfaces, not flattened silhouettes")
 	var studio:=Studio.new();root.add_child(studio);await frames()
 	studio._set_body_type("crow")
+	var spawner:=SpawnCell.new()
+	root.add_child(spawner);spawner.configure("crow")
+	check(Kind.label("crow")=="Raven" and studio.body_picker.get_item_text(studio.entity_values.find("crow"))=="Raven" and spawner.tooltip_text=="Raven" and spawner.sprite_id=="crow","Visible Raven naming in real Studio and spawner retains the stable crow ID")
+	spawner.queue_free()
 	check(studio.motion_values==["Idle","Peck","Fly"],"Actual Studio selector shows exactly three authored motions")
 	studio.set_process(false);studio.playing=false
 	for clip:String in ["Idle","Peck","Fly"]:
@@ -191,5 +229,35 @@ func run()->void:
 	stage.player=stage._resolve(actor.pos-Vector2(65,0),11.)
 	stage._process(0.);stage.painting.queue_redraw();await frames()
 	await capture("crow-wilderness-idle")
+	# Same living bird, facing, native pose and receiver in daylight,
+	# moonlight and the player's actual owned lantern. Material tags keep
+	# the comparison restricted to the bird, excluding road and shadows.
+	var gear=demo.inventory
+	gear.add_to_backpack("lantern");gear.move("lantern","accessories")
+	gear.lantern_enabled=false
+	stage.settings.highlight_enemies=false
+	stage.clock=0.;actor.stride=0.
+	stage._process(0.);stage.painting._bind_lamps(stage.player);stage.painting.queue_redraw()
+	await frames()
+	var noon:Dictionary={}
+	if DisplayServer.get_name()!="headless":noon=raven_samples(stage,actor)
+	await capture("raven-noon")
+	demo.run.minutes=0.
+	stage._process(0.);stage.painting._bind_lamps(stage.player);stage.painting.queue_redraw()
+	await frames()
+	check(stage.daylight()==0. and stage.light.get_shader_parameter("wick")==Vector3.ZERO,"Raven moonlight uses no carried light")
+	var dark:Dictionary={}
+	if DisplayServer.get_name()!="headless":dark=raven_samples(stage,actor)
+	await capture("raven-moon")
+	gear.lantern_enabled=true
+	stage._process(0.);stage.painting._bind_lamps(stage.player);stage.painting.queue_redraw()
+	await frames()
+	check(stage.light.get_shader_parameter("wick").z>0.,"Real lantern lights the same living nighttime bird")
+	if DisplayServer.get_name()!="headless":
+		var lamp:=raven_samples(stage,actor)
+		print("Raven native day/night samples count ",noon.count," native luma ",noon.raw_mean," lit ",[noon.lit_mean,dark.lit_mean,lamp.lit_mean]," tone counts ",[noon.lit_colors,dark.lit_colors,lamp.lit_colors])
+		check(int(noon.count)>20 and noon.count==dark.count and noon.count==lamp.count and noon.pigment==dark.pigment and noon.pigment==lamp.pigment and float(noon.raw_mean)<.19,"Same registered near-black Raven pigment in sunlight, moonlight and lantern")
+		check(float(noon.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)<.50 and dark.lit_colors>1 and noon.lit_colors>3,"Actual day/night and lantern response keeps subdued articulated plumage")
+	await capture("raven-lantern")
 	print("Crow audit: ",checks," checks, ",failures," failures")
 	quit(failures)

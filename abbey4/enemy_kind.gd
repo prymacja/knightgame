@@ -5,7 +5,7 @@ extends RefCounted
 # remain the same for every enemy.
 const PROFILES := {
 	"killer_hare":{"label":"Killer White Hare","radius":6.,"hp":9.5,"speed":148.,"stride":9.2,"gold":0,"gore":.32,"damage":32.,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.50,"trigger":62.,"contact":35.,"attack_step":190.,"contact_phase":.5},
-	"crow":{"label":"Crow","radius":4.,"hp":.55,"speed":176.,"stride":16.,"gold":0,"gore":.17,"damage":0.,"passive":true},
+	"crow":{"label":"Raven","radius":4.,"hp":.55,"speed":176.,"stride":16.,"gold":0,"gore":.17,"damage":0.,"passive":true},
 	"hare":{"label":"Hare","radius":5.,"hp":.7,"speed":132.,"stride":9.2,"gold":0,"gore":.28,"damage":0.,"passive":true},
 	"doe":{"label":"Doe","radius":15.,"hp":2.4,"speed":146.,"stride":8.4,"gold":0,"gore":.90,"damage":0.,"passive":true},
 	"stag":{"label":"Stag","radius":17.,"hp":3.,"speed":143.,"stride":8.4,"gold":0,"gore":1.10,"damage":18.,"wind":.70,"recover":.48,"cooldown":2.20,"alignment":.82,"contact":56.,"trigger":82.,"wounded_trigger":106.,"attack_step":185.,"contact_phase":12./18.,"charge_start":.235},

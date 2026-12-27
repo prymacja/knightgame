@@ -5,7 +5,7 @@ extends RefCounted
 const Kind=preload("res://enemy_kind.gd")
 const Aetherial=preload("res://aetherial_art.gd")
 const ENEMIES:={
-	"crow":{"label":"Crow","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
+	"crow":{"label":"Raven","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
 	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
 	"doe":{"label":"Doe","sheet":"doe_turn","speed":146.,"attack":"","attack_time":0.,"palette":{}},

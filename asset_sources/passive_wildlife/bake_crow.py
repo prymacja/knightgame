@@ -1,4 +1,4 @@
-"""Model-derived carrion crow: native 2-world-unit orthographic pixels.
+"""Model-derived black raven plumage: native 2-world-unit orthographic pixels.
 Run blender -b --python asset_sources/passive_wildlife/bake_crow.py.
 All pigment, finish, palette, masks and physical shadow poses share the
 same original articulated mesh; no photographs or scaled sprites.
@@ -18,13 +18,15 @@ CLIPS={'Idle':6,'Peck':12,'Fly':16}
 native.SRC=SRC
 native.S,native.AX,native.AY=S,AX,AY
 native.CLIPS=CLIPS
-# A low-chroma warm charcoal throat, cooler slate dorsal feather quills,
-# and very dark bill/talons. The highlight is subdued, not shiny gray.
+# Near-black raven plumage: subdued blue-black feather planes and
+# charcoal-black throat, bill and talons. A slight cool shift on exposed
+# coverts preserves the small-scale feather clusters without slate-gray
+# plumage or unnatural bright highlights.
 native.MATS={
- 'back':(70,73,68),'breast':(55,58,54),'head':(66,69,63),
- 'coverts':(79,83,75),'flight':(49,54,49),'secondary':(62,67,61),
- 'shaft':(81,84,76),'bill':(52,54,50),'hoof':(76,72,61),
- 'eye':(93,85,68),
+ 'back':(35,39,43),'breast':(26,28,30),'head':(34,37,43),
+ 'coverts':(47,51,55),'flight':(24,27,32),'secondary':(35,39,45),
+ 'shaft':(52,54,58),'bill':(31,32,31),'hoof':(42,40,37),
+ 'eye':(62,55,47),
 }
 
 def part(name,v,f,m,parts):parts[name]=(np.array(v),f,m)
