@@ -23,6 +23,10 @@ func run()->void:
 	male.look.merge({"tunic":true,"chest":"","head":"","hood":"","coif_layer":"","right_arm":"","left_arm":"","beard":false},true)
 	var proof:=Image.create_empty(8*46,7*48,false,Image.FORMAT_RGBA8)
 	proof.fill(Color("38362d"))
+	var scalp_covered:=true
+	var long_reaches_shoulders:=true
+	var face_exposed:=true
+	var verified_pose_count:=0
 	var material_alignment:=true
 	var beard_lengths:=true
 	var rear_peeks:=true
@@ -63,29 +67,76 @@ func run()->void:
 		male.render("Idle",0,h)
 		check(short_hair.get_data()!=male.pixels.get_data(),"Male very long hair differs heading "+str(h))
 		proof.blit_rect_mask(male.pixels,male.pixels,Rect2i(male.origin-Vector2i(23,43),Vector2i(46,48)),Vector2i(h*46,6*48))
-		for clip in ["Walk","Pray","Sit","Guard","Across"]:
-			male.render(clip,0,h)
-			var box:=male.pixels.get_used_rect()
-			for y in range(box.position.y,box.end.y):
-				for x in range(box.position.x,box.end.x):
-					material_alignment=material_alignment and male.pixels.get_pixel(x,y).a==male.relief.get_pixel(x,y).a
-	for covering in ["helmet","reinforced_helm","beekeeper_hat"]:
-		male.look.head=covering
+		# Render bare and very-long versions of every locomotion/attack frame.
+		# Every actual underlying shaved crown cell must be replaced with hair,
+		# including rear-quarter head plates; frontal eyes and facial center
+		# retain the native skin pigment. Hair tips reach below the old nape.
+		for clip in ["Idle","Walk","Guard","Across"]:
+			for frame:int in range(Male.CLIPS[clip]):
+				male.look.hair=false
+				male.render(clip,frame,h)
+				var scalp:=male.pixels.duplicate()
+				male.look.hair=true
+				male.render(clip,frame,h)
+				var neck:=male.origin+Vector2i(Vector2(male.j.neck).round())
+				var box:=male.pixels.get_used_rect()
+				for y in range(box.position.y,box.end.y):
+					for x in range(box.position.x,box.end.x):
+						material_alignment=material_alignment and male.pixels.get_pixel(x,y).a==male.relief.get_pixel(x,y).a
+				var scalp_pixels:=0
+				for y in range(-4,-1):
+					for x in range(-3,4):
+						var pos:=neck+Vector2i(x,y)
+						var raw:Color=scalp.get_pixelv(pos)
+						if raw.a<.99:continue
+						# Guard can raise a cloth-covered forearm near the
+						# head; only matching skin pigment is a scalp witness.
+						var skin_match:=false
+						for level in range(5):
+							var expected:Color=Male.SKIN[male.look.skin]*(.24+float(level)*.21*1.22)
+							skin_match=skin_match or Vector3(raw.r-expected.r,raw.g-expected.g,raw.b-expected.b).length()<.009
+						if not skin_match:continue
+						scalp_pixels+=1
+						var m:Color=male.relief.get_pixelv(pos)
+						scalp_covered=scalp_covered and absf(m.r-Hair.Hair.MATERIAL.r)<.004 and absf(m.g-Hair.Hair.MATERIAL.g)<.004
+				var tips:=0
+				for y in range(8,12):
+					for x in range(-4,5):
+						var m:Color=male.relief.get_pixelv(neck+Vector2i(x,y))
+						if m.a>.99 and absf(m.r-Hair.Hair.MATERIAL.r)<.004 and absf(m.g-Hair.Hair.MATERIAL.g)<.004:tips+=1
+				long_reaches_shoulders=long_reaches_shoulders and tips>=2 and scalp_pixels>0
+				if h in [1,2,3]:
+					# The central facial texel remains unchanged with long hair.
+					face_exposed=face_exposed and male.pixels.get_pixelv(neck+Vector2i(0,1))==scalp.get_pixelv(neck+Vector2i(0,1))
+				verified_pose_count+=1
+		# Tonsure remains its own intentional shaved crown, irrespective of
+		# the optional saved long-hair flag; only the full-hair mode changes.
+		male.look.tonsure=true
 		male.look.very_long_hair=false
-		male.render("Idle",0,2)
-		var masked:=male.pixels.duplicate()
+		male.render("Idle",0,h)
+		var tonsure:=male.pixels.duplicate()
 		male.look.very_long_hair=true
-		male.render("Idle",0,2)
-		check(masked.get_data()==male.pixels.get_data(),"Long hair hides under "+covering)
-	male.look.head=""
-	male.look.hood="hood_up"
-	male.look.very_long_hair=false
-	male.render("Idle",0,2)
-	var masked:=male.pixels.duplicate()
-	male.look.very_long_hair=true
-	male.render("Idle",0,2)
-	check(masked.get_data()==male.pixels.get_data(),"Long hair hides under raised cloth hood")
-	male.look.hood=""
+		male.render("Idle",0,h)
+		check(tonsure.get_data()==male.pixels.get_data(),"Intentional tonsure preserved heading "+str(h))
+		male.look.tonsure=false
+	check(scalp_covered,"Every shaved scalp texel covered by native hair through %d heading/motion frames"%verified_pose_count)
+	check(long_reaches_shoulders,"Visible strand tips extend below previous nape across all frames")
+	check(face_exposed,"Frontal and quarter face center stays visible")
+	for covered:Dictionary in [{"head":"helmet"},{"head":"reinforced_helm"},{"head":"beekeeper_hat"},{"hood":"hood_up"},{"coif_layer":"coif"}]:
+		var hidden:=true
+		for h:int in range(8):
+			for motion in ["Idle","Walk","Guard"]:
+				male.look.merge({"head":"","hood":"","coif_layer":""},true)
+				male.look.merge(covered,true)
+				male.look.very_long_hair=false
+				male.render(motion,0,h)
+				var masked:PackedByteArray=male.pixels.get_data()
+				var masked_relief:PackedByteArray=male.relief.get_data()
+				male.look.very_long_hair=true
+				male.render(motion,0,h)
+				hidden=hidden and masked==male.pixels.get_data() and masked_relief==male.relief.get_data()
+		check(hidden,"Long hair hides under %s in all headings and motions"%str(covered))
+	male.look.merge({"head":"","hood":"","coif_layer":""},true)
 	check(material_alignment,"Native color and material coverage agrees")
 	check(rear_peeks,"All rear views show only foreshortened beard wisps at the neck")
 	check(beard_lengths,"Visible beard length grows and longest reaches two pixels above ground")
@@ -104,6 +155,13 @@ func run()->void:
 	studio.model.look.merge(male.look,true)
 	studio._refresh_wardrobe_controls()
 	studio._process(0.)
+	studio.playing=false
+	studio.turning=false
+	for h:int in range(8):
+		studio.heading=h;studio.direction.select(h)
+		studio.clip="Idle";studio.clock=0.
+		studio._process(0.)
+		await capture("studio-male-long-hair-%d.png"%h)
 	await capture("studio-male-very-long.png")
 	var area:=Stage.new()
 	area.configure_preview(studio.model,"male",{})
@@ -111,7 +169,11 @@ func run()->void:
 	await process_frame
 	area.set_physics_process(false)
 	check(area.preview_model.look.very_long_hair==true,"Detached Test copies very long hair")
-	area.advance_preview(.2,Vector2(1.,0.),false,false)
+	area.aim_valid=false
+	for h:int in range(8):
+		area.advance_preview(.1,Vector2.from_angle(h*TAU/8.),false,false)
+		check(area.pose_clip=="Walk" and area.preview_model.look.very_long_hair,"Detached walking long hair direction "+str(h))
+		await capture("test-male-long-hair-%d.png"%h)
 	await capture("test-male-very-long.png")
 	area.queue_free()
 	await process_frame

@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:33:08+01:00 — Full-crown long male hair
+
+- `abbey4/{studio_hair_beard_art,wardrobe}.gd`: replace the former crown with a perforated center and short stepped nape by five continuous, textured native directional hair plates, reflecting for all eight headings. Hair reaches 3–4 native texels farther down, with distinct face-framing locks and a tapered rear drape. An exact native under-raster of the three upper face scanlines seals fractional Guard scalp edges. The existing Angel uses this same hairstyle; short hair, tonsure, raised cowl, closed helmet, coif and other body types retain their previous rules. No character-creator additions or saved appearance migration.
+- `tools/studio_hair_beard_test.gd`: verify 272 actual scalp, tip and face witnesses through Idle/Walk/Guard/Across; matched pigment/material alpha and exact closed-headwear concealment in all headings and three motions; intentional tonsure exact across eight headings. Actual Studio and detached Test captured and visually reviewed all eight headings. Native Angel audit 1,939/1,939 (five-pixel stature and feather artwork retained), actual Angel Studio 72/72. Focused 44/44 headless and 69/69 Compatibility. Physical Windows renderer not independently executed.
+
 ## 2026-12-27T17:29:32+01:00 — Heraldry Studio gallery frame clipping
 
 - `abbey4/heraldry_studio.gd`: Godot's ItemList clips to its outer control rectangle, so the ornamental panel style did not prevent scrolling icons, captions and selected tiles from painting over its gilded rim. Render the original frame as a separate enclosing PanelContainer with a 14-logical-pixel protected inset; retain the native tile art, four/five gallery columns, existing external geometry and selection behavior. Composition and saved arms unchanged.
