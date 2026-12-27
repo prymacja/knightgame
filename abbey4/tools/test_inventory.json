@@ -780,8 +780,8 @@
     },
     {
       "script": "stone_stairways_test.gd", "gpu_only": false,
-      "reason": "Native paired ascent, descent and locked boss gate art, all three depth themes, actual gate approaches, projected rendering and live boss-gate unlock refresh.",
-      "args": ["--preview"], "expected": ["Stone stairways audit:", "failures 0"], "timeout_seconds": 300
+      "reason": "Native paired three-theme ascent and descent, all four real wall faces, exact native side-patch alpha, saved layout and corner clearance, live Boss gate refresh.",
+      "args": ["--runtime-only", "--preview"], "expected": ["Stone stairways audit:", "failures 0"], "timeout_seconds": 300
     },
     {
       "script": "boss_wall_projection_test.gd", "gpu_only": false,

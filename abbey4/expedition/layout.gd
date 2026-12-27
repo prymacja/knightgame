@@ -65,7 +65,7 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
 	# Beyond the original four floors there is no legacy interpretation.
@@ -74,7 +74,10 @@ static func generate(seed_value: int, floor_index: int, progression := false, le
 	for attempt in (32 if nine_floor else 16):
 		var plan := _irregular_layout(_roll(seed_value,floor_index,81,attempt),floor_index,open_cells) if irregular else _layout(_roll(seed_value, floor_index, 1, attempt))
 		if plan.is_empty():continue
-		if irregular and exit_room and not _select_exit_room(plan):continue
+		if irregular and exit_room:
+			if cardinal_gates:
+				if not _select_exit_room(plan,_roll(seed_value,floor_index,89,attempt)):continue
+			elif not _select_exit_room(plan):continue
 		_populate(plan, seed_value, floor_index, attempt,nine_floor)
 		if _valid(plan) and _add_wall_features(plan, _roll(seed_value, floor_index, 7, attempt)):
 			# A completely separate stream decorates the already accepted
@@ -412,16 +415,52 @@ static func _special_reserved(plan:Dictionary,p:Vector2,radius:=0.)->bool:
 		if rect.grow(radius).has_point(p):return true
 	return false
 
-static func exterior_gate(plan:Dictionary,sill:Vector2)->bool:
-	# Sill is on the south face; the wall is 20 world units thick.
-	# Every sampled point across the door width must face empty exterior
-	# to the north, and actual walkable dungeon to the south.
+# Normal points from the real wall face into the walkable room.
+# Older generated and authored stair records implicitly face south.
+static func gate_normal(gate:Dictionary)->Vector2:
+	return gate.get("normal",Vector2.DOWN)
+
+static func gate_tangent(normal:Vector2)->Vector2:
+	return Vector2.RIGHT if normal.x==0. else Vector2.DOWN
+
+static func exterior_gate(plan:Dictionary,sill:Vector2,normal:=Vector2.DOWN)->bool:
+	# Every sampled point across the full door opening must lead to the
+	# void beyond the masonry, and into real dungeon on the inner side.
 	if not plan.get("irregular_v1",false):return true
+	var tangent:=gate_tangent(normal)
 	for dx in [-26.,0.,26.]:
 		for distance in [26.,60.,120.,200.,300.]:
-			if inside_floor(plan,sill+Vector2(dx,-distance)):return false
-		if not inside_floor(plan,sill+Vector2(dx,15.)):return false
+			if inside_floor(plan,sill+tangent*dx-normal*distance):return false
+		if not inside_floor(plan,sill+tangent*dx+normal*15.):return false
 	return true
+
+const GATE_HALF_WIDTH:=36.
+const GATE_CORNER_MARGIN:=32.
+const GATE_CENTER_CLEARANCE:=GATE_HALF_WIDTH+GATE_CORNER_MARGIN
+
+static func cardinal_gate_clear(plan:Dictionary,wall_index:int,sill:Vector2,normal:Vector2)->bool:
+	if normal not in [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]:return false
+	if wall_index<0 or wall_index>=plan.walls.size():return false
+	var wall:Rect2=plan.walls[wall_index]
+	var horizontal:=normal.x==0.
+	var long_axis:=wall.size.x if horizontal else wall.size.y
+	var thickness:=wall.size.y if horizontal else wall.size.x
+	if thickness<20. or long_axis<2.*GATE_CENTER_CLEARANCE or long_axis<thickness*2.:return false
+	var tangent:=gate_tangent(normal)
+	var coordinate:=sill.dot(tangent)
+	var begin:=wall.position.dot(tangent)
+	var end:=wall.end.dot(tangent)
+	if coordinate-begin<GATE_CENTER_CLEARANCE or end-coordinate<GATE_CENTER_CLEARANCE:return false
+	if horizontal:
+		if sill.y!=(wall.end.y if normal.y>0. else wall.position.y):return false
+	elif sill.x!=(wall.end.x if normal.x>0. else wall.position.x):return false
+	# Reject a perpendicular junction even if it is in the middle of
+	# this merged wall span, not merely one of its rectangle end caps.
+	var extent:=tangent*GATE_CENTER_CLEARANCE+normal.abs()*12.
+	var foot_box:=Rect2(sill-extent,extent*2.)
+	for i in plan.walls.size():
+		if i!=wall_index and Rect2(plan.walls[i]).intersects(foot_box):return false
+	return exterior_gate(plan,sill,normal)
 
 static func _clear(p: Vector2, radius: float, walls: Array, rocks: Array, plan:Dictionary={}) -> bool:
 	if not inside_floor(plan,p,radius):
@@ -647,7 +686,7 @@ static func room_index(plan:Dictionary,point:Vector2)->int:
 		if Rect2(plan.floor_regions[i]).has_point(point):return i
 	return -1
 
-static func _select_exit_room(plan:Dictionary)->bool:
+static func _select_exit_room(plan:Dictionary,cardinal_rng:RandomNumberGenerator=null)->bool:
 	# Select the entrance, descent and bonfire BEFORE placing loot, rocks or
 	# foes. Population then reserves the real interaction points, not former
 	# provisional room centres. Upper floors have two dedicated wings: a
@@ -659,46 +698,62 @@ static func _select_exit_room(plan:Dictionary)->bool:
 	var player_routes:=player_route_grid(plan)
 	var candidates:Array[Dictionary]=[]
 	var camp_sites:Dictionary={}
+	var faces:Array=[Vector2.DOWN] if cardinal_rng==null else [Vector2.DOWN,Vector2.UP,Vector2.RIGHT,Vector2.LEFT]
 	for i in plan.walls.size():
 		var wall:Rect2=plan.walls[i]
-		if wall.size.x<130. or wall.size.x<wall.size.y*2.:continue
-		for x in range(int(wall.position.x)+38,int(wall.end.x)-30,52):
-			var sill:=Vector2(x,wall.end.y)
-			var approach:=sill+Vector2(0,29)
-			var region:=room_index(plan,approach)
-			if region<0 or not exterior_gate(plan,sill):continue
-			if not _clear(approach,22.,plan.walls,plan.rocks,plan) or not _clear(sill+Vector2(0,12),9.,plan.walls,plan.rocks,plan):continue
-			if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),approach)<60.):continue
-			if plan.get("special_rooms",[]).any(func(room):return room.kind=="cell_block" and Rect2(room.bounds).has_point(approach)):continue
-			var cell:=cell_at(approach)
-			if not routes.is_in_boundsv(cell) or routes.is_point_solid(cell):continue
-			var player_cell:=nearest_cell(approach,player_routes)
-			if not player_routes.is_in_boundsv(player_cell) or player_routes.is_point_solid(player_cell):continue
-			var candidate:Dictionary={"wall":i,"sill":sill,"position":approach,"room":region}
-			candidates.append(candidate)
-			if _special_reserved(plan,approach):continue
-			# Safe camp in this exit room, near rather than on the stairs,
-			# clear of walls, door throats, and reserved special fixtures.
-			var bounds:Rect2=plan.floor_regions[region]
-			var safe:Vector2=Vector2.INF
-			var score:=INF
-			for dx in [0.,-48.,48.,-96.,96.,-144.,144.,-192.,192.]:
-				for dy in [112.,144.,176.,208.,240.]:
-					var p:Vector2=(approach+Vector2(dx,dy)).snapped(Vector2(2,2))
-					if not bounds.grow(-42.).has_point(p) or p.distance_to(approach)<110. or p.distance_to(approach)>250.:continue
-					if not _clear(p,42.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,42.):continue
-					var fire:=p-Vector2(0,25)
-					if not bounds.grow(-22.).has_point(fire) or not _clear(fire,22.,plan.walls,plan.rocks,plan):continue
-					if plan.doorways.any(func(door):return p.distance_to(door)<94.):continue
-					if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<70.):continue
-					if not _route_reaches(routes,cell,p) or not _player_reaches(player_routes,player_cell,p):continue
-					var rank:=absf(p.distance_to(approach)-156.)+.22*p.distance_to(bounds.get_center())
-					if rank<score:safe=p;score=rank
-			if safe!=Vector2.INF:camp_sites[candidates.size()-1]=safe
+		for normal:Vector2 in faces:
+			var tangent:=gate_tangent(normal)
+			var horizontal:=normal.x==0.
+			var span:=wall.size.x if horizontal else wall.size.y
+			var thickness:=wall.size.y if horizontal else wall.size.x
+			if span<130. or span<thickness*2.:continue
+			var start_margin:=38 if cardinal_rng==null else int(GATE_CENTER_CLEARANCE)
+			var end_margin:=30 if cardinal_rng==null else int(GATE_CENTER_CLEARANCE)-1
+			for along in range(int(wall.position.dot(tangent))+start_margin,int(wall.end.dot(tangent))-end_margin,52):
+				var side:=wall.end if normal.x+normal.y>0. else wall.position
+				var sill:=tangent*along+side*normal.abs()
+				var approach:=sill+normal*29.
+				var region:=room_index(plan,approach)
+				if region<0:continue
+				if cardinal_rng==null:
+					if not exterior_gate(plan,sill):continue
+				elif not cardinal_gate_clear(plan,i,sill,normal):continue
+				if not _clear(approach,22.,plan.walls,plan.rocks,plan) or not _clear(sill+normal*12.,9.,plan.walls,plan.rocks,plan):continue
+				if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),approach)<60.):continue
+				if plan.get("special_rooms",[]).any(func(room):return room.kind=="cell_block" and Rect2(room.bounds).has_point(approach)):continue
+				var cell:=cell_at(approach)
+				if not routes.is_in_boundsv(cell) or routes.is_point_solid(cell):continue
+				var player_cell:=nearest_cell(approach,player_routes)
+				if not player_routes.is_in_boundsv(player_cell) or player_routes.is_point_solid(player_cell):continue
+				var candidate:Dictionary={"wall":i,"sill":sill,"position":approach,"room":region}
+				if cardinal_rng!=null:candidate.normal=normal
+				candidates.append(candidate)
+				if _special_reserved(plan,approach):continue
+				# Safe camp in this exit room, near rather than on the stairs,
+				# clear of walls, door throats, and reserved special fixtures.
+				var bounds:Rect2=plan.floor_regions[region]
+				var safe:Vector2=Vector2.INF
+				var score:=INF
+				for dx in [0.,-48.,48.,-96.,96.,-144.,144.,-192.,192.]:
+					for dy in [112.,144.,176.,208.,240.]:
+						var p:Vector2=(approach+tangent*dx+normal*dy).snapped(Vector2(2,2))
+						if not bounds.grow(-42.).has_point(p) or p.distance_to(approach)<110. or p.distance_to(approach)>250.:continue
+						if not _clear(p,42.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,42.):continue
+						var fire:=p-Vector2(0,25)
+						if not bounds.grow(-22.).has_point(fire) or not _clear(fire,22.,plan.walls,plan.rocks,plan):continue
+						if plan.doorways.any(func(door):return p.distance_to(door)<94.):continue
+						if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<70.):continue
+						var rank:=absf(p.distance_to(approach)-156.)+.22*p.distance_to(bounds.get_center())
+						if cardinal_rng!=null and rank>=score:continue
+						if not _route_reaches(routes,cell,p) or not _player_reaches(player_routes,player_cell,p):continue
+						if rank<score:safe=p;score=rank
+				if safe!=Vector2.INF:camp_sites[candidates.size()-1]=safe
 	var chosen_entry:Dictionary={}
 	var chosen_exit:Dictionary={}
 	var chosen_camp:=Vector2.INF
 	var best:=INF
+	var preferred_entry:Vector2=Vector2.DOWN if cardinal_rng==null else faces[cardinal_rng.randi_range(0,3)]
+	var preferred_exit:Vector2=Vector2.DOWN if cardinal_rng==null else faces[cardinal_rng.randi_range(0,3)]
 	# Preserve the seeded preference for far corners, but only accept two
 	# different rooms. Distinct connected branches are more important than
 	# the provisional distance ranking.
@@ -710,6 +765,8 @@ static func _select_exit_room(plan:Dictionary)->bool:
 			var entry_at:Vector2=arrival.position
 			if arrival.room==departure.room or entry_at.distance_to(exit_at)<310. or entry_at.distance_to(camp)<250.:continue
 			var rank:float=entry_at.distance_to(plan.entry)+exit_at.distance_to(plan.exit)
+			if cardinal_rng!=null:
+				rank+=260.*float(gate_normal(arrival)!=preferred_entry)+260.*float(gate_normal(departure)!=preferred_exit)
 			if rank>=best:continue
 			var start:=cell_at(entry_at)
 			var player_start:=nearest_cell(entry_at,player_routes)
@@ -726,6 +783,7 @@ static func _select_exit_room(plan:Dictionary)->bool:
 	plan.camp=chosen_camp
 	plan.gates=[chosen_entry,chosen_exit]
 	plan.exit_room_v1=true
+	if cardinal_rng!=null:plan.cardinal_gates_v1=true
 	return true
 
 static func _add_wall_features(plan: Dictionary, rng: RandomNumberGenerator) -> bool:

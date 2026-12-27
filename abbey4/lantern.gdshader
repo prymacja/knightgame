@@ -117,7 +117,8 @@ uniform bool perspective = false;
 #include "res://wall_projection.gdshaderinc"
 
 float brick_depth(vec2 at, vec2 face, vec4 box, int id) {
-	vec2 p=brick_pixel(at,face,box,id);
+	vec2 p=stair_pixel(at,face,id);
+	if (p.x<0. || texelFetch(wall_relief,ivec2(p),0).a<=.5) p=brick_pixel(at,face,box,id);
 	return textureLod(wall_relief,p/vec2(textureSize(wall_relief,0)),0.).b;
 }
 

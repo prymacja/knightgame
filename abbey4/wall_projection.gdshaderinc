@@ -4,6 +4,12 @@ uniform vec2 eye;
 uniform float eye_height = 224.;
 uniform vec2 atlas[15];
 uniform float strip_y;
+// Real non-south exterior gate patches: wall id, inward face normal,
+// along-wall coordinate; world-unit atlas centre and sill. No modulo
+// repetition, neither on the opposite side nor at neighboring walls.
+uniform int stair_face_count=0;
+uniform vec4 stair_faces[2];
+uniform vec2 stair_atlas[2];
 // Legacy masonry uses 112-unit courses; themed textures use the entire
 // 128-texel native repeat (256 physical units).
 uniform float strip_height = 112.;
@@ -68,6 +74,20 @@ vec2 wall_uv_for(vec2 point,vec2 face,float t,int id,out vec2 stride) {
 	return vec2(dot(eye,tangent)+along*t,(1.-t)*eye_height);
 }
 // Keep the linear filter footprint inside this crop. Never average wall IDs.
+// Candidate UV only; the pigment and material callers check the same
+// exact native alpha texel before falling back to ordinary masonry.
+vec2 stair_pixel(vec2 surface,vec2 face,int id) {
+	if (stair_face_count>0 && surface.y<LINTEL && face!=vec2(0.)) {
+		for (int k=0;k<stair_face_count;k++) {
+			vec4 stair=stair_faces[k];
+			float along=surface.x-stair.w;
+			if (id==int(stair.x) && face==stair.yz && abs(along)<36.) {
+				return floor((stair_atlas[k]+vec2(along,-max(surface.y,.5)))*.5)+vec2(.5);
+			}
+		}
+	}
+	return vec2(-1.);
+}
 vec2 brick_pixel(vec2 surface, vec2 face, vec4 box, int id) {
 	float z=max(surface.y,0.);
 	if (!diagonal_wall(id) && id<FIRST_LINTEL && face.y>0. && z<LINTEL) {

@@ -1,8 +1,19 @@
 """Reproducible, native 2-world-unit stone stairways and paired receiver art.
 
 The facing plane is the real masonry UV; the descent's nearer treads occupy
-the ground just south of the sill and disappear into the black arch. No
-layout, gate, collision, lamp or source floor texture is changed.
+the ground inside the sill, rotated by its actual inward face normal. The
+ascending portal includes foreshortened top treads, lit nosings and much darker
+front risers, framed by receding masonry sidewalls.
+
+Photo studies (original art, not copied):
+- https://commons.wikimedia.org/wiki/File:Conisborough_Castle_The_staircase_leading_upwards_from_the_entrance_to_the_keep.JPG
+- https://commons.wikimedia.org/wiki/File:Dover_Castle_Great_Tower_Ascending_staircase.JPG
+- https://production.english-heritage.org.uk/siteassets/home/visit/places-to-visit/warkworth-castle/school-visits/warkworth-castle_activity-trail_ks2--ks3.pdf#page=6
+
+The form is intentionally a small straight flight disappearing into shadow;
+horizontal treads shorten with depth, not merely parallel stripes on the
+door plane. Monastery round arches, catacomb pointed arches, cavern broken
+stone mouths share the exact 2-world-unit native grid.
 """
 from pathlib import Path
 import math
@@ -32,10 +43,20 @@ for theme in range(3):
         for y in range(H):
             # Real half-round archivolt. Two tiny chips in the outer contour
             # disturb the perfect curve, without detached native texels.
+            center=17.5
             outer=17. if y>=17 else 17.*math.sqrt(max(0.,1.-((y-17.)/17.)**2))
             inner=13. if y>=17 else 13.*math.sqrt(max(0.,1.-((y-17.)/12.)**2))
+            if theme==1:
+                # The catacombs have narrower, pointed masonry openings.
+                outer=17.*(1-max(0.,1-y/22.)**1.65)
+                inner=13.*(1-max(0.,1-(y-6.)/16.)**1.65)
+            elif theme==2:
+                # A rough-hewn cavern portal, no symmetrical dressed blocks.
+                center+=(-1.,0.,1.,.5,-.5,0.)[(y//7)%6]
+                outer=max(0.,outer-((y//4)%4 in (1,3)))
+                inner=max(0.,inner-((y//5)%3==1))
             for x in range(W):
-                dist=abs(x-17.5)
+                dist=abs(x-center)
                 if dist>outer or ((x,y) in [(1,32),(34,43),(5,5)]):continue
                 level=240
                 if dist>inner or y<6:
@@ -44,6 +65,10 @@ for theme in range(3):
                     angular=math.atan2(max(0,17-y),x-17.5)
                     wedge=int(angular*9/math.pi)
                     mortar=(y>=17 and (y+2*(x>18))%9<=0) or (y<17 and abs((angular*9/math.pi)%1-.5)<.055)
+                    if theme==1 and y>=22:
+                        mortar=(y+3*(x>18))%7==0
+                    elif theme==2:
+                        mortar=(y+(x//3)*2)%13==0 or (dist>outer-1 and (y//3+x)%4==0)
                     if mortar:
                         shade=.45;level=240
                     else:
@@ -56,22 +81,52 @@ for theme in range(3):
                     # A lightless depth rather than a gray door slab.
                     rgb=np.array([0,0,0],np.uint8)
                     if not down:
-                        levels=(55,48,42,37,32,28,24,21,19)
-                        for i,bottom in enumerate(levels):
-                            top=levels[i+1]+1 if i+1<len(levels) else 18
-                            half=12.8-i*.66
-                            if top<=y<=bottom and dist<=half:
-                                illumination=(.14+1.50*(1-i/(len(levels)-1))**1.65)
-                                # Upward flight: lit horizontal leading
-                                # edge, rough darker vertical stone riser.
-                                shade=illumination*(1.42 if y==top else .65 if y==bottom else 1.06)
-                                if i>=7:shade*=.40
+                        # Ascending flight viewed down from the room into a
+                        # *recess*: alternating readable horizontal treads
+                        # (top plane) and distinctly darker vertical risers.
+                        # Near tread can occupy four texels; foreshorten
+                        # progressively, contracting towards an interior
+                        # vanishing point behind the shadowed embrasure.
+                        # bottom, tread top, riser top, half width (native)
+                        steps=((55,52,48,12.5),(47,44,41,11.3),
+                               (40,38,35,10.1),(34,32,29,8.9),
+                               (28,27,24,7.8),(23,22,20,6.8),
+                               (19,18,17,5.8))
+                        for i,(bottom,riser_top,tread_top,half) in enumerate(steps):
+                            if tread_top<=y<=bottom and dist<=half:
+                                if i>=6:break
+                                illumination=(.14+1.75*(1-i/6.)**1.38)
+                                # The tread projects above the dark front
+                                # riser. A narrow, lit nosing between their
+                                # two planes is distinct even at 1x.
+                                if y==riser_top:
+                                    shade=illumination*1.52
+                                    level=254
+                                elif y<riser_top:
+                                    shade=illumination*1.06
+                                    level=250
+                                else:
+                                    shade=illumination*.53
+                                    level=241
                                 rgb=stain(tile,x,y,shade,5+i+theme)
-                                level=252 if y==top else 242 if y==bottom else 249
-                                if i<4 and ((x+i*4)%18 in (0,1)) and y>top:
+                                # Individual weathered stone blocks and
+                                # chipped edges inside the actual tread.
+                                if i<4 and ((x+4*i)%15==0) and y!=riser_top:
                                     rgb=(rgb*.69).astype(np.uint8)
                                     level=240
                                 break
+                        # Side embrasure tracks the narrowing tread
+                        # silhouette, a dark wedge becoming black inside.
+                        if not rgb.any() and y>=21:
+                            # Receding rough inner wall joins the actual
+                            # width of each step, not an arbitrary border.
+                            progress=max(0.,(y-21.)/34.)
+                            width=5.8+6.7*progress
+                            if dist>=width-1.4:
+                                shade=(.10+.47*progress)*(1.12 if x<center else .65)
+                                if (y+x//4)%10==0:shade*=.66
+                                rgb=stain(tile,x,y,shade,theme+7)
+                                level=245
                     elif y>=18 and inner-dist<1.6:
                         # Recessed inner sidewall fades to pure darkness;
                         # no raised sill crosses the descending stair mouth.

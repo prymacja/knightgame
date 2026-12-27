@@ -21,6 +21,8 @@ var materials := Node2D.new()
 var surface_canvas := materials.get_canvas_item()
 var crops: Array[Rect2]=[]
 var bounds: Array[Rect2]=[]
+# At most two gates on the three faces that do not use the baked south crop.
+var stair_patches:Array[Dictionary]=[]
 
 static func page(owner_node:Node, size:Vector2i) -> SubViewport:
 	var vp:=SubViewport.new()
@@ -64,6 +66,13 @@ func build(owner_node:Node, controller:Node) -> void:
 	if game.has_method("draw_wall_details"):
 		strip_y = below + strip_height + 32.
 		below = strip_y + 12.
+	if game.has_method("side_stair_gates"):
+		# Native-grid, alpha-masked UV patches. Transparent texels fall
+		# back to the *original* shared side strip in the ray shader.
+		var patch_y:=ceilf(below*.5)*2.
+		for gate:Dictionary in game.side_stair_gates():
+			stair_patches.append({"gate":gate,"atlas":Vector2(40.+80.*stair_patches.size(),patch_y+112.)})
+		if not stair_patches.is_empty():below=patch_y+120.
 	var size:=Vector2i(1024,ceili(below*.5))
 	relief=page(owner_node,size)
 	relief.add_child(materials)
@@ -92,6 +101,13 @@ func _draw() -> void:
 			_themed_face(Rect2(0,strip_y-strip_height,1024.,strip_height),0)
 		else:
 			_wall(Rect2(0,strip_y-20.,1024.,20.),true)
+	for patch:Dictionary in stair_patches:
+		var gate:Dictionary=patch.gate
+		var along:float=gate.sill.x if gate.normal.x==0. else gate.sill.y
+		var offset:Vector2=patch.atlas-Vector2(along,0.)
+		draw_set_transform(offset)
+		RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D(0.,offset))
+		game.draw_gate_art(self,gate,Vector2(along,0.))
 
 func _receiver(points: PackedVector2Array, heights: Array, id: int, relief := 1.) -> void:
 	# Store actual height and the collider index at the exact painted contour.

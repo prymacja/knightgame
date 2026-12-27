@@ -179,7 +179,8 @@ void fragment() {
 		vec3 texel=vec3(0.);
 		for (int k=0;k<taps;k++) {
 			vec2 at=surface+stride*((float(k)+.5)/float(taps)-.5);
-			vec2 p=brick_pixel(at,normal,hit,id);
+			vec2 p=stair_pixel(at,normal,id);
+			if (p.x<0. || texelFetch(TEXTURE,ivec2(p),0).a<=.5) p=brick_pixel(at,normal,hit,id);
 			texel+=textureLod(TEXTURE,p/size,0.).rgb;
 		}
 		texel/=float(taps);

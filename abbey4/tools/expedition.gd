@@ -17,19 +17,33 @@ func _initialize() -> void:
 func _clearance(game) -> void:
 	var saved: Array = game.walls
 	var rocks: Array = game.obstacles
-	game.obstacles = [] as Array[Vector3]
-	var wall := Rect2(400,100,200,20)
-	game.walls = [wall]
+	var saved_diagonals:Dictionary=game.diagonal_walls
+	var saved_voids:Array=game.voids
+	var saved_props:Array=game.prop_collision
+	var regions:Array=game.plan.get("floor_regions",[])
+	# Synthetic one-wall witness: never let the current procedural void,
+	# props or registered diagonal slot affect this precise stop test.
+	game.plan.erase("floor_regions")
+	game.diagonal_walls={}
+	game.voids=[] as Array[Rect2]
+	game.prop_collision=[] as Array[Rect2]
+	game.obstacles=[] as Array[Vector3]
+	var wall:=Rect2(400,100,200,20)
+	game.walls=[wall]
 	check(game._resolve_player(Vector2(500,98)).y==89. and game._resolve_player(Vector2(500,122)).y==151.,
 		"north approach keeps the old stop and the south face gains ten pixels")
 	check(game._resolve_player(Vector2(399,110)).x==379. and game._resolve_player(Vector2(601,110)).x==621.,
 		"both ends keep five pixels of additional space")
-	game.walls = [Rect2(400,100,20,200)]
+	game.walls=[Rect2(400,100,20,200)]
 	check(game._resolve_player(Vector2(410,99)).y==79. and game._resolve_player(Vector2(410,301)).y==331.
 		and game._resolve_player(Vector2(399,200)).x==379. and game._resolve_player(Vector2(421,200)).x==441.,
 		"vertical walls use the same ten pixels from below and five from the sides")
-	game.walls = saved
-	game.obstacles = rocks
+	game.walls=saved
+	game.obstacles=rocks
+	game.diagonal_walls=saved_diagonals
+	game.voids=saved_voids
+	game.prop_collision=saved_props
+	if not regions.is_empty():game.plan.floor_regions=regions
 
 func _generation() -> void:
 	var valid := true
@@ -224,8 +238,9 @@ func _test() -> void:
 	_clearance(dungeon)
 	var gate: Dictionary = dungeon.plan.gates[0]
 	var old_player: Vector2 = dungeon.player
-	dungeon.player = gate.sill+Vector2.DOWN*14.
-	check(dungeon.in_sight(gate.sill+Vector2.DOWN) and not dungeon.in_sight(gate.sill-Vector2.DOWN*40.),
+	var gate_normal:Vector2=Layout.gate_normal(gate)
+	dungeon.player = gate.sill+gate_normal*14.
+	check(dungeon.in_sight(gate.sill+gate_normal) and not dungeon.in_sight(gate.sill-gate_normal*40.),
 		"the gate blocks the view beyond its threshold")
 	dungeon.player = old_player
 	var fixture: Dictionary = dungeon.plan.fixtures[0]
@@ -279,10 +294,17 @@ func _test() -> void:
 	check(demo.run.location == "town" and demo.buy_supply("fuel"), "town return and restock work")
 	demo._enter_floor(1, "camp")
 	check(demo.stage.player == demo.stage.plan.camp and demo.stage.floor_state.fire, "anchor returns to the saved campfire")
-	for step in Layout.FLOOR_COUNT-1:
-		demo.stage.player = demo.stage.plan.exit
+	for step in range(1,Layout.BOSS_FLOOR):
+		demo.stage.player=demo.stage.plan.exit
 		demo._interact()
-	check(demo.run.depth == Layout.BOSS_FLOOR and demo.run.finished and demo.run.max_depth == Layout.FLOOR_COUNT, "all ten floors are traversable without clearing every floor")
+	check(demo.run.depth==Layout.BOSS_FLOOR and not demo.run.finished and demo.run.max_depth==Layout.FLOOR_COUNT,"All nine ordinary floors descend without requiring a clear")
+	demo.stage.player=demo.stage.plan.exit
+	demo._interact()
+	check(not demo.run.finished and not demo.stage.exit_unlocked(),"The terminal gate stays locked while the Basilisk lives")
+	demo.stage.boss_actor().hp=0.
+	demo.stage.snapshot()
+	demo._interact()
+	check(demo.run.finished and demo.stage.exit_unlocked(),"Only persisted Basilisk defeat completes the final descent")
 	demo._enter_floor(0)
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id

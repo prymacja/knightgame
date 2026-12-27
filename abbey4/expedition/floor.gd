@@ -286,6 +286,19 @@ func _ready() -> void:
 		shader.set_shader_parameter("atlas",atlas)
 		shader.set_shader_parameter("strip_y",painting.masonry.strip_y)
 		shader.set_shader_parameter("strip_height",painting.masonry.strip_height)
+		var stair_faces:=PackedVector4Array()
+		var stair_atlas:=PackedVector2Array()
+		for patch:Dictionary in painting.masonry.stair_patches:
+			var gate:Dictionary=patch.gate
+			var normal:Vector2=gate.normal
+			var along:float=gate.sill.dot(Layout.gate_tangent(normal))
+			stair_faces.append(Vector4(float(gate.wall),normal.x,normal.y,along))
+			stair_atlas.append(patch.atlas)
+		var stair_count:=stair_faces.size()
+		stair_faces.resize(2);stair_atlas.resize(2)
+		shader.set_shader_parameter("stair_face_count",stair_count)
+		shader.set_shader_parameter("stair_faces",stair_faces)
+		shader.set_shader_parameter("stair_atlas",stair_atlas)
 	light.set_shader_parameter("perspective",true)
 	if not is_wilderness():
 		light.set_shader_parameter("dungeon_touch_enabled",true)
@@ -1759,25 +1772,28 @@ var stair_treads_texture:Texture2D
 var stair_treads_material:Texture2D
 var stair_gate_state:=-1
 
+func side_stair_gates()->Array:
+	return plan.gates.filter(func(gate:Dictionary):return Layout.gate_normal(gate)!=Vector2.DOWN)
+
 func draw_wall_details(canvas: Node2D, wall: int) -> void:
 	for gate: Dictionary in plan.gates:
-		if gate.wall != wall:continue
-		var foot:Vector2=gate.sill
-		var down:bool=gate.kind=="exit"
-		var theme:=clampi(dungeon_environment_theme(),0,2)
-		if stairways_texture==null:
-			stairways_texture=load(STAIRWAYS_PATH)
-			stairways_material=load(STAIRWAYS_MATERIAL_PATH)
-		# The arch and masonry use the exact same native atlas coordinates
-		# and the projection shader's wall-plane ray. This is not a flat
-		# floating overlay on top of the 3D wall. The barred boss variant
-		# retains the exact same paired receiver and physical gate site.
-		var cell:=0 if not down else (2 if is_boss_one() and not exit_unlocked() else 1)
-		var rect:=Rect2(foot-Vector2(36,112),Vector2(72,112))
-		var src:=Rect2(float(cell)*36.,float(theme)*56.,36.,56.)
-		canvas.draw_texture_rect_region(stairways_texture,rect,src)
-		RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stairways_material.get_rid(),src,Color(1.,(wall+1)/32.,1.))
-		if is_boss_one() and down:stair_gate_state=0 if cell==2 else 1
+		if gate.wall != wall or Layout.gate_normal(gate)!=Vector2.DOWN:continue
+		draw_gate_art(canvas,gate,gate.sill)
+
+func draw_gate_art(canvas:Node2D,gate:Dictionary,foot:Vector2)->void:
+	var down:bool=gate.kind=="exit"
+	var theme:=clampi(dungeon_environment_theme(),0,2)
+	if stairways_texture==null:
+		stairways_texture=load(STAIRWAYS_PATH)
+		stairways_material=load(STAIRWAYS_MATERIAL_PATH)
+	# Exact native wall-plane coordinates, whether baked into the south
+	# face or in an independently registered side-face patch.
+	var cell:=0 if not down else (2 if is_boss_one() and not exit_unlocked() else 1)
+	var rect:=Rect2(foot-Vector2(36,112),Vector2(72,112))
+	var src:=Rect2(float(cell)*36.,float(theme)*56.,36.,56.)
+	canvas.draw_texture_rect_region(stairways_texture,rect,src)
+	RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stairways_material.get_rid(),src,Color(1.,(int(gate.wall)+1)/32.,1.))
+	if is_boss_one() and down:stair_gate_state=0 if cell==2 else 1
 
 func _refresh_stair_gate()->void:
 	if not is_boss_one() or stair_gate_state<0:return
@@ -1796,15 +1812,27 @@ func draw_descent_ground(canvas)->void:
 	for gate:Dictionary in plan.gates:
 		if gate.kind!="exit" or not exit_unlocked():continue
 		var foot:Vector2=gate.sill
-		if player.y<foot.y or not in_sight(gate.position):continue
-		var rect:=Rect2(foot-Vector2(36,0),Vector2(72,40))
-		if not Rect2(camera,view_size).grow(4.).intersects(rect):continue
+		var normal:=Layout.gate_normal(gate)
+		if (player-foot).dot(normal)<0. or not in_sight(gate.position):continue
+		var angle:=normal.angle()-PI*.5
+		var transform:=Transform2D(angle,foot)
+		var rect:=Rect2(-36,0,72,40)
+		if not Rect2(camera,view_size).grow(4.).intersects(transform*rect):continue
 		if stair_treads_texture==null:
 			stair_treads_texture=load(DESCENDING_TREADS_PATH)
 			stair_treads_material=load(DESCENDING_MATERIAL_PATH)
 		var src:=Rect2(0,float(theme)*20.,36.,20.)
-		canvas.draw_texture_rect_region(stair_treads_texture,rect,src)
-		RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stair_treads_material.get_rid(),src,Color.WHITE)
+		if normal==Vector2.DOWN:
+			# Preserve the exact old south-facing draw coordinates.
+			canvas.draw_texture_rect_region(stair_treads_texture,Rect2(foot+rect.position,rect.size),src)
+			RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,Rect2(foot+rect.position,rect.size),stair_treads_material.get_rid(),src,Color.WHITE)
+		else:
+			canvas.draw_set_transform_matrix(transform)
+			RenderingServer.canvas_item_add_set_transform(canvas.surface_canvas,transform)
+			canvas.draw_texture_rect_region(stair_treads_texture,rect,src)
+			RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stair_treads_material.get_rid(),src,Color.WHITE)
+			canvas.draw_set_transform(Vector2.ZERO)
+			RenderingServer.canvas_item_add_set_transform(canvas.surface_canvas,Transform2D.IDENTITY)
 
 func projected_wick(fixture: Dictionary) -> Vector2:
 	var foot := _fixture_foot(fixture)
