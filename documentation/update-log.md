@@ -9,6 +9,12 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 
 Affected: `abbey4/tools/{wardrobe_review_test.gd,wardrobe_approved_rim.json,run_graphical_tests.py}`, `.github/workflows/dungeon-shader-check.yml`, `documentation/{testing,update-log}.md`.
 
+## 2026-12-27T16:00:42+01:00 — Reconcile wilderness and overnight roster verification
+
+- `abbey4/tools/wildlife_pool_test.gd`: reproduced the old brigands/dogs failure caused by the intentional reduction of ordinary bandit HP from 100 to 35. Keep every seed-local encounter factor (.55–.70 for weak bandits) and grade-zero equipment rule; now assert exact applied HP for each real actor, verify stable actor IDs, and freeze before a physics tick on entry/reload.
+- `abbey4/tools/overnight_integration_test.gd`, `documentation/dungeon-progression.md`: retain the exact three guaranteed bandits plus the independently persisted upper-floor fauna records (at most two, only wolves/giant rats), rather than expecting all enemies to be human. Check the real saved actor IDs/species/health and the same burning bandit and both rosters after a checkpoint/reload. Production gameplay, old layout compatibility, all encounter data and the existing graphical assertion counts are unchanged.
+- Local Godot 4.8 headless: wildlife 39/39, overnight 30/30, dungeon flight 27/27, enemy tiers 131/131, regional encounter 49/49, bandit enemy 102/102, ambient wildlife 36/36. Actual X11 Mesa Compatibility: wildlife 44/44 and overnight 34/34 including nine real scene captures; inspected brigand/dog encounter and dungeon hearth. Full remote CI and physical Windows remain unverified.
+
 ## 2026-12-27T11:27:55+01:00 — Integrated dungeon expansion verification
 
 - Merged all new features into the same actual game: the per-floor regeneration seed also drives guaranteed keys, wildlife, fixtures, camps, corpses, weather and loot. New layout variants stay additive and the Boss-1 authored floor remains unchanged. Fixed a surface-camp seed lookup to retain the run seed outside a dungeon; the staged combined test caught it.

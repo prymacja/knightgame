@@ -97,13 +97,20 @@ func run()->void:
 	for setup:Array in [["forest","medium","wolves",0],["road","medium","brigands_dogs",0],["plains","swarm","rats",12],["forest","strong","bear",1],["plains","strong","dragon",1]]:
 		var seed_value:=find_seed(setup[0],setup[1],setup[2],setup[3]);check(seed_value>0,"Find reproducible "+setup[2]+" encounter")
 		var encounter:Dictionary={"seed":seed_value,"terrain":setup[0],"approach":Vector2.RIGHT,"return_position":at,"return_zoom":1,"difficulty":setup[1],"wildlife_pool_v2":true,"bandit_pool_v1":true,"state":Land.state()}
-		demo._enter_wilderness(encounter,"entry");await process_frame
+		demo._enter_wilderness(encounter,"entry")
 		stage=demo.stage;stage.set_process(false);stage.set_physics_process(false)
+		await process_frame
 		var valid_entry:bool=stage.enemies.size()==stage.plan.enemies.size() and stage.plan.encounter_theme==setup[2]
 		for i in stage.enemies.size():
 			var d=stage.enemies[i];var spec:Dictionary=stage.plan.enemies[i]
-			valid_entry=valid_entry and stage._enemy_sprite(d)==spec.sprite and stage._actor_position_clear(d.pos,d.radius) and stage._clear_path(stage.plan.entry,d.pos,d.radius)
-			if d.creature=="bandit":valid_entry=valid_entry and d.bandit_data.grade==0 and d.max_hp>=55. and d.max_hp<=70. and not d.bandit_data.look.mail_layer and not d.bandit_data.look.chest
+			valid_entry=valid_entry and stage.actor_by_id.get(spec.id)==d and stage._enemy_sprite(d)==spec.sprite and stage._actor_position_clear(d.pos,d.radius) and stage._clear_path(stage.plan.entry,d.pos,d.radius)
+			# The roster's historical factor is unchanged, but base HP was
+			# deliberately rebalanced to 35 for every ordinary bandit.
+			# Test the exact applied factor rather than accepting any lower HP.
+			var expected_hp:float=float(Kind.profile(spec.sprite).get("hp",7.))*float(spec.hp_scale)
+			valid_entry=valid_entry and is_equal_approx(d.max_hp,expected_hp) and is_equal_approx(d.hp,expected_hp)
+			if d.creature=="bandit":
+				valid_entry=valid_entry and d.bandit_data.grade==0 and spec.bandit_grade_cap==0 and spec.hp_scale>=.55 and spec.hp_scale<=.70 and is_equal_approx(d.max_hp,35.*spec.hp_scale) and d.bandit_data.look.padding_layer=="" and d.bandit_data.look.mail_layer=="" and d.bandit_data.look.chest==""
 		check(valid_entry,"Real "+setup[2]+" encounter has exact clear live actors and correct weak bandit equipment")
 		await screenshot(stage,"wildlife-"+str(setup[2])+"-actual.png")
 		# Snapshot after exactly one kill. This deliberately uses the actual
@@ -114,8 +121,9 @@ func run()->void:
 		var saved_plan:Dictionary=stage.plan.duplicate(true)
 		var saved_corpses:Dictionary=stage.floor_state.corpses.duplicate(true)
 		check(demo.checkpoint(),"Checkpoint "+setup[2]+" partial encounter")
-		demo._resume_slot(demo.run.slot);await process_frame
+		demo._resume_slot(demo.run.slot)
 		stage=demo.stage;stage.set_process(false);stage.set_physics_process(false)
+		await process_frame
 		check(demo.run.encounter.difficulty==setup[1] and stage.plan.enemies==saved_plan.enemies and stage.enemies.size()==size_before-1 and stage.floor_state.corpses==saved_corpses and not stage.actor_by_id.has(first_id),"Resume preserves exact identities, dead actor and loot "+setup[2])
 		for other in stage.enemies:other.hp=0.;stage._finish_enemy_death(other,Vector2.RIGHT)
 		check(stage.is_calm() and stage.exit_reachable() and stage.floor_state.corpses.size()==size_before,"All independently defeated enemies unlock retreat "+setup[2])

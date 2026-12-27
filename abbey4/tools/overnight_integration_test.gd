@@ -7,6 +7,7 @@ const Region=preload("res://world_region.gd")
 const Burn=preload("res://burn_status.gd")
 const World=preload("res://world_view.gd")
 const Wildlife=preload("res://expedition/wildlife_pool.gd")
+const Kind=preload("res://enemy_kind.gd")
 var checks:=0
 var failures:=0
 var capture_dir:=""
@@ -94,10 +95,25 @@ func run()->void:
 	var stage=demo.stage
 	freeze(stage)
 	check(demo._in_floor() and not stage.is_wilderness() and not stage.player_mounted() and demo.run.horse_owned,"Purchased horse does not enter the dungeon or disappear from ownership")
-	check(stage.enemies.size()>0 and stage.enemies.all(func(e):return e.creature=="bandit"),"New upper dungeon contains bandits through real floor generation")
-	check(demo.run.floors[0].get("bandit_pool_v1",false),"The generated bandit population carries its saved version flag")
-	if stage.enemies.is_empty():quit(failures+1);return
-	var target=stage.enemies[0]
+	# The guaranteed three brigands are separate from the additive, versioned
+	# dungeon fauna stream. Check the actual actors and the precise saved
+	# source identities, not simply that at least one bandit exists.
+	var authored:Array=stage.plan.enemies.filter(func(e):return not str(e.id).begins_with("foe_dungeon_fauna_"))
+	var fauna:Array=stage.plan.enemies.filter(func(e):return str(e.id).begins_with("foe_dungeon_fauna_"))
+	var saved_fauna:Array=stage.floor_state.get("dungeon_fauna",[])
+	var exact_roster:bool=authored.size()==3 and authored.all(func(e):return e.sprite=="bandit") and fauna==saved_fauna and fauna.size()<=2 and stage.enemies.size()==3+fauna.size() and stage.actor_by_id.size()==stage.enemies.size()
+	for source:Dictionary in fauna:
+		exact_roster=exact_roster and Kind.family(source.sprite) in ["wolf","giant_rat"]
+	for source:Dictionary in stage.plan.enemies:
+		var actor=stage.actor_by_id.get(source.id)
+		exact_roster=exact_roster and actor!=null and stage.enemies.has(actor) and stage._enemy_sprite(actor)==source.sprite and is_equal_approx(actor.max_hp,float(Kind.profile(source.sprite).hp)*source.hp_scale)
+	check(exact_roster,"New upper dungeon has exactly three bandits and its independently saved optional wildlife")
+	check(demo.run.floors[0].get("bandit_pool_v1",false) and demo.run.floors[0].get("dungeon_fauna_v1",false) and stage.floor_state.has("dungeon_fauna"),"The generated bandit and fauna populations carry their saved version flags")
+	if authored.is_empty():quit(failures+1);return
+	var target=stage.actor_by_id.get(authored[0].id)
+	if target==null:quit(failures+1);return
+	var target_id:String=authored[0].id
+	var original_sources:Array=stage.plan.enemies.duplicate(true)
 	var bandit_health:float=target.hp
 	check(stage.ignite_enemy(target) and Burn.active(target),"Status system can ignite an actual equipped human bandit")
 	stage._advance_enemy_burn(target,1.)
@@ -122,7 +138,8 @@ func run()->void:
 	inventory=demo.inventory
 	check(demo.run.horse_owned and demo.run.followers.size()==1 and inventory.loadouts.has(0) and inventory.loadouts.has(9),"Save/resume preserves ownership, follower and both presets together")
 	check(stage.camp_has_cook() and not stage.player_mounted(),"Reload preserves cooking eligibility and dungeon-only dismount")
-	check(stage.enemies.any(func(e):return e.creature=="bandit" and Burn.active(e)),"A burning bandit resumes its remaining status in the same floor")
+	var resumed=stage.actor_by_id.get(target_id)
+	check(resumed!=null and resumed.creature=="bandit" and Burn.active(resumed) and stage.plan.enemies==original_sources and stage.floor_state.get("dungeon_fauna",[])==saved_fauna,"The same burning bandit resumes its status and both rosters persist exactly")
 	demo._travel("world")
 	await frames(3)
 	var world=demo.stage
