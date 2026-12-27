@@ -7,6 +7,7 @@ const Layout = preload("res://expedition/layout.gd")
 const BossOne=preload("res://expedition/boss_one_layout.gd")
 const DungeonFlight=preload("res://expedition/dungeon_flight.gd")
 const BossOneBar=preload("res://expedition/boss_one_bar.gd")
+const LightFurniture=preload("res://expedition/dungeon_light_furniture.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
 const ChestKeys=preload("res://expedition/chest_keys.gd")
@@ -178,6 +179,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	diagonal_walls=plan.get("diagonal_walls",{})
 	has_regent = plan.get("has_regent",false)
 	dungeon_bounds = Layout.bounds_for(plan)
+	LightFurniture.apply(plan,floor_state,floor_seed(),depth)
 	roof_fissures=RoofFissures.places(plan,floor_seed(),depth,dungeon_bounds)
 	if is_boss_one():
 		# Single authored, persistent ossuary aperture. Use the same
@@ -211,7 +213,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	# already-visited floor plans keep the precise original roster.
 	if not is_wilderness() and floor_state.get("dungeon_fauna_v1",false) and floor_state.get("bandit_pool_v1",false) and floor_state.get("enemy_tiers_v2",false):
 		if not floor_state.has("dungeon_fauna"):
-			floor_state.dungeon_fauna=DungeonFlight.populate(plan,host.run.seed,depth)
+			floor_state.dungeon_fauna=DungeonFlight.populate(plan,floor_seed(),depth)
 		for source:Dictionary in floor_state.dungeon_fauna:
 			if not plan.enemies.any(func(e):return e.id==source.id):plan.enemies.append(source.duplicate(true))
 	corpse_sites.clear()
@@ -1125,6 +1127,24 @@ func _spawn() -> void:
 		if foe.creature=="bandit":
 			if record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
 			Bandits.normalize_morale(foe)
+			if source.has("camp_site") and not record.has("bandit_data"):
+				var data:Dictionary=foe.bandit_data
+				data.camp_site=source.camp_site
+				data.camp_id=source.camp_id
+				data.camp_pose=source.camp_pose
+				data.camp_wait=true
+				data.face=foe.pos.direction_to(source.camp_site)
+				foe.mode="idle"
+				# Preserve shield bearers as such. Every free offhand can
+				# draw a finite torch when the group is actually alarmed.
+				var offhand: String="right_arm" if data.left else "left_arm"
+				if str(data.look.get(offhand,"")).is_empty() or (source.get("camp_torchbearer",false) and data.look[offhand] not in ["torch","lantern"]):
+					# A designated firekeeper cannot be a shield bearer: retain a
+					# stowed shield as physical loot, not as phantom protection.
+					if data.look[offhand]==data.shield:data.shield=""
+					data.look[offhand]="torch"
+					if not "torch" in data.gear:data.gear.append("torch")
+					data.condition.torch=.65
 		EnemyTactics.normalize_reptilian(foe)
 		if Skeletons.modular(foe) and record.has("skeleton_data"):foe.skeleton_data.merge(record.skeleton_data.duplicate(true),true)
 		BurnStatus.restore(foe,record.get("burn_remaining",0.),record.get("burn_tick",1.))
@@ -1427,8 +1447,26 @@ func _dungeon_flight_step(foe:Devil,dt:float)->bool:
 	if DungeonFlight.gate_reached(self,foe):_retire_fleeing_foe(foe,true)
 	return true
 
+# Camp calm overrides mundane pursuit but never damage/recoil or the
+# ordinary active AI. The first lit sighting wakes this same fire's group;
+# stowed weapons and carried emitters return before combat advances.
+func _wake_camp_bandit(foe:Devil)->bool:
+	if foe.creature!="bandit" or not foe.bandit_data.get("camp_wait",false):return false
+	var attacked:=foe.mode!="idle" or foe.hp<foe.max_hp
+	var sight:=EnemyTactics.player_has_light(self) and player.distance_to(foe.pos)<230. and _clear_path(foe.pos,player)
+	if attacked or sight:
+		for ally:Devil in enemies:
+			if ally.creature!="bandit" or not ally.bandit_data.get("camp_wait",false) or ally.bandit_data.get("camp_id","")!=foe.bandit_data.get("camp_id",""):continue
+			ally.bandit_data.camp_wait=false
+			alerted_until[ally]=clock+3.2
+		return false
+	foe.velocity=Vector2.ZERO
+	foe.mode="idle"
+	return true
+
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
+	if _wake_camp_bandit(foe):return
 	# Bees always have a finite lifetime; floor sensing may not park
 	# one out of sight and indefinitely suspend its dispersal clock.
 	if BeeSwarm.untouchable(foe) or foe.creature=="crow":
@@ -1536,6 +1574,13 @@ func break_prop(prop:Dictionary,refresh:=true)->bool:
 	if not prop.breakable or prop.get("locked",false) or not prop_active(prop): return false
 	var visual:=prop_visual(prop)
 	floor_state.broken[prop.id]=true
+	var fixture_id:String=str(prop.get("fixture_id",""))
+	# Extinguish the old emitter first, then release the finite burning
+	# ground patch using the actual fire-flask persistence/effect path.
+	if not fixture_id.is_empty() and floor_state.lit_fixtures.has(fixture_id):
+		floor_state.lit_fixtures.erase(fixture_id)
+		_sync_fixtures()
+		if prop.kind in LightFurniture.BURNING_VESSELS:throwables._shatter("flame_flask",prop.position,true)
 	_sfx("splinter")
 	floor_state.prop_hits[prop.id]=0
 	var count:=clampi(18+6*(int(prop.get("max_hits",Layout.prop_max_hits(prop.kind)))-1),18,64)
@@ -1562,7 +1607,15 @@ func light_camp() -> void:
 	floor_state.fire = true
 	_sync_fixtures()
 
+func fixture_active(fixture:Dictionary)->bool:
+	var prop_id:String=str(fixture.get("prop_id",""))
+	if prop_id.is_empty():
+		for prop:Dictionary in plan.props:
+			if prop.get("fixture_id","")==fixture.id:prop_id=prop.id;break
+	return prop_id.is_empty() or not floor_state.broken.has(prop_id)
+
 func light_fixture(fixture: Dictionary) -> void:
+	if not fixture_active(fixture):return
 	_sfx("ember",-18.)
 	floor_state.lit_fixtures[fixture.id] = true
 	_sync_fixtures()
@@ -1577,7 +1630,7 @@ func ignite_flask_fixtures(patch:Dictionary)->void:
 	if is_wilderness():return
 	var changed:=false
 	for fixture:Dictionary in plan.fixtures:
-		if floor_state.lit_fixtures.has(fixture.id):continue
+		if floor_state.lit_fixtures.has(fixture.id) or not fixture_active(fixture):continue
 		var reached:=false
 		if fixture.kind=="candle":
 			for i in int(fixture.count):
@@ -1604,10 +1657,11 @@ func _sync_fixtures() -> void:
 	var lamps := PackedVector4Array()
 	var grounds := PackedVector3Array()
 	var boss_brazier_mask:=0
+	var extra_power:=PackedFloat32Array()
 	# Reserve one actual lamp slot for the high-output bonfire when lit.
 	var limit:=7 if floor_state.fire else 8
 	for fixture: Dictionary in plan.fixtures:
-		if not floor_state.lit_fixtures.has(fixture.id):
+		if not floor_state.lit_fixtures.has(fixture.id) or not fixture_active(fixture):
 			continue
 		if lamps.size()>=limit: break
 		var flame := _fixture_emitter(fixture)
@@ -1616,9 +1670,10 @@ func _sync_fixtures() -> void:
 		# Slot identity, not fixture art or a wider radius, grants the
 		# explicit triple-output boss-room brazier profile.
 		if is_boss_one() and fixture.kind=="brazier" and fixture.get("boss_room_brazier",false):boss_brazier_mask|=1<<lamps.size()
-		lamps.append(Vector4(flame.x,flame.y,float(fixture.get("radius",FIXTURE_RADII[fixture.kind])),ground.y-flame.y))
+		lamps.append(Vector4(flame.x,flame.y,float(fixture.get("radius",FIXTURE_RADII.get(fixture.kind,142.))),ground.y-flame.y))
 		var support: int = rock+walls.size() if rock>=0 else fixture.wall
-		if fixture.kind=="brazier":
+		extra_power.append(maxf(0.,float(fixture.get("power",1.))-1.))
+		if LightFurniture.has_prop(fixture.kind):
 			var props:Array=plan.get("props",[])
 			for i in props.size():
 				if props[i].get("fixture_id","")==fixture.id:
@@ -1632,6 +1687,7 @@ func _sync_fixtures() -> void:
 		camp_index=lamps.size()
 		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII.campfire,ground.y-flame.y))
 		grounds.append(Vector3(ground.x,ground.y,-1))
+		extra_power.append(0.)
 	light.set_shader_parameter("fixture_count",lamps.size())
 	light.set_shader_parameter("boss_brazier_mask",boss_brazier_mask)
 	light.set_shader_parameter("boss_brazier_power",BossOne.BRAZIER_POWER)
@@ -1639,6 +1695,8 @@ func _sync_fixtures() -> void:
 	light.set_shader_parameter("campfire_power",CAMP_POWER)
 	lamps.resize(8)
 	grounds.resize(8)
+	extra_power.resize(8)
+	light.set_shader_parameter("fixture_extra_power",extra_power)
 	light.set_shader_parameter("fixtures",lamps)
 	light.set_shader_parameter("fixture_grounds",grounds)
 
@@ -1646,6 +1704,9 @@ func _fixture_foot(fixture: Dictionary) -> Vector2:
 	return fixture.sill + Vector2(0,12) if fixture.kind=="torch" else fixture.sill
 
 func _fixture_ground(fixture: Dictionary) -> Vector2:
+	if fixture.kind in DungeonProps.LIGHT_KINDS:
+		var c:=LightFurniture.centroid(fixture)
+		return Vector2(c.x,c.y)
 	if fixture.kind!="candle":
 		return _fixture_foot(fixture)
 	var middle := floori(float(fixture.count)*.5)
@@ -1657,6 +1718,10 @@ func _fixture_ground(fixture: Dictionary) -> Vector2:
 	return foot
 
 func _fixture_emitter(fixture: Dictionary) -> Vector2:
+	if fixture.kind in DungeonProps.LIGHT_KINDS:
+		var c:=LightFurniture.centroid(fixture)
+		return Vector2(c.x,c.y-c.z-4.)
+	if fixture.kind=="campfire":return _fixture_foot(fixture)-Vector2(0.,CAMP_EMITTER_HEIGHT)
 	# The bright core is shared by the rendered flame and the light's
 	# screen position. A cluster uses one of its actual candle wicks.
 	if fixture.kind=="candle":
@@ -1791,7 +1856,7 @@ func visible_props(view: Rect2) -> Array:
 		if not area.has_point(foot): continue
 		if prop_active(prop) and prop_slots.has(prop.id):
 			var payload:Dictionary={"kind":"solid","prop":prop_visual(prop),"index":prop_slots[prop.id],"sort_position":foot}
-			if prop.kind=="brazier":
+			if LightFurniture.has_prop(prop.kind):
 				for fixture:Dictionary in plan.fixtures:
 					if fixture.id==prop.get("fixture_id",""):
 						payload.fixture=fixture
@@ -1808,7 +1873,18 @@ func visible_props(view: Rect2) -> Array:
 		result.append([at,{"kind":"corpse_site"}])
 		if site.returned:result.append([at,{"kind":"corpse_flies","seed":site.seed}])
 	for fixture: Dictionary in plan.fixtures:
-		if area.has_point(fixture.sill) and fixture.kind!="torch" and fixture.kind!="brazier" and int(fixture.get("rock",-1))<0:
+		if fixture.kind=="campfire":
+			if not area.has_point(fixture.sill):continue
+			var camp_at:Vector2=fixture.sill
+			var cook:bool=fixture.get("cooking",false)
+			result.append([camp_at,{"kind":"camp","lit":floor_state.lit_fixtures.has(fixture.id),"cooking":cook}])
+			if cook:
+				result.append([camp_at,{"kind":"camp_cauldron_rear","sort_position":camp_at+Vector2(CampCauldron.REAR_FOOT)*2.}])
+				for right in [true,false]:
+					var contact:=CampCauldron.RIGHT_FOOT if right else CampCauldron.LEFT_FOOT
+					result.append([camp_at,{"kind":"camp_cauldron_front","right":right,"sort_position":camp_at+Vector2(contact)*2.}])
+			continue
+		if area.has_point(fixture.sill) and fixture.kind!="torch" and not LightFurniture.has_prop(fixture.kind) and int(fixture.get("rock",-1))<0:
 			result.append([_fixture_foot(fixture),{"kind":"fixture","fixture":fixture,
 				"sort_position":_fixture_ground(fixture),
 				"lit":floor_state.lit_fixtures.has(fixture.id)}])
@@ -1875,6 +1951,16 @@ func draw_prop_flame(canvas, foot: Vector2, prop: Dictionary) -> void:
 	var fixture: Dictionary = prop.fixture
 	if fixture.kind=="candle":
 		_candles(canvas,fixture,true)
+		return
+	if fixture.kind in DungeonProps.LIGHT_KINDS:
+		for wick:Vector3 in LightFurniture.wicks(fixture):
+			var at:=Vector2(wick.x,wick.y-wick.z).snapped(Vector2(2,2))
+			if fixture.kind=="fire_basket":
+				# Several irregularly flickering tongues, not a single candle.
+				_flame(canvas,at+Vector2(-7.,2.),19.,-1,wick.y)
+				_flame(canvas,at+Vector2(7.,0.),24.,-1,wick.y)
+				_flame(canvas,at,33.,-1,wick.y)
+			else:_flame(canvas,at,7.,-1,wick.y)
 		return
 	var wick := _fixture_wick(fixture,foot)
 	_flame(canvas,wick,20.,-1,foot.y)

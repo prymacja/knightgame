@@ -134,7 +134,7 @@ static func shield(d)->String:
 	return item if item in Gear.SHIELDS and current_condition(d,item)>0. else ""
 
 static func light_item(d)->String:
-	if d.hp<=0. or d.bandit_data.is_empty() or d.mode in ["beg","helpless"]:return ""
+	if d.hp<=0. or d.bandit_data.is_empty() or d.mode in ["beg","helpless"] or d.bandit_data.get("camp_wait",false):return ""
 	for id:String in [d.bandit_data.look.right_arm,d.bandit_data.look.left_arm]:
 		if id in ["torch","lantern"] and current_condition(d,id)>0.:return id
 	return ""
@@ -337,6 +337,10 @@ const DogIdle=preload("res://cynocephalus_art.gd")
 
 static func pose(d,clock:float)->Dictionary:
 	var data:Dictionary=d.bandit_data
+	if data.get("camp_wait",false) and d.mode=="idle" and d.hp>0.:
+		var facing:Vector2=d.pos.direction_to(data.camp_site)
+		var clip:String=str(data.get("camp_pose","Sit"))
+		return {"clip":clip,"frame":posmod(floori(clock*6.),8) if clip=="SitLute" else 0,"facing":facing,"heading":posmod(roundi(facing.angle()*8./TAU),8)}
 	var face:=EnemyFacing.presented(d,_facing(d))
 	var clip:="Idle"
 	var frame:=int(clock*3.+float(posmod(int(data.get("seed",0)),4)))%4
@@ -383,9 +387,10 @@ static func shadow_shape(d,clock:float)->Dictionary:
 		stance=2
 		height=72.-16.*smoothstep(3.,6.,float(p.frame))*(1.-smoothstep(8.,13.,float(p.frame)))
 	elif p.clip=="Guard":stance=3
+	elif p.clip in ["Sit","SitLute"]:height=51.
 	if bool(d.bandit_data.look.get("cynocephalus",false)):height+=10.
 	var side:=0
-	if str(d.bandit_data.get("shield","")) in Gear.SHIELDS:side=2 if bool(d.bandit_data.left) else 1
+	if not d.bandit_data.get("camp_wait",false) and str(d.bandit_data.get("shield","")) in Gear.SHIELDS:side=2 if bool(d.bandit_data.left) else 1
 	return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":height,"pose":-2-stance-4*side}
 
 static func render(d,clock:float,body_only:=false,guard_shield:=false):
@@ -398,6 +403,15 @@ static func render(d,clock:float,body_only:=false,guard_shield:=false):
 	var look:Dictionary=d.bandit_data.look
 	if d.mode in ["beg","helpless"]:
 		look=look.duplicate(true);look.left_arm="";look.right_arm=""
+	elif d.bandit_data.get("camp_wait",false):
+		look=look.duplicate(true)
+		# The inventory keeps its physical gear; only the calm visible
+		# look is stowed. Standing sentries may keep their weapon ready.
+		if d.bandit_data.get("camp_pose","Sit")!="Idle":
+			look.right_arm="";look.left_arm=""
+		else:
+			if look.right_arm in ["torch","lantern"]:look.right_arm=""
+			if look.left_arm in ["torch","lantern"]:look.left_arm=""
 	if model.look!=look:model.look=look.duplicate(true)
 	# The expired torch has a spent shaft, not an endlessly bright flame.
 	# The lantern can remain held with its original unlit art.

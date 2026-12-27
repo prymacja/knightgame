@@ -118,7 +118,8 @@ static func _candidate(p:Vector2, radius:float, rise:float, slant:float, plan:Di
 
 static func places(plan:Dictionary, seed_value:int, depth:int, bounds:Rect2)->Array:
 	var placed:Array=[]
-	if depth!=0: return placed
+	var limit:=LIMIT if depth==0 else (3-depth if depth<3 and plan.get("dungeon_lights_camps_v1",false) else 0)
+	if limit<=0:return placed
 	if not plan.has("rooms") or plan.rooms.is_empty(): return placed
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash(Vector3i(seed_value,depth,11827))
@@ -130,7 +131,7 @@ static func places(plan:Dictionary, seed_value:int, depth:int, bounds:Rect2)->Ar
 	rooms.sort_custom(func(a,b):return Vector2(a).distance_squared_to(plan.entry)<Vector2(b).distance_squared_to(plan.entry))
 	rooms.push_front(plan.entry)
 	for room:Vector2 in rooms:
-		if placed.size()>=LIMIT: break
+		if placed.size()>=limit: break
 		for attempt in 96:
 			var p:Vector2=(room+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(70.,190.)).snapped(Vector2(2,2))
 			var radius:float=float(rng.randi_range(16,21))*2.
@@ -141,7 +142,7 @@ static func places(plan:Dictionary, seed_value:int, depth:int, bounds:Rect2)->Ar
 			break
 	# Rare cramped seeds: a deterministic, shorter beam on a clear tile.
 	# This fallback may select a hall-side alcove, without changing its route.
-	if placed.size()<LIMIT:
+	if placed.size()<limit:
 		for attempt in 360:
 			var p:Vector2=Vector2(rng.randf_range(bounds.position.x+54.,bounds.end.x-54.),rng.randf_range(bounds.position.y+100.,bounds.end.y-54.)).snapped(Vector2(2,2))
 			var radius:=30.
@@ -149,6 +150,6 @@ static func places(plan:Dictionary, seed_value:int, depth:int, bounds:Rect2)->Ar
 			var slant:float=24.*(1. if rng.randi()%2==0 else -1.)
 			if not _candidate(p,radius,rise,slant,plan,bounds,placed): continue
 			placed.append({"position":p,"radius":radius,"rise":rise,"slant":slant,"seed":rng.randi()})
-			if placed.size()>=LIMIT: break
+			if placed.size()>=limit: break
 	_pools_for(placed,plan,bounds)
 	return placed

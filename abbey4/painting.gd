@@ -1838,7 +1838,7 @@ func _draw_archways(view: Rect2) -> void:
 # Registered physical material slots already bound the 48 solid props.
 # A malformed/overflow debug prop retains the original centre visibility.
 func _brazier_view_slot(data:Dictionary)->int:
-	if not view_clip_enabled or data.get("kind")!="solid" or data.prop.get("kind")!="brazier":return -1
+	if not view_clip_enabled or data.get("kind")!="solid" or not (data.prop.get("kind")=="brazier" or data.prop.get("kind") in DungeonProps.LIGHT_KINDS):return -1
 	var index:int=int(data.get("index",-1))
 	return 12+index if index>=0 and index<48 else -1
 

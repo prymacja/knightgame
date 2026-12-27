@@ -151,8 +151,8 @@ func first_wall(a:Vector2,b:Vector2)->Vector2:
 		best=minf(best,preload("res://diagonal_masonry.gd").segment_fraction(a,b,wall,game.diagonal_walls[i]) if i<game.walls.size() and game.diagonal_walls.has(i) else entry_fraction(a,b,wall))
 	return a.lerp(b,best) if best!=INF else Vector2.INF
 
-func _shatter(id:String,center:Vector2)->void:
-	game._sfx("glass")
+func _shatter(id:String,center:Vector2,broken_fixture:=false)->void:
+	if not broken_fixture:game._sfx("glass")
 	game._sfx("ember" if id=="flame_flask" else ("fizz" if id=="poison_flask" else "drip"))
 	var patch:Dictionary={"id":id,"position":center,"remaining":FIRE_TIME if id=="flame_flask" else 0.,"seed":hash([center,game.clock,id,zones.size()])}
 	var limit:=MAX_FIRE if id=="flame_flask" else (MAX_POISON if id=="poison_flask" else MAX_WATER)

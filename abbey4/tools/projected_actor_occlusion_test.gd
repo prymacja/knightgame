@@ -160,6 +160,8 @@ func run()->void:
 	var demo=current_scene.active
 	demo.store.directory="user://wall-occlusion-audit-"+str(Time.get_ticks_usec())
 	demo.seed_text="42";demo._start_run();await frames()
+	# The original fixture/topology oracle intentionally exercises a visited legacy floor.
+	demo._state(0).dungeon_lights_camps_v1=false
 	demo._enter_floor(0)
 	var due:=Time.get_ticks_msec()+40000
 	while demo.loading_floor and Time.get_ticks_msec()<due:await process_frame

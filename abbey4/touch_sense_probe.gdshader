@@ -15,6 +15,7 @@ uniform int fixture_count=0;
 uniform int boss_brazier_mask=0;
 uniform float boss_brazier_power=3.;
 uniform vec4 fixtures[8];
+uniform float fixture_extra_power[8];
 uniform vec3 fixture_grounds[8];
 uniform int roof_count=0;
 uniform vec4 roof_fissures[3];
@@ -69,6 +70,7 @@ float exposure_at(vec2 player,float height) {
 			if ((!mobile && i==campfire_fixture) || (mobile && kind==3)) strength*=campfire_power;
 			if (thrown) strength*=throwable_fire_power[throw_index];
 			if (!mobile && (boss_brazier_mask & (1<<fixture_index))!=0) strength*=boss_brazier_power;
+			if (!mobile && fixture_extra_power[fixture_index]>0.) strength*=1.+fixture_extra_power[fixture_index];
 		}
 		energy+=strength;
 	}

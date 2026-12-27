@@ -52,6 +52,8 @@ func run()->void:
 	demo.store.directory="user://flask-fixture-audit-"+str(Time.get_ticks_usec())
 	demo.seed_text="42"
 	demo._start_run()
+	# The original fixture/topology oracle intentionally exercises a visited legacy floor.
+	demo._state(0).dungeon_lights_camps_v1=false
 	demo._enter_floor(0)
 	game=demo.stage
 	game.set_process(false);game.set_physics_process(false);demo.set_process(false)

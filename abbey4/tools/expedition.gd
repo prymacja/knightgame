@@ -200,6 +200,8 @@ func _test() -> void:
 	await process_frame
 	demo.stage.player = demo.stage.landmarks[0].position
 	demo.stage._process(0.)
+	# The original fixture-count/save round-trip specifically uses a legacy floor.
+	demo._state(0).dungeon_lights_camps_v1=false
 	demo.stage._enter_landmark(demo.stage.landmarks[0])
 	await process_frame
 	await process_frame

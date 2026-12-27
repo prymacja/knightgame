@@ -1088,6 +1088,8 @@ func _test() -> void:
 	demo.store.directory = "user://expedition-render-check"
 	demo.seed_text = "42"
 	demo._start_run()
+	# The original fixture/topology oracle intentionally exercises a visited legacy floor.
+	demo._state(0).dungeon_lights_camps_v1=false
 	demo._enter_floor(0)
 	var game = demo.stage
 	test_game = game

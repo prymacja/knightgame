@@ -21,7 +21,7 @@ const PROP_KINDS := ["crate", "barrel", "chest", "furniture", "urn", "sarcophagu
 	"crate_stack_small", "crate_stack_medium", "crate_stack_large", "barrel_side", "barrel_stack",
 	"table_side", "chair_broken", "wardrobe_side", "loom", "bench_broken", "stool_overturned", "bookstand_damaged",
 	"crate_stack_four", "barrel_stack_three", "spindle"]
-const PROP_MAX_HITS := {"cell_bars":3,"chapel_pew":2,"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
+const PROP_MAX_HITS := {"fire_basket":2,"candelabrum_1":1,"candelabrum_2":1,"candelabrum_3":1,"candelabrum_4":2,"candelabrum_5":2,"broken_chandelier":2,"cell_bars":3,"chapel_pew":2,"mineral_deposit":2,"crate_stack_small": 2, "crate_stack_medium": 3, "crate_stack_large": 5, "barrel_side": 1, "barrel_stack": 6, "crate_stack_four": 4, "barrel_stack_three": 3}
 const DEPTH_KINDS := ["mineral_deposit", "spider_cocoon", "explorer_remains"]
 const DEPTH_DESTRUCTIBLES := ["mineral_deposit", "spider_cocoon"]
 const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus",
@@ -31,6 +31,7 @@ const DESTRUCTIBLES := ["crate","barrel","chest","furniture","urn","sarcophagus"
 # Shared with the authored native sprite/material atlases. These are maximum
 # local half-extents in world units before rotation and .70 ground projection.
 const PROP_HALF := {
+	"candelabrum_1":Vector2(14,14),"candelabrum_2":Vector2(22,22),"candelabrum_3":Vector2(22,22),"candelabrum_4":Vector2(22,22),"candelabrum_5":Vector2(22,22),"broken_chandelier":Vector2(24,22),"fire_basket":Vector2(17,17),
 	"cell_bars":Vector2(45,3.5),"chapel_pew":Vector2(34,12),"chapel_altar":Vector2(37,18),
 	"crate": Vector2(13,13), "barrel": Vector2(12,12), "chest": Vector2(11,17),
 	"furniture": Vector2(17,15), "urn": Vector2(11,11),
@@ -46,7 +47,7 @@ const PROP_HALF := {
 	"crate_stack_four": Vector2(26,26), "barrel_stack_three": Vector2(18,26.5),
 	"spindle": Vector2(19,10), "mineral_deposit": Vector2(17,15), "spider_cocoon": Vector2(15,15), "explorer_remains": Vector2(29,15)
 }
-const ROUND_PROPS := ["barrel", "urn", "brazier"]
+const ROUND_PROPS := ["barrel", "urn", "brazier","candelabrum_1","candelabrum_2","candelabrum_3","candelabrum_4","candelabrum_5","broken_chandelier","fire_basket"]
 const BOUNDS := Rect2(96, -400, 1440, 928)
 const CELL := 16
 const ROUTE_RADIUS := 20.
@@ -925,7 +926,7 @@ static func revised_prop_loot(kind:String,depth:int,rng:RandomNumberGenerator,lo
 		return reward
 	if kind=="explorer_remains":
 		return _prop_loot(kind,depth,rng)
-	if kind in ["brazier","spider_cocoon"]: return {}
+	if kind in ["brazier","spider_cocoon","fire_basket","broken_chandelier"] or kind.begins_with("candelabrum_"): return {}
 	if kind=="wardrobe_side":
 		if rng.randf()>=.25: return {}
 		return {"gold":rng.randi_range(2,5)} if rng.randf()<.35 else {WARDROBE_CLOTHING[rng.randi_range(0,WARDROBE_CLOTHING.size()-1)]:1}
