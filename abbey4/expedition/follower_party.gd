@@ -9,6 +9,7 @@ const Elder=preload("res://elderly_studio_rig.gd")
 const Dog=preload("res://expedition/dog_follower_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
 const Canid=preload("res://canid_tactics.gd")
+const GroundDust=preload("res://ground_dust.gd")
 const Gear=preload("res://equipment_data.gd")
 const Blade=preload("res://blade.gd")
 const HorseDrive=preload("res://horse_drive.gd")
@@ -32,6 +33,8 @@ class Actor:
 	var attack_time:=-1.
 	var dog_leap:=false
 	var dog_leap_ready:=true
+	var dog_leap_speed:=0.
+	var dog_landing_slide:=Vector2.ZERO
 	var recovery:=0.
 	var hit:Dictionary={}
 	var burn_remaining:=0.
@@ -183,6 +186,8 @@ func receive(d,a:Actor)->void:
 	a.hit_stun=.28
 	a.velocity=d.pos.direction_to(a.pos)*120.
 	a.attack_time=-1.
+	a.dog_leap_speed=0.
+	a.dog_landing_slide=Vector2.ZERO
 	a.recovery=.32
 	a.target=null
 	game.painting.bleed(a.pos,1.,true)
@@ -209,6 +214,8 @@ func _dog_start(a:Actor,d)->bool:
 	if distance>float(profile.trigger if leap else profile.contact)+extra or axis.is_zero_approx():return false
 	a.facing=axis
 	a.dog_leap=leap
+	a.dog_leap_speed=0.
+	a.dog_landing_slide=Vector2.ZERO
 	a.dog_leap_ready=false
 	a.hit.clear()
 	a.attack_time=0.
@@ -222,16 +229,15 @@ func _dog_phase(profile:Dictionary,elapsed:float,leap:bool)->float:
 	var phase:float=Canid.CONTACT_PHASE if leap else float(profile.contact_phase)
 	return clampf(elapsed/float(profile.wind)*phase,0.,phase) if elapsed<=float(profile.wind) else clampf(lerpf(phase,1.,(elapsed-float(profile.wind))/float(profile.recover)),phase,1.)
 
-func _dog_leap_step(a:Actor,d,profile:Dictionary,before:float,after:float)->void:
-	if d==null or d.hp<=0.:return
-	# Use the same authored launch/contact/landing phase progression as
-	# the hostile dog's leap; don't jump vertically or retarget in flight.
-	var available:=maxf(0.,Vector2(d.pos-a.pos).dot(a.facing)-float(d.radius)-10.)
-	var distance:=minf(available,float(profile.leap_distance)*maxf(0.,Canid.flight_progress(after)-Canid.flight_progress(before)))
-	if distance<=.0001:return
+# Shared by airborne travel and grounded follow-through. Every microstep
+# tests the actual dog-sized footprint and the mounted rider's capsule,
+# not just the intended landing point or the enemy originally pursued.
+func _dog_sweep(a:Actor,axis:Vector2,distance:float)->float:
+	var origin:=a.pos
+	if distance<=.0001:return 0.
 	var count:=maxi(1,ceili(distance/Canid.SWEEP_STEP))
 	for i in count:
-		var p:Vector2=a.pos+a.facing*(distance/count)
+		var p:Vector2=a.pos+axis*(distance/count)
 		if not game._actor_position_clear(p,10.) or not game._clear_path(a.pos,p,9.5):break
 		if p.distance_to(game.player)<21. or (game.player_mounted() and not HorseDrive.follower_clear(p,game.player,game.mount_heading())):break
 		var blocked:=false
@@ -242,6 +248,34 @@ func _dog_leap_step(a:Actor,d,profile:Dictionary,before:float,after:float)->void
 			if enemy.hp>0. and not Kind.loose_swarm(enemy.creature) and p.distance_to(enemy.pos)<10.+float(enemy.radius)-.01:blocked=true;break
 		if blocked:break
 		a.pos=p
+	return maxf(0.,(a.pos-origin).dot(axis))
+
+func _dog_leap_step(a:Actor,d,profile:Dictionary,before:float,after:float,dt:float)->void:
+	var requested:=float(profile.leap_distance)*maxf(0.,Canid.flight_progress(after)-Canid.flight_progress(before))
+	# Keep the committed heading even when the target dies or moves away.
+	# An extant target still limits contact-plane travel; physical blockers
+	# (including other actors) always take precedence.
+	if d!=null and d.hp>0.:
+		requested=minf(requested,maxf(0.,Vector2(d.pos-a.pos).dot(a.facing)-float(d.radius)-10.))
+	var moved:=_dog_sweep(a,a.facing,requested)
+	var flight_time:=dt
+	if after>Canid.LAND_PHASE and before<Canid.LAND_PHASE:
+		flight_time*=clampf((Canid.LAND_PHASE-before)/maxf(after-before,.00001),0.,1.)
+	if before<Canid.LAND_PHASE:
+		a.dog_leap_speed=maxf(maxf(0.,a.dog_leap_speed-flight_time*GroundDust.LEAP_MEMORY_DECEL),moved/maxf(flight_time,.00001))
+	if before<Canid.LAND_PHASE and after>=Canid.LAND_PHASE:
+		game.painting._dust_pair(a.pos,a.facing,5.8,.68,"landing")
+		a.dog_landing_slide=a.facing*minf(GroundDust.SLIDE_CAP,a.dog_leap_speed*.26)
+		a.dog_leap_speed=0.
+	if after>=Canid.LAND_PHASE and a.dog_landing_slide.length_squared()>.01:
+		var grounded:=dt if before>=Canid.LAND_PHASE else maxf(0.,dt-flight_time)
+		var prior:=a.dog_landing_slide.length()
+		var duration:=minf(grounded,prior/GroundDust.SLIDE_DECEL)
+		var next:=maxf(0.,prior-GroundDust.SLIDE_DECEL*duration)
+		var travel:=(prior+next)*.5*duration
+		var axis:=a.dog_landing_slide.normalized()
+		var slide:=_dog_sweep(a,axis,travel)
+		a.dog_landing_slide=axis*next if slide>=travel-.01 else Vector2.ZERO
 
 func _dog_attack(a:Actor,dt:float)->void:
 	var profile:=_dog_profile(a,a.dog_leap)
@@ -251,7 +285,7 @@ func _dog_attack(a:Actor,dt:float)->void:
 	var phase:=_dog_phase(profile,elapsed,a.dog_leap)
 	var old_phase:=_dog_phase(profile,before,a.dog_leap)
 	var target=a.target
-	if a.dog_leap:_dog_leap_step(a,target,profile,old_phase,phase)
+	if a.dog_leap:_dog_leap_step(a,target,profile,old_phase,phase,elapsed-before)
 	var clip:="Leap" if a.dog_leap else "Strike"
 	var frames:int=a.rig.frame_count(clip)
 	_pose(a,clip,clampi(floori(phase*frames),0,frames-1),a.facing)
@@ -266,6 +300,8 @@ func _dog_attack(a:Actor,dt:float)->void:
 			game.apply_follower_hit(target,a.pos,a.facing,"dog_bite",1)
 	if elapsed>=float(profile.wind)+float(profile.recover):
 		a.attack_time=-1.
+		a.dog_leap_speed=0.
+		a.dog_landing_slide=Vector2.ZERO
 		a.recovery=maxf(.12,float(profile.cooldown)-float(profile.recover))
 		a.target=null
 

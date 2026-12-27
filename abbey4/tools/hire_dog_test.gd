@@ -6,6 +6,8 @@ const Surface=preload("res://surface_party.gd")
 const Kind=preload("res://enemy_kind.gd")
 const Camp=preload("res://expedition/camp_rules.gd")
 const DT:=1./60.
+const Canid=preload("res://canid_tactics.gd")
+const Dust=preload("res://ground_dust.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -193,6 +195,70 @@ func run()->void:
 				if roundi(tags.get_pixel(x,y).b*255.)==58:count+=1
 		print("Dog receiver tag pixels: ",count,"; mask ",g.light.get_shader_parameter("follower_dogs"))
 		check(count>40 and g.light.get_shader_parameter("follower_dogs")==1,"Actual GL dog receiver uses isolated unique material tag")
+	# A live target moving out of the committed line leaves room for the
+	# authored landing to coast. Check the cap, actual contact count and
+	# dry-ground dust at the exact plant transition.
+	var wounded:float=d.hp
+	d.pos+=Vector2.RIGHT*35.
+	var profile:=Kind.canine_attack_profile(offer.look.entity,true)
+	var landed:=false
+	var slide_seen:=false
+	while a.attack_time>=0.:
+		var old_phase:float=party._dog_phase(profile,a.attack_time,true)
+		var old_pos:Vector2=a.pos
+		party.advance(DT)
+		var phase:float=party._dog_phase(profile,a.attack_time,true) if a.attack_time>=0. else 1.
+		if old_phase<Canid.LAND_PHASE and phase>=Canid.LAND_PHASE:
+			landed=true
+			check(a.dog_landing_slide.length()<=Dust.SLIDE_CAP,"Grounded follow-through uses shared impulse cap")
+		if old_phase>=Canid.LAND_PHASE and a.pos.distance_to(old_pos)>.0001:slide_seen=true
+	check(landed and slide_seen and a.dog_landing_slide.is_zero_approx() and d.hp==wounded and a.hit.size()==1,"Grounded recovery coasts and expires without a second bite")
+	# The original victim can die in the bite. Flight/recovery still
+	# complete in the committed direction and cannot damage a second foe.
+	a.pos=center;a.attack_time=-1.;a.recovery=0.;a.dog_leap_ready=true
+	d.pos=center+Vector2.RIGHT*70.;d.hp=.1;d.mode="idle"
+	for tick in 60:
+		party.advance(DT)
+		if d.hp<=0.:break
+	var kill_pos:Vector2=a.pos
+	check(d.hp<=0. and a.attack_time>=0.,"Real leap bite kills before landing")
+	while a.attack_time>=0.:party.advance(DT)
+	check(a.pos.x>kill_pos.x and a.hit.size()==1 and a.dog_landing_slide.is_zero_approx(),"Dead target does not freeze the authored landing or duplicate damage")
+	# Find the real first solid along a radial corridor. A high impulse
+	# must stop at that boundary, never displace through masonry.
+	g.enemies.clear()
+	# Combat blood is intentionally a wet surface, so audit dust on a
+	# separate real dry floor position using the identical plant-phase
+	# boundary, not by overriding the environment's wet/dry predicate.
+	var dry_point:=Vector2.INF
+	for room:Vector2 in g.plan.rooms:
+		if room.distance_to(g.player)<30. or not g._actor_position_clear(room,10.):continue
+		if g.painting._dust_site(room+Vector2(-3,5.8),room) and g.painting._dust_site(room+Vector2(-3,-5.8),room):
+			dry_point=room;break
+	check(dry_point.is_finite(),"Real dry landing point outside combat blood")
+	if dry_point.is_finite():
+		a.pos=dry_point;a.facing=Vector2.RIGHT;a.dog_leap_speed=80.
+		var count_before:int=g.painting.ground_dust.puffs.size()
+		party._dog_leap_step(a,null,profile,Canid.LAND_PHASE-.0001,Canid.LAND_PHASE,.01)
+		check(g.painting.ground_dust.puffs.size()==count_before+2,"Exact dry-ground touchdown emits two native dust puffs")
+		var count_after:int=g.painting.ground_dust.puffs.size()
+		party._dog_leap_step(a,null,profile,Canid.LAND_PHASE,Canid.LAND_PHASE+.01,.01)
+		check(g.painting.ground_dust.puffs.size()==count_after,"Grounded follow-through cannot emit touchdown twice")
+	var witness:=Vector2.INF
+	var wall_axis:=Vector2.RIGHT
+	for axis in [Vector2.RIGHT,Vector2.LEFT,Vector2.UP,Vector2.DOWN]:
+		for offset in range(0,250,2):
+			var point:Vector2=center+axis*offset
+			if not g._actor_position_clear(point,10.):break
+			if not g._actor_position_clear(point+axis*3.,10.) and point.distance_to(g.player)>30.:
+				witness=point;wall_axis=axis;break
+		if witness.is_finite():break
+	check(witness.is_finite(),"Real solid corridor end available for landing witness")
+	if witness.is_finite():
+		a.pos=witness;a.facing=wall_axis;a.dog_landing_slide=wall_axis*Dust.SLIDE_CAP
+		party._dog_leap_step(a,null,profile,.80,.85,.10)
+		check(g._actor_position_clear(a.pos,10.) and a.pos.distance_to(witness)<3. and a.dog_landing_slide.is_zero_approx(),"Landing momentum cancels at solid wall")
+	a.pos=center;a.facing=Vector2.RIGHT
 	g.enemies.clear()
 	var attacker=g.Devil.new()
 	g._configure_enemy(attacker,"small_demon")
