@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:29:32+01:00 — Heraldry Studio gallery frame clipping
+
+- `abbey4/heraldry_studio.gd`: Godot's ItemList clips to its outer control rectangle, so the ornamental panel style did not prevent scrolling icons, captions and selected tiles from painting over its gilded rim. Render the original frame as a separate enclosing PanelContainer with a 14-logical-pixel protected inset; retain the native tile art, four/five gallery columns, existing external geometry and selection behavior. Composition and saved arms unchanged.
+- `abbey4/tools/heraldry_outfit_preview_test.gd` now drives genuine wheel scrolling and tile selection, comparing rendered frame pixels before/after scrolling in both galleries at 1280×720, 1024×576 and 800×450. Actual previous frame comparisons showed up to 5,901 altered rim pixels; all six fixed comparisons have zero. Headless 39/39; X11/Mesa Compatibility 62/62 including the native outfit and apply/cancel assertions. Character-creation guide updated.
+
 ## 2026-12-27T17:23:57+01:00 — Actual rebuilt Tavern recruitment click regression
 
 - `abbey4/tools/follower_roster_test.gd`: the preceding woman's successful hire recreates the Tavern's VBox. The old test clicked its new Bard row before a layout pass; a real headless diagnostic measured the immediate rect at (0,0) 338×38 and the genuine laid-out rect at (169,431) 486×38. Wait three actual frames, check every real row's nonoverlapping onscreen bounds (including the separate Dog row and Back), and verify the actual Bard hover before clicking its center with the same mouse input. Also check every row at the smaller graphical window size. No production menu or hire behavior changed.

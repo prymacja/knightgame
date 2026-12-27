@@ -81,6 +81,76 @@ func layout(editor,caption:String)->void:
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("heraldry-outfit-"+caption+".png"))
 
+func mouse(at:Vector2,button:MouseButton)->void:
+	var motion:=InputEventMouseMotion.new()
+	motion.position=at
+	root.push_input(motion,true)
+	for pressed in [true,false]:
+		var click:=InputEventMouseButton.new()
+		click.position=at
+		click.button_index=button
+		click.pressed=pressed
+		root.push_input(click,true)
+
+func rim_bytes(list:ItemList)->PackedByteArray:
+	var image:=root.get_texture().get_image()
+	var scale_factor:=Vector2(image.get_size())/root.get_visible_rect().size
+	var outer:Rect2=list.get_parent().get_global_rect()
+	var inner:Rect2=list.get_global_rect()
+	# Leave one logical pixel at the clip boundary for fractional OS stretch.
+	# Every sampled pixel belongs to the unchanged ornamental frame.
+	var bands:=[Rect2(outer.position,Vector2(outer.size.x,inner.position.y-outer.position.y-1)),
+		Rect2(Vector2(outer.position.x,inner.end.y+1),Vector2(outer.size.x,outer.end.y-inner.end.y-1)),
+		Rect2(Vector2(outer.position.x,inner.position.y),Vector2(inner.position.x-outer.position.x-1,inner.size.y)),
+		Rect2(Vector2(inner.end.x+1,inner.position.y),Vector2(outer.end.x-inner.end.x-1,inner.size.y))]
+	var result:=PackedByteArray()
+	for band:Rect2 in bands:
+		var pixels:=Rect2i(Vector2i((band.position*scale_factor).ceil()),Vector2i((band.end*scale_factor).floor()-(band.position*scale_factor).ceil()))
+		result.append_array(image.get_region(pixels).get_data())
+	return result
+
+func gallery_clipping(editor,caption:String)->void:
+	for slot in ["pattern","charge"]:
+		editor.tabs.current_tab=int(slot=="charge")
+		await frame()
+		var list:ItemList=editor.lists[slot]
+		var outer:Rect2=list.get_parent().get_global_rect()
+		var inner:=list.get_global_rect()
+		check(list.clip_contents and list.get_parent() is PanelContainer and outer.encloses(inner.grow(Studio.GALLERY_FRAME_INSET)),"Separate clipped gallery and ornamental rim: "+slot+" "+caption)
+		var bar:=list.get_v_scroll_bar()
+		bar.value=0.
+		var at:=inner.get_center()
+		var motion:=InputEventMouseMotion.new()
+		motion.position=at
+		root.push_input(motion,true)
+		await frame()
+		var rim:=PackedByteArray()
+		var top:=PackedByteArray()
+		if DisplayServer.get_name()!="headless":
+			rim=rim_bytes(list)
+			top=root.get_texture().get_image().get_data()
+		mouse(at,MOUSE_BUTTON_WHEEL_DOWN)
+		await frame()
+		check(bar.value>0.,"Real wheel scrolls "+slot+" "+caption)
+		# Deliberately straddle top and bottom with icons and labels.
+		bar.value=67.
+		await frame()
+		if DisplayServer.get_name()!="headless":
+			var current:=root.get_texture().get_image()
+			check(rim==rim_bytes(list) and top!=current.get_data(),"Scrolled art changes without a single altered frame pixel: "+slot+" "+caption)
+			current.save_png(OS.get_temp_dir().path_join("heraldry-gallery-"+slot+"-"+caption+".png"))
+		var index:=list.get_item_at_position(list.size*.5,true)
+		if index<0:
+			# Find a visible tile interior (center may lie in column separation).
+			at+=Vector2(-30,20)
+			index=list.get_item_at_position(at-inner.position,true)
+		check(index>=0,"Visible tile hit: "+slot+" "+caption)
+		if index>=0:
+			var id:String="" if slot=="charge" and index==0 else editor.visible_rows[slot][index-int(slot=="charge")].id
+			mouse(at,MOUSE_BUTTON_LEFT)
+			await frame()
+			check(editor.draft[slot]==id,"Real scrolled tile click updates draft: "+slot+" "+caption)
+
 func run()->void:
 	var creator:=Creator.new()
 	creator.expedition_setup=true
@@ -93,6 +163,7 @@ func run()->void:
 	creator._open_studio(false)
 	await frame()
 	var editor=creator.studio
+	await gallery_clipping(editor,"1280x720")
 	editor.tabs.current_tab=0
 	select_gallery(editor,"pattern","perpale")
 	await frame()
@@ -131,6 +202,11 @@ func run()->void:
 		await create_timer(.14).timeout
 		await frame()
 		layout(editor,"1024x576")
+		await gallery_clipping(editor,"1024x576")
+		root.size=Vector2i(800,450)
+		await create_timer(.14).timeout
+		await frame()
+		await gallery_clipping(editor,"800x450")
 		root.size=Vector2i(1280,720)
 		await frame()
 	check(editor.knight.texture.get_image().get_pixel(0,0).a==0. and editor.knight.stretch_mode==TextureRect.STRETCH_KEEP_CENTERED,"Preview stays transparent and centered without resampling")

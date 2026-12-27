@@ -12,6 +12,7 @@ const EQUIPMENT_PREVIEW_SIZE:=Vector2i(168,96)
 const EQUIPMENT_HEADINGS:=[6,2,4] # back cape, front surcoat, broad shield face
 const HUMAN_FEET_Y:=44
 const HORSE_TOP:=54
+const GALLERY_FRAME_INSET:=14
 const SLOTS:=["field","pattern","charge","outline","third"]
 const HIDDEN_SWATCH:="Bronze" # Keep the catalog index stable for saved arts and existing templates.
 const PALETTES:=[["Traditional",0,2,4],["Royal",3,0,5],["Forest",4,5,0],["Imperial",6,0,5],["Crimson",2,5,0]]
@@ -227,22 +228,32 @@ func _gallery(slot:String,rows:Array) -> void:
 	search.clear_button_enabled=true
 	searches[slot]=search
 	page.add_child(search)
+	# ItemList clips to its entire Control, including its own panel style.
+	# Put the ornamental window on a parent: scrolling art, selection and
+	# scrollbar are now clipped to the clear interior, never the gilded rim.
+	var frame:=PanelContainer.new()
+	var frame_style:=get_theme_stylebox("panel","PanelContainer").duplicate() as StyleBox
+	frame_style.set_content_margin_all(GALLERY_FRAME_INSET)
+	frame.add_theme_stylebox_override("panel",frame_style)
+	frame.size_flags_vertical=SIZE_EXPAND_FILL
+	page.add_child(frame)
 	var list:=ItemList.new()
 	lists[slot]=list
-	page.add_child(list)
+	frame.add_child(list)
+	list.clip_contents=true
 	list.size_flags_vertical=SIZE_EXPAND_FILL
 	list.allow_search=false
 	list.texture_filter=TEXTURE_FILTER_NEAREST
 	list.max_columns=4 if slot=="charge" else 5
 	list.max_text_lines=2 if slot=="charge" else 1
-	list.fixed_column_width=150 if slot=="charge" else 121
+	list.fixed_column_width=146 if slot=="charge" else 116
 	list.add_theme_constant_override("h_separation",12)
 	list.add_theme_constant_override("v_separation",13)
 	list.add_theme_constant_override("icon_margin",7)
 	list.fixed_icon_size=Vector2i(80,80)
 	list.icon_mode=ItemList.ICON_MODE_TOP
 	list.add_theme_font_size_override("font_size",17)
-	list.add_theme_stylebox_override("panel",get_theme_stylebox("panel","PanelContainer"))
+	list.add_theme_stylebox_override("panel",StyleBoxEmpty.new())
 	list.add_theme_stylebox_override("selected",MenuTheme.pointed_compact(MenuTheme.SELECTED,MenuTheme.GOLD))
 	list.add_theme_stylebox_override("selected_focus",MenuTheme.pointed_compact(MenuTheme.SELECTED,MenuTheme.GOLD))
 	list.add_theme_color_override("font_color",Color("d4c6ac"))
