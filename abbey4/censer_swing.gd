@@ -87,7 +87,7 @@ func repeat_if_held()->void:
 
 func begin()->bool:
 	var slot:=held_hand()
-	if slot.is_empty() or active() or game.paused or game.hp<=0. or game.phase in [game.Phase.WON,game.Phase.DEAD] or game.swing>0. or game.attack_pose_hold or game.attack_queue>0. or game.dodge>0. or game.jump_grounded_busy() or game.broken>0. or game.throwables.active() or game.bash_remaining>0. or game.mounted_charge_active():return false
+	if slot.is_empty() or active() or game.paused or game.hp<=0. or game.phase in [game.Phase.WON,game.Phase.DEAD] or game.swing>0. or game.attack_pose_hold or game.attack_queue>0. or game.dodge>0. or game.jump_grounded_busy() or game.broken>0. or game.throwables.active() or game.throwables.aiming or game.bash_remaining>0. or game.mounted_charge_active():return false
 	hand=slot
 	item=str(game.inventory.body[hand])
 	axis=game.direction

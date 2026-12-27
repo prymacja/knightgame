@@ -12,7 +12,7 @@ const LABELS={
 const MERCHANTS=["shop","supplies","weaponsmith","tailor","saddler","jeweler","apothecary","chandler","general_goods"]
 const STUBS=["cathedral","hospital"]
 const PROVISIONER=["food","raw_meat","cooked_meat","chanterelle","brown_mushroom","water_bottle"]
-const CHANDLER=["torch","fuel","incense","honeycomb","tinder_fungus","flame_flask"]
+const CHANDLER=["torch","fuel","incense","honeycomb","tinder_fungus","flame_flask","gunpowder","bomb","holy_hand_grenade"]
 const GENERAL=["ceramic_bowl","grimoire","sealed_scroll"]
 # Dungeon key progression is deliberately earned through floor loot,
 # not sold as a bypass at an otherwise complete town catalogue.
@@ -21,7 +21,7 @@ const MEDICINAL=["potion","toadstool","yarrow","chamomile","sage","bandage","blo
 	"mugwort","betony","st_johns_wort","mandrake","dwarf_elder","vervain","valerian","hounds_tongue","henbane","centaury","tree_fungus"]
 const STACK_PRICES={
 	"raw_meat":2,"cooked_meat":3,"chanterelle":2,"brown_mushroom":2,"water_bottle":2,
-	"incense":2,"honeycomb":2,"tinder_fungus":1,"flame_flask":5,
+	"incense":2,"honeycomb":2,"tinder_fungus":1,"flame_flask":5,"gunpowder":4,"bomb":12,"holy_hand_grenade":8,
 	"ceramic_bowl":1,"grimoire":6,"sealed_scroll":3,
 	"toadstool":1,"yarrow":1,"chamomile":1,"sage":1,"bandage":2,"blood_bottle":3,"ointment":4,"poison_flask":5,
 	"mugwort":1,"betony":1,"st_johns_wort":1,"mandrake":2,"dwarf_elder":2,"vervain":1,"valerian":1,"hounds_tongue":1,

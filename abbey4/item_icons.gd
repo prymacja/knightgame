@@ -161,6 +161,9 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item in CapeArt.ITEMS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(CapeArt.icon_image(cape_color,crest if item=="heraldic_cape" else ""))
 		return dynamic_icons[item]
+	if item in ["gunpowder","bomb","holy_hand_grenade"]:
+		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://throwable_art.gd").icon_image(item))
+		return icons[item]
 	if item=="poison_flask":
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(_poison_flask())
 		return icons[item]

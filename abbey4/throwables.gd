@@ -3,7 +3,13 @@ extends RefCounted
 ## are recreated from small numeric records; only those records are saved.
 const Burn=preload("res://burn_status.gd")
 const Weather=preload("res://weathering.gd")
-const IDs=["water_bottle","flame_flask","poison_flask"]
+const IDs=["water_bottle","flame_flask","poison_flask","holy_hand_grenade","bomb"]
+const LIQUID_IDS=["water_bottle","poison_flask","holy_hand_grenade"]
+const MIN_RANGE:=72.
+const AIM_HALF_CYCLE:=.95
+const HOLY_RADIUS:=76.
+const BOMB_RADIUS:=30.
+const BOMB_DAMAGE:=3.4 # abstract combat HP (ordinary sword body strike = 1)
 const DURATION:=.52
 const RELEASE:=.25
 const RANGE:=174.
@@ -31,6 +37,11 @@ var item:=""
 var hand:="right_arm"
 var axis:=Vector2.RIGHT
 var released:=false
+var aiming:=false
+var aim_elapsed:=0.
+var aim_bindings:Dictionary={}
+var target_locked:=false
+var cast_target:=Vector2.ZERO
 
 func equipped()->Array[String]:
 	var result:Array[String]=[]
@@ -44,18 +55,84 @@ static func throwing_hand(body:Dictionary)->String:
 	return "left_arm" if right in preload("res://equipment_data.gd").SHIELDS or (not right.is_empty() and left.is_empty()) else "right_arm"
 
 func begin()->bool:
+	# Immediate programmatic cast retains the original full-range contract.
+	if aiming:return false
 	if timer>0. or game.hp<=0 or game.paused or game.phase in [game.Phase.WON,game.Phase.DEAD] or game._loadout_busy():return false
 	var choices:=equipped()
 	if choices.is_empty():return false
-	item=choices[0];hand=throwing_hand(game.inventory.body);axis=game.direction
+	item=choices[0];hand=throwing_hand(game.inventory.body);axis=aim_axis()
+	target_locked=false
+	_commit()
+	return true
+
+func aim_axis()->Vector2:
 	var aimed:Vector2=game._aim_offset()
-	if game.mouse_in_window and aimed.length()>9.:axis=aimed.normalized()
-	if axis.length_squared()<.01:axis=Vector2.RIGHT
+	var direction:Vector2=aimed.normalized() if game.mouse_in_window and aimed.length()>9. else game.direction
+	return direction.normalized() if direction.length_squared()>.01 else Vector2.RIGHT
+
+func _commit()->void:
 	timer=DURATION;released=false
 	game._cancel_quick_loadout();game.ease.reset()
 	game.attack_queue=0.;game.dodge_queue=0.;game.bash_queued=false
 	if game.phase==game.Phase.READY:game.phase=game.Phase.FIGHT
+
+# Physical alternates form one held gesture; echoes never restart the range.
+func route(event:InputEvent)->bool:
+	var bindings=preload("res://input_bindings.gd")
+	if not bindings.matches(event,"throw"):return false
+	if event.is_echo():return true
+	var token:=str(bindings.token(event))
+	if event.is_pressed():
+		if aim_bindings.has(token):return true
+		if aiming:
+			aim_bindings[token]=true
+			return true
+		if game.paused or game.hp<=0 or game.phase in [game.Phase.DEAD,game.Phase.WON] or game._loadout_busy():return true
+		var choices:=equipped()
+		if choices.is_empty():return true
+		item=choices[0];hand=throwing_hand(game.inventory.body);axis=aim_axis()
+		aiming=true;aim_elapsed=0.;aim_bindings[token]=true
+		game._cancel_quick_loadout();game.ease.reset()
+	else:
+		if not aim_bindings.has(token):return true
+		aim_bindings.erase(token)
+		if aiming and aim_bindings.is_empty():
+			axis=aim_axis()
+			cast_target=game.player+axis*aim_range()
+			var valid:bool=not game.paused and game.hp>0 and item in equipped()
+			clear_aim()
+			if valid:
+				target_locked=true
+				_commit()
 	return true
+
+func clear_aim()->void:
+	aiming=false;aim_bindings.clear();aim_elapsed=0.
+
+func aim_range()->float:
+	var phase:=fposmod(aim_elapsed,2.*AIM_HALF_CYCLE)/AIM_HALF_CYCLE
+	return lerpf(MIN_RANGE,RANGE,1.-absf(phase-1.))
+
+static func radius_for(id:String)->float:
+	return HOLY_RADIUS if id=="holy_hand_grenade" else (BOMB_RADIUS if id=="bomb" else RADIUS)
+
+func preview_center()->Vector2:
+	var direction:=aim_axis()
+	var target:Vector2=game.player+direction*aim_range()
+	var hit:=first_wall(game.player,target)
+	return target if hit==Vector2.INF else hit-direction*.75
+
+func preview_dots()->PackedVector2Array:
+	var result:=PackedVector2Array()
+	if not aiming:return result
+	var center:=preview_center()
+	var radius:=radius_for(item)
+	var nearby:=_nearby_walls(Rect2(center-Vector2.ONE*(radius+CELL),Vector2.ONE*(radius+CELL)*2.))
+	var count:=maxi(12,roundi(TAU*radius/7.))
+	for i in count:
+		var p:=center+Vector2.from_angle(float(i)*TAU/count)*radius
+		if _reachable(center,p,nearby,radius+.01):result.append(p)
+	return result
 
 func active()->bool:return timer>0.
 func pose()->String:return "ThrowLeft" if hand=="left_arm" else "ThrowRight"
@@ -64,9 +141,14 @@ func progress()->float:return clampf(1.-timer/DURATION,0.,.999)
 func _release()->void:
 	if game.inventory.material_count(item)<1 or item not in equipped():return
 	var ground:Vector2=game.player
+	var range_value:=RANGE
+	if target_locked:
+		var offset:=cast_target-ground
+		if offset.length_squared()>.01:axis=offset.normalized()
+		range_value=maxf(0.,offset.length())
 	var release_height:=38.
 	if game.has_method("mount_rider_offset"):release_height-=Vector2(game.mount_rider_offset()).y
-	var projectile:Dictionary={"id":item,"origin":ground,"position":ground,"direction":axis,"elapsed":0.,"lift":release_height,"release_height":release_height,"near_release":axis.x*(1. if hand=="right_arm" else -1.)>=0.}
+	var projectile:Dictionary={"id":item,"origin":ground,"position":ground,"direction":axis,"range":range_value,"elapsed":0.,"lift":release_height,"release_height":release_height,"near_release":axis.x*(1. if hand=="right_arm" else -1.)>=0.}
 	var before:int=game.inventory.material_count(item)
 	var old_slots:Array[String]=game.inventory.accessories.duplicate()
 	game.inventory.materials[item]=before-1
@@ -86,9 +168,12 @@ func _release()->void:
 	game.inventory.changed.emit()
 
 func advance(dt:float)->void:
+	if aiming:
+		if game.paused or game.hp<=0 or item not in equipped() or game.phase in [game.Phase.DEAD,game.Phase.WON]:clear_aim()
+		else:aim_elapsed=fposmod(aim_elapsed+dt,2.*AIM_HALF_CYCLE)
 	for impact in impacts.duplicate():
 		impact.age+=dt
-		if impact.age>.32:impacts.erase(impact)
+		if impact.age>(.52 if impact.id=="bomb" else .32):impacts.erase(impact)
 	if timer>0.:
 		timer=maxf(0.,timer-dt)
 		if not released and DURATION-timer>=RELEASE:
@@ -98,7 +183,9 @@ func advance(dt:float)->void:
 		var old:Vector2=shot.position
 		shot.elapsed=minf(AIR_TIME,float(shot.elapsed)+dt)
 		var t:=float(shot.elapsed)/AIR_TIME
-		var point:Vector2=Vector2(shot.origin)+Vector2(shot.direction)*(11.+(RANGE-11.)*t)
+		var range_value:=float(shot.get("range",RANGE))
+		var hand_offset:=minf(11.,range_value)
+		var point:Vector2=Vector2(shot.origin)+Vector2(shot.direction)*lerpf(hand_offset,range_value,t)
 		# Swept motion: even the first physics tick must check the
 		# space from the thrower's position to the release hand.
 		var impact:=first_wall(old,point)
@@ -152,17 +239,58 @@ func first_wall(a:Vector2,b:Vector2)->Vector2:
 	return a.lerp(b,best) if best!=INF else Vector2.INF
 
 func _shatter(id:String,center:Vector2,broken_fixture:=false)->void:
+	if id=="bomb":
+		_explode(center)
+		return
 	if not broken_fixture:game._sfx("glass")
 	game._sfx("ember" if id=="flame_flask" else ("fizz" if id=="poison_flask" else "drip"))
 	var patch:Dictionary={"id":id,"position":center,"remaining":FIRE_TIME if id=="flame_flask" else 0.,"seed":hash([center,game.clock,id,zones.size()])}
 	var limit:=MAX_FIRE if id=="flame_flask" else (MAX_POISON if id=="poison_flask" else MAX_WATER)
-	var same:=zones.filter(func(z):return z.id==id)
+	var same:=zones.filter(func(z):return z.id==id or (id in ["water_bottle","holy_hand_grenade"] and z.id in ["water_bottle","holy_hand_grenade"]))
 	if same.size()>=limit:
 		images.erase(same[0].seed);fixture_checks.erase(same[0].seed);zones.erase(same[0])
 	zones.append(patch)
 	impacts.append({"id":id,"position":center,"age":0.,"seed":patch.seed})
 	_build_patch(patch)
 	_ignite_fixtures_once(patch)
+	if is_instance_valid(game.painting):game.painting.queue_redraw()
+
+# Instantaneous game damage, clipped by the very same physical wall test as
+# the preview. No lasting hazard, repeat damage or persisted active explosion.
+func _explode(center:Vector2)->void:
+	game._sfx("quake",-9.,1.22)
+	var nearby:=_nearby_walls(Rect2(center-Vector2.ONE*BOMB_RADIUS,Vector2.ONE*BOMB_RADIUS*2.))
+	var cells:=PackedVector2Array()
+	for y in range(-ceili(BOMB_RADIUS/CELL),ceili(BOMB_RADIUS/CELL)+1):
+		for x in range(-ceili(BOMB_RADIUS/CELL),ceili(BOMB_RADIUS/CELL)+1):
+			var offset:=Vector2(x,y)*CELL
+			if _reachable(center,center+offset,nearby,BOMB_RADIUS):cells.append(offset)
+	impacts.append({"id":"bomb","position":center,"age":0.,"seed":hash([center,game.clock,"bomb"]),"cells":cells})
+	for foe in game.enemies:
+		if foe.hp<=0. or foe.mode=="dead" or foe.creature=="bee_swarm" or not _reachable(center,foe.pos,nearby,BOMB_RADIUS):continue
+		var direction:Vector2=center.direction_to(foe.pos)
+		foe.hp=maxf(0.,foe.hp-BOMB_DAMAGE)
+		if foe.hp<=0.:game._finish_enemy_death(foe,direction)
+		else:
+			foe.hurt=.12;foe.hit_stun=maxf(foe.hit_stun,.32)
+			game.painting.bleed(foe.pos,1.,true)
+			game.painting.burst(foe.pos-Vector2(0,22),direction,false)
+	# Like spilled fire, the caster and companions are not immune to an
+	# accidentally close impact. Honor debug protection and jump i-frames.
+	if game.hp>0 and game.dodge<=0. and not game.god_mode() and _reachable(center,game.player,nearby,BOMB_RADIUS):
+		game._cancel_quick_loadout();game._cancel_bash()
+		game.hp=maxi(0,game.hp-game._mounted_hp_damage(32.))
+		game.injury=1.
+		if game.hp<=0:
+			Burn.clear(game);preload("res://poison_status.gd").clear(game)
+			game.phase=game.Phase.DEAD;game.phase_time=0.
+	if game.follower_party!=null:
+		for ally in game.follower_party.actors:
+			if ally.alive() and _reachable(center,ally.pos,nearby,BOMB_RADIUS):
+				ally.record.hp=maxf(0.,ally.hp-32.);ally.hit_stun=.28
+	# The projectile has already been removed. Commit its damage/deaths and
+	# spent stack together, so re-entry cannot trigger the same blast again.
+	if game.flow!=null and game.flow.has_method("checkpoint") and game.has_method("snapshot"):game.flow.checkpoint()
 	if is_instance_valid(game.painting):game.painting.queue_redraw()
 
 func _ignite_fixtures_once(patch:Dictionary)->void:
@@ -186,8 +314,8 @@ static func _grain(at:Vector2,seed_value:int)->float:
 	var d:=float(posmod(hash(Vector3i(cell.x+1,cell.y+1,seed_value)),1024))/1023.
 	return lerpf(lerpf(a,b,u),lerpf(c,d,u),v)
 
-static func _reachable(center:Vector2,p:Vector2,nearby:Array)->bool:
-	if p.distance_squared_to(center)>RADIUS*RADIUS:return false
+static func _reachable(center:Vector2,p:Vector2,nearby:Array,radius:=RADIUS)->bool:
+	if p.distance_squared_to(center)>radius*radius:return false
 	for wall in nearby:
 		if wall is Rect2:
 			if entry_fraction(center,p,wall)!=INF:return false
@@ -212,6 +340,12 @@ static func water_pools(center:Vector2,seed_value:int)->Array[Rect2]:
 func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,nearby:Array)->Array[Rect2]:
 	var center:Vector2=patch.position
 	var pools:=water_pools(center,int(patch.seed))
+	var radius:=radius_for(patch.id)
+	if patch.id=="holy_hand_grenade":
+		var scale:=radius/RADIUS
+		for i in pools.size():
+			var pool:=pools[i]
+			pools[i]=Rect2(center+(pool.position-center)*scale,(pool.size*scale).snapped(Vector2.ONE*CELL))
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=hash([patch.seed,"puddle rows"])
 	var bounds:=Rect2i(Vector2i.ZERO,pigment.get_size())
@@ -224,7 +358,7 @@ func _paint_water(patch:Dictionary,pigment:Image,material:Image,top:Vector2,near
 				var at:=from+Vector2i(x,0)
 				if not bounds.has_point(at):continue
 				var p:=top+Vector2(at)*CELL+Vector2.ONE
-				if not _reachable(center,p,nearby):continue
+				if not _reachable(center,p,nearby,radius):continue
 				var reflection:Color=row.material
 				var ink:=Color("657069") if x==0 else Color("232e2e")
 				if shine.has_point(p):
@@ -299,18 +433,21 @@ func _paint_fire(patch:Dictionary,pigment:Image,top:Vector2,nearby:Array)->Array
 					return sites
 	return sites
 
-func _build_patch(patch:Dictionary)->void:
-	var size:=int(RADIUS/CELL)*2+2
-	var pigment:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
-	var material:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
-	var center:Vector2=patch.position
-	var top:Vector2=(center-Vector2.ONE*size).snapped(Vector2.ONE*CELL)
+func _nearby_walls(bounds:Rect2)->Array:
 	var nearby:Array=[]
 	var blockers:Array=game.walls+game.voids
 	for i in blockers.size():
 		var wall:Rect2=blockers[i]
-		if wall.intersects(Rect2(top,Vector2.ONE*size*CELL)):
-			nearby.append([wall,game.diagonal_walls[i]] if i<game.walls.size() and game.diagonal_walls.has(i) else wall)
+		if wall.intersects(bounds):nearby.append([wall,game.diagonal_walls[i]] if i<game.walls.size() and game.diagonal_walls.has(i) else wall)
+	return nearby
+
+func _build_patch(patch:Dictionary)->void:
+	var size:=int(radius_for(patch.id)/CELL)*2+2
+	var pigment:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
+	var material:=Image.create_empty(size,size,false,Image.FORMAT_RGBA8)
+	var center:Vector2=patch.position
+	var top:Vector2=(center-Vector2.ONE*size).snapped(Vector2.ONE*CELL)
+	var nearby:=_nearby_walls(Rect2(top,Vector2.ONE*size*CELL))
 	var fire:bool=patch.id=="flame_flask"
 	var sites:Array[Vector2]=[]
 	var pools:Array[Rect2]=[]
@@ -324,7 +461,8 @@ func contains(patch:Dictionary,p:Vector2)->bool:
 	# A covered texel has its centre within RADIUS, so an extra full
 	# native pixel conservatively contains every accepted sample.
 	var delta:=p-Vector2(patch.position)
-	if absf(delta.x)>RADIUS+CELL or absf(delta.y)>RADIUS+CELL:return false
+	var radius:=radius_for(patch.id)
+	if absf(delta.x)>radius+CELL or absf(delta.y)>radius+CELL:return false
 	if not images.has(patch.seed):_build_patch(patch)
 	var tex:Dictionary=images[patch.seed]
 	var at:=Vector2i(((p-Vector2(tex.top))/CELL).floor())
@@ -333,12 +471,12 @@ func contains(patch:Dictionary,p:Vector2)->bool:
 
 func water_at(p:Vector2)->bool:
 	for patch:Dictionary in zones:
-		if patch.id in ["water_bottle","poison_flask"] and contains(patch,p):return true
+		if patch.id in LIQUID_IDS and contains(patch,p):return true
 	return false
 
 func draw_ground(canvas,view:Rect2)->void:
 	for patch:Dictionary in zones:
-		if not view.grow(RADIUS).has_point(patch.position):continue
+		if not view.grow(radius_for(patch.id)).has_point(patch.position):continue
 		if not images.has(patch.seed):_build_patch(patch)
 		var tex:Dictionary=images[patch.seed]
 		var rect:=Rect2(tex.top,tex.pigment.get_size()*CELL)
@@ -436,10 +574,32 @@ static func flask_pixels(fire:bool,lit:bool,poison:=false)->Image:
 		art.set_pixel(3,0,Color("f7c96b"));art.set_pixel(4,1,Color("d47729"));art.set_pixel(3,1,Color("fff0ba"))
 	return art
 
+static func item_pixels(id:String,lit:=true)->Image:
+	if id in ["bomb","holy_hand_grenade"]:return preload("res://throwable_art.gd").held_image(id,lit)
+	return flask_pixels(id=="flame_flask",lit,id=="poison_flask")
+
+func _draw_blast(canvas,impact:Dictionary)->void:
+	var t:=float(impact.age)/.52
+	var center:Vector2=impact.position
+	# Coarse native lobes and sparse sparks grow outwards then dissipate.
+	# Bounds are the same game radius; only cosmetic airborne lift varies.
+	var reach:=BOMB_RADIUS*minf(1.,.22+t*3.8)
+	for offset:Vector2 in impact.cells:
+		var d:=offset.length()
+		if d>reach:continue
+		var grain:=float(posmod(hash(Vector3i(roundi(offset.x/CELL),roundi(offset.y/CELL),int(impact.seed))),100))/100.
+		var edge:=d/maxf(CELL,reach)
+		if grain<.23+edge*.25+t*.5:continue
+		var ink:=Color("f1d39b") if t<.24 and edge<.60 else (Color("be7443") if t<.48 and grain>.55 else Color("615348"))
+		ink.a=1.-t
+		canvas.draw_rect(Rect2((center+offset+Vector2.UP*(t*12.)).snapped(Vector2.ONE*CELL),Vector2.ONE*CELL),ink)
+
 func draw_impacts(canvas,view:Rect2)->void:
 	# Short native glass/water spray (or hot sparks) at actual collision.
 	for impact:Dictionary in impacts:
-		if not view.grow(40.).has_point(impact.position):continue
+		if not view.grow(HOLY_RADIUS).has_point(impact.position):continue
+		if impact.id=="bomb":
+			_draw_blast(canvas,impact);continue
 		var t:=float(impact.age)/.32
 		for i in 12:
 			var angle:=float(i)*TAU/12.+float(posmod(int(impact.seed),16))*.1
@@ -461,7 +621,7 @@ static func flight_depth(shot:Dictionary)->Vector2:
 func draw_flight(canvas,shot:Dictionary)->void:
 	var id:String=shot.id
 	if not flight_art.has(id):
-		var image:=flask_pixels(id=="flame_flask",true,id=="poison_flask")
+		var image:=item_pixels(id)
 		flight_art[id]=ImageTexture.create_from_image(image)
 	var p:Vector2=(Vector2(shot.position)-Vector2(0,float(shot.lift))).snapped(Vector2.ONE*CELL)
 	var texture:Texture2D=flight_art[id]
@@ -472,10 +632,10 @@ func draw_flight(canvas,shot:Dictionary)->void:
 func snapshot()->Dictionary:
 	return {"projectiles":projectiles.duplicate(true),"zones":zones.duplicate(true)}
 func restore(raw:Dictionary)->void:
-	projectiles.clear();zones.clear();images.clear();impacts.clear();fixture_checks.clear();timer=0.
+	projectiles.clear();zones.clear();images.clear();impacts.clear();fixture_checks.clear();timer=0.;clear_aim();target_locked=false
 	for shot in raw.get("projectiles",[]):
 		if shot is Dictionary and shot.get("id","") in IDs and shot.get("position") is Vector2 and shot.get("origin") is Vector2 and shot.get("direction") is Vector2 and float(shot.get("elapsed",AIR_TIME))<AIR_TIME:
 			projectiles.append(shot.duplicate(true))
 	for patch in raw.get("zones",[]):
-		if patch is Dictionary and patch.get("id","") in IDs and patch.get("position") is Vector2 and patch.has("seed") and (patch.id!="flame_flask" or float(patch.get("remaining",0.))>0.):
+		if patch is Dictionary and patch.get("id","") in IDs and patch.get("id","")!="bomb" and patch.get("position") is Vector2 and patch.has("seed") and (patch.id!="flame_flask" or float(patch.get("remaining",0.))>0.):
 			zones.append(patch.duplicate(true));_build_patch(zones.back())

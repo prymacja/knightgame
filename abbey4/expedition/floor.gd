@@ -139,6 +139,7 @@ func _begin_boss_intro()->void:
 	shieldless_aim=false
 	_cancel_quick_loadout()
 	censer_swing.cancel_hold()
+	throwables.clear_aim()
 	expedition.checkpoint()
 
 func _finish_boss_intro()->void:
@@ -1381,6 +1382,7 @@ func revive_after_death()->void:
 	censer_swing.clear()
 	# Stop the unreleased animation but retain already released shots,
 	# ground zones, and the spent inventory from the normal snapshot.
+	throwables.clear_aim()
 	throwables.timer=0.
 	throwables.item=""
 	throwables.released=false

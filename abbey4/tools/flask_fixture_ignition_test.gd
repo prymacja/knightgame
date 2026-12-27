@@ -37,6 +37,7 @@ func press_throw()->void:
 	event.physical_keycode=KEY_R
 	event.pressed=true
 	root.push_input(event)
+	game.throwables.advance(Flask.AIM_HALF_CYCLE)
 	event.pressed=false
 	root.push_input(event)
 

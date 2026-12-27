@@ -70,7 +70,7 @@ func _process(delta: float) -> void:
 	var bashing:bool=active and game.bash_remaining>0.
 	var guarding: bool = active and (game.guard or game.shieldless_aim or bashing)
 	var charging:bool=active and game.mounted_charge_active()
-	var aiming: bool = active and not charging and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
+	var aiming: bool = active and not game.throwables.aiming and not game.throwables.active() and not charging and not guarding and game.inventory.can_attack() and game.swing<=0. and not game.attack_pose_hold
 	if guarding:
 		guard_display_item = game.bash_shield if bashing else game.inventory.shield_item()
 		# A permanently broken shield occupies the hand but has no
@@ -192,6 +192,11 @@ func _slash_marker() -> Vector2:
 func _draw_markers(target: Node2D) -> void:
 	if game.paused or _cinematic_active() or game.mounted_charge_active() or game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		return
+	if game.throwables.aiming:
+		for dot:Vector2 in game.throwables.preview_dots():
+			target.draw_rect(Rect2(_native(dot).floor(),Vector2.ONE),PARCHMENT)
+		return
+	if game.throwables.active():return
 	if game.arena_style!="Default":
 		if sword_alpha>0.:
 			style_hud.aim(target,game.arena_style,_slash_marker().floor(),smoothstep(0.,1.,sword_alpha),false)

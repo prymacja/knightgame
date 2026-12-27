@@ -3312,7 +3312,7 @@ func arm(side: int,front: bool,plate: bool,undercoat := false) -> void:
 		return
 	if throws and j.frame<4:
 		part("throw flask"+name,func():
-			var bottle:=FlaskArt.flask_pixels(throw_flask!="water_bottle",true,throw_flask=="poison_flask")
+			var bottle:=FlaskArt.item_pixels(throw_flask)
 			# The same native flask as the airborne sprite, anchored into the grip.
 			var corner:=origin+Vector2i(grip.round())-Vector2i(3,8)
 			for y in bottle.get_height():

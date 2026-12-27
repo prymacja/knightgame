@@ -200,7 +200,7 @@ All nine town merchants use the same pointed modal over the existing Town stage,
 | Saddler | Barding and both caparison styles |
 | Jeweler | Rings, crosses, amulets, cord pendants and loose gems/stones |
 | Apothecary | Herbs, medicinal ingredients, bandages, ointment, potion and poison flask |
-| Chandler | Lantern, torch, oil, incense, honeycomb, tinder, censer and Fire Flash |
+| Chandler | Lantern, torch, oil, incense, honeycomb, tinder, censer, Fire Flash, Gunpowder, Bomb and Holy Hand Grenade |
 | Provisioner | Rations, meat, edible mushrooms and water flask |
 | General Goods | Ceramic bowl, books and scrolls, crozier and beekeeper's hat |
 

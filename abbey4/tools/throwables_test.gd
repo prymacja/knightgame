@@ -15,10 +15,12 @@ func check(ok:bool,label:String)->void:
 	if not ok:failures+=1
 func _initialize()->void:
 	call_deferred("run")
-func press(code:int)->void:
+func press(code:int,stage=null)->void:
 	var event:=InputEventKey.new()
 	event.physical_keycode=code;event.pressed=true
 	root.push_input(event)
+	var active_stage=stage if stage!=null else current_scene
+	if Binding.matches(event,"throw") and "throwables" in active_stage:active_stage.throwables.advance(Flask.AIM_HALF_CYCLE)
 	event.pressed=false;root.push_input(event)
 func shot(g,path:String)->void:
 	if DisplayServer.get_name()=="headless":return
@@ -355,7 +357,7 @@ func run()->void:
 		# Slot the actual remaining water unit and use the real R binding.
 		if not stage.inventory.owns("water_bottle"):stage.inventory.add_to_backpack("water_bottle")
 		stage.inventory.move_to("water_bottle","accessories",0)
-		press(KEY_R);stage.throwables.advance(.27);stage.throwables.advance(.50)
+		press(KEY_R,stage);stage.throwables.advance(.27);stage.throwables.advance(.50)
 		check(stage.throwables.zones.size()==1 and stage.throwables.zones[0].id=="water_bottle","Actual Game Demo R throw creates dispersed water")
 		if not stage.throwables.zones.is_empty():
 			var pool:Dictionary=stage.throwables.zones[0]
@@ -374,7 +376,7 @@ func run()->void:
 		if stage.inventory.owns("water_bottle") and stage.inventory.location("water_bottle")=="accessories":stage.inventory.move("water_bottle","backpack")
 		stage.inventory.add_to_backpack("flame_flask")
 		stage.inventory.move_to("flame_flask","accessories",0)
-		press(KEY_R);stage.throwables.advance(.27);stage.throwables.advance(.50)
+		press(KEY_R,stage);stage.throwables.advance(.27);stage.throwables.advance(.50)
 		check(stage.throwables.zones.size()==1 and stage.throwables.zones[0].id=="flame_flask","Actual Game Demo R throw creates irregular burning ground")
 		if not stage.throwables.zones.is_empty():
 			var fire:Dictionary=stage.throwables.zones[0]

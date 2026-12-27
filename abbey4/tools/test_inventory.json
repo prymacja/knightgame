@@ -946,6 +946,11 @@
       "args": [], "expected": ["Throwable audit 66 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "throwable_aim_test.gd", "gpu_only": false,
+      "reason": "Real held and released input across alternate bindings, oscillating per-item ground range and clipped radius, native sacred water and bomb effect, saved consumption and graphical dungeon witness.",
+      "args": [], "expected": ["Throwable aim audit: 42 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "flask_fixture_ignition_test.gd", "gpu_only": false,
       "reason": "Actual fire flask binding, clipped patch ignition of all dungeon fixture kinds and campfire, masonry rejection, consumption/zone checkpoint and permanent re-entry.",
       "args": [], "expected": ["Flask fixture ignition audit: 17 checks, failures 0"], "timeout_seconds": 300

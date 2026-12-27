@@ -27,7 +27,7 @@ const ACTIONS: Array = [
 	["crt","CRT effect",[[KEY_F2,0],[]],"floor"],
 	["fullscreen","Fullscreen",[[KEY_F11,0],[]],"all"],
 	["explore","Dungeon explore mode",[[KEY_T,0],[]],"floor"],
-	["throw","Throw equipped flask",[[KEY_R,0],[]],"floor"],
+	["throw","Aim / release throwable",[[KEY_R,0],[]],"floor"],
 	["restart","Restart / reroll knight",[[KEY_F5,0],[]],"floor"],
 	["debug","Readouts / dragon duel",[[KEY_F3,0],[]],"both"],
 	["lighting","Directional lighting preview",[[KEY_F4,0],[]],"floor"],

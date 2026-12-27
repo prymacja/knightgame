@@ -306,6 +306,9 @@ const MATERIALS := {
 	"ointment": {"label":"Herbal Ointment", "description":"A thick paste in a shallow ceramic bowl."},
 	"flame_flask": {"label":"Fire Flash", "description":""},
 	"poison_flask": {"label":"Poison Flask", "description":""},
+	"gunpowder": {"label":"Gunpowder", "description":""},
+	"bomb": {"label":"Bomb", "description":""},
+	"holy_hand_grenade": {"label":"Holy Hand Grenade", "description":""},
 	"ceramic_bowl": {"label":"Ceramic bowl", "description":"An empty earthenware bowl."},
 	"diamond": {"label":"Diamond", "description":"A pale, hard gemstone."},
 	"amethyst": {"label":"Amethyst", "description":"A violet gemstone."},
@@ -765,7 +768,7 @@ static func stackable(item_id: String) -> bool:
 func material_count(item_id: String) -> int:
 	return int(materials.get(item_id,0)) if MATERIALS.has(item_id) else 0
 
-const THROWABLES := ["water_bottle","flame_flask","poison_flask"]
+const THROWABLES := ["water_bottle","flame_flask","poison_flask","holy_hand_grenade","bomb"]
 
 func sync_materials() -> void:
 	# A single accessory or backpack square represents each throwable stack.

@@ -24,3 +24,5 @@ The source uses Pillow only. New base art cells append to the stable source atla
 The independent [harvested botanical art atlas](herb-icons.md) expands the herbal inventory without changing the existing base atlas or its save IDs.
 
 The Bishop’s crozier and iron censer use separately generated native 32×32 transparent illustrations from `abbey4/clerical_hand_art.gd`: the long unadorned crook is placed along the established diagonal, and the thurible has a gathered chain ring, distinct chain links, pierced metal lid and rounded iron bowl. Both preserve connected silhouettes and transparent margins; the world sprites use their own registered art at game texel pitch.
+
+Gunpowder, Bomb and Holy Hand Grenade use separate native 32×32 dynamic icons in `abbey4/throwable_art.gd`: a rough charcoal-grey granular mound, a dim spherical metal fantasy bomb, and a gilded sacred orb with cross ornament. The two throwable world objects have separately authored 7×9 hand/flight silhouettes using the established native texel pitch. The existing glass flask and legacy icon atlas pixels are unchanged.

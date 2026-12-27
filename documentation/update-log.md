@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T21:55:45+01:00 — Oscillating throwable aim, Bomb and Holy Hand Grenade
+
+- `abbey4/{throwables,throwable_art,abbey,overlay,input_bindings,wardrobe,equipment_data,item_icons,censer_swing}.gd`, `expedition/{floor,wilderness_floor,town_shop_catalog}.gd`: held/remappable throw gesture previews item-specific dotted ground radius and sweeps smoothly between minimum and maximum, reversing indefinitely; release commits aim, existing native arm release consumes once. Preview and actual impact clip against physical walls. New stacked Gunpowder material, Bomb (one-shot small high-damage transient game effect) and larger reflective Holy Hand Grenade pool, native separate inventory/held/flight art, ordinary shop and spawner; old water/fire/poison art, masks and saved defaults preserved. Separate damage and visual lifetimes, wall-clipped blast texels cached once; saved impact does not duplicate.
+- `tools/throwable_aim_test.gd`: 32/32 headless and 42/42 real Compatibility checks, inspected actual dungeon dotted rings and both effects; old throwable 44/44 headless, poison, fire ignition, Censer bees, inventory right-click, merchant and organ HUD passed. Registered graphical suite; documentation updated.
+
 ## 2026-12-27T21:25:20+01:00 — Exact live interaction and plan recipe bookkeeping
 
 - `abbey4/expedition/expedition.gd`: cull far chest, dropped loot and fixture candidates before row/physical lookup; same 62-unit strict boundary, gate precedence, original tie order, loot-only handling and reachability. Preserve exact stamina and discovered/anchor/survey state; skip geometric proof only when corresponding saved boolean is already true. Actual four dungeon themes/Boss and wilderness compare the entire original selection arrays, with changed loot ledger and equal-distance rows; 10/10 headless checks. Paired repeated lookup batches 15–37% faster, settled status ticks approximately 3× faster, modest absolute savings; real full loot, camp and encounter regressions passed.

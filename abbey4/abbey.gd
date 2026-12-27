@@ -260,7 +260,7 @@ func at_ease_active()->bool:
 	return not paused and hp>0 and not _ease_busy() and ease.active(inventory.body)
 
 func _ease_busy()->bool:
-	return throwables.active() or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
+	return throwables.active() or throwables.aiming or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_queue>0. or attack_held or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or bash_remaining>0. or bash_queued or broken>0. or velocity.length_squared()>.01 or impulse.length_squared()>.01 or Bindings.held("guard") or Bindings.held("sneak")
 var flame_offset := Vector2.ZERO
 var flame_power := 1.
 
@@ -812,7 +812,7 @@ var loadout_start_hp:=0
 func _loadout_busy()->bool:
 	# Walk while changing, but never interrupt a weapon/guard/jump pose
 	# or use a gear swap to gain an attack, block or hit-stun advantage.
-	return throwables.active() or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
+	return throwables.active() or throwables.aiming or censer_swing.active() or not censer_swing.bindings_down.is_empty() or swing>0. or attack_pose_hold or attack_linger_frames_left>0 or attack_queue>0. or attack_held or not attack_bindings_down.is_empty() or dodge>0. or dodge_queue>0. or jump_grounded_busy() or guard or shieldless_aim or not guard_bindings_down.is_empty() or Bindings.held("guard") or bash_remaining>0. or bash_queued or broken>0. or freeze>0. or mace_hit_cooldown>0.
 
 func _cancel_quick_loadout()->void:
 	pending_loadout=-1
@@ -872,6 +872,7 @@ func pause_game() -> void:
 	attack_bindings_down.clear()
 	guard_bindings_down.clear()
 	censer_swing.cancel_hold()
+	throwables.clear_aim()
 	paused = true
 	cancel_mounted_charge()
 	attack_held = false
@@ -914,8 +915,10 @@ func _notification(what: int) -> void:
 	elif what == NOTIFICATION_WM_MOUSE_EXIT:
 		mouse_in_window = false
 		censer_swing.cancel_hold()
+		throwables.clear_aim()
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT:
 		censer_swing.cancel_hold()
+		throwables.clear_aim()
 		# With GameFlow, the host owns Escape and focus-loss routing.
 		if not flow and phase not in [Phase.WON,Phase.DEAD] and not paused:
 			pause_game()
@@ -941,6 +944,9 @@ func _input(event: InputEvent) -> void:
 	if AtEase.activity(event): ease.reset()
 	if event is InputEventMouse:
 		pointer=event.position
+	if throwables.aiming and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge"]).is_empty():
+		get_viewport().set_input_as_handled()
+		return
 	if censer_swing.route(event):
 		if not paused:get_viewport().set_input_as_handled()
 		return
@@ -952,11 +958,10 @@ func _input(event: InputEvent) -> void:
 	if mounted_polearm_mode() and attack_held and event.is_pressed() and not Bindings.action_for(event,["guard","dodge","throw"]).is_empty():
 		get_viewport().set_input_as_handled()
 		return
-	if not paused and Bindings.pressed(event,"throw"):
-		throwables.begin()
+	if throwables.route(event):
 		get_viewport().set_input_as_handled()
 		return
-	if throwables.active() and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge"]).is_empty():
+	if (throwables.active() or throwables.aiming) and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge"]).is_empty():
 		get_viewport().set_input_as_handled()
 		return
 	if not paused and event.is_pressed() and not event.is_echo():
@@ -1393,6 +1398,7 @@ func _combat_step(dt:float)->void:
 	eruption_time = maxf(0,eruption_time-dt)
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
+		throwables.clear_aim()
 		censer_swing.clear()
 		return
 	throwables.advance(dt)
@@ -1724,12 +1730,12 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	censer_swing.repeat_if_held()
 	if bash_queued:
 		bash_queued=false
-		if not censer_swing.active() and not throwables.active() and swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():
+		if not censer_swing.active() and not throwables.active() and not throwables.aiming and swing<=0. and not pose_locked and dodge<=0. and broken<=0. and shield_lock<=0. and barrier>0. and inventory.can_guard() and not jump_grounded_busy():
 			_begin_bash()
 	if bash_remaining>0.:
 		_advance_bash(dt,movement)
 		return
-	var ready := holding and not censer_swing.active() and not throwables.active() and swing <= 0 and not pose_locked and broken <= 0.
+	var ready := holding and not censer_swing.active() and not throwables.active() and not throwables.aiming and swing <= 0 and not pose_locked and broken <= 0.
 	var weak_guard: bool = inventory.has_weak_guard()
 	var was_guarding:=guard
 	guard = ready and shield_lock <= 0. and ((inventory.can_guard() and barrier > 0.) or weak_guard)
@@ -1745,7 +1751,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 		else:
 			jump_prepare=0. if god_mode() else maxf(0.,jump_prepare-dt)
 			if jump_prepare<=0.:_launch_jump()
-	elif not lodging and not censer_swing.active() and not throwables.active() and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
+	elif not lodging and not censer_swing.active() and not throwables.active() and not throwables.aiming and dodge_queue>0. and dodge<=0. and broken<=0. and jump_landing<=0.:
 		jump_effort_rate=effort_rate()
 		jump_queued_direction=queued_dir if queued_dir!=Vector2.ZERO else direction
 		jump_prepare_total=JUMP_PREP_BASE*(1./jump_effort_rate-1.)
@@ -1756,7 +1762,7 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	if queued_stab and attack_queue<=0.:
 		queued_stab=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if not censer_swing.active() and not throwables.active() and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
+	if not censer_swing.active() and not throwables.active() and not throwables.aiming and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
 		attack_effort_rate=effort_rate()
 		_spend_stamina(cost)
 		combo = not combo and combo_window > 0
