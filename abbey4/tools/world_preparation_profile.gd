@@ -37,10 +37,17 @@ func run()->void:
 		if next!=held:key(held,false);held=next;key(held,true)
 	key(held,false)
 	samples.sort();print("WORLD frames ",samples.size()," moving ",moving," distance ",displacement," p50 ",samples[samples.size()/2]," p95 ",samples[floori(samples.size()*.95)]," p99 ",samples[floori(samples.size()*.99)]," max ",samples[-1]," paused ",demo.suspended)
+	if "--prepared" in OS.get_cmdline_user_args():
+		var start_idle:=Time.get_ticks_usec();var flags:int=demo._floor_geometry_flags(0)
+		while not demo.plan_cache.ready(0) or not demo.plan_cache.geometry_ready(0,flags):
+			if Time.get_ticks_usec()-start_idle>10000000:print("GEOMETRY timeout");quit(3);return
+			await frame()
+		print("WORLD stationary immutable geometry ready ms ",(Time.get_ticks_usec()-start_idle)/1000.)
+	var hits:int=demo.plan_cache.geometry_hits
 	var t:=Time.get_ticks_usec();demo._request_floor(0)
 	while demo.loading_floor:
 		await frame()
 		if Time.get_ticks_usec()-t>60000000:print("FLOOR timeout");quit(2);return
 	await frame();root.get_texture().get_image()
-	print("FLOOR actual entry after world ms ",(Time.get_ticks_usec()-t)/1000.)
+	print("FLOOR actual entry after world ms ",(Time.get_ticks_usec()-t)/1000.," prepared geometry used ",demo.plan_cache.geometry_hits>hits)
 	quit()

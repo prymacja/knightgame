@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T19:03:00+01:00 — Prepared entrance diagnostic
+
+- `tools/world_preparation_profile.gd`: optional `--prepared` waits for the real stationary immutable CPU geometry after the ordinary movement trace, reports readiness and whether real floor entry consumed it. No shader warmup or artificial frame-rate threshold. Dungeon guide updated.
+
 ## 2026-12-27T18:59:20+01:00 — Predicted immutable floor geometry and exact preparation CPU optimization
 
 - `abbey4/expedition/{floor_plan_cache,expedition,floor}.gd` retain untouched raw layouts across per-floor recipe/seed changes and predict only entrance/last or adjacent actionable floors. After raw readiness on a stationary peaceful surface, one pure CPU worker prepares the actual diagonal masonry and deterministic fixture/camp/bandit layout in a private copy. No scene/GPU/save record is created. Real entry takes the exact matching geometry without waiting, otherwise uses its original authoritative path; cached revisits still bind current loot, corpse and fixture state and initialize prelit lamps only on first actual entry.
