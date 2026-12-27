@@ -399,6 +399,8 @@ func _bind_dynamic_fire_lights()->void:
 
 const Throwables=preload("res://throwables.gd")
 var throwables:=Throwables.new()
+const Rocket=preload("res://rocket.gd")
+var rockets:=Rocket.new()
 
 var swing := 0.0
 var attack_effort_rate:=1.
@@ -567,6 +569,7 @@ func lantern_shader()->Shader:
 
 func _ready() -> void:
 	throwables.game=self
+	rockets.game=self
 	pointer=get_local_mouse_position()
 	_read_guard_mask(SHIELD, SHIELD_ORIGIN, shield_runs)
 	wooden_guard_mask = _make_wooden_guard()
@@ -958,7 +961,7 @@ func _input(event: InputEvent) -> void:
 	if mounted_polearm_mode() and attack_held and event.is_pressed() and not Bindings.action_for(event,["guard","dodge","throw"]).is_empty():
 		get_viewport().set_input_as_handled()
 		return
-	if throwables.route(event):
+	if not paused and throwables.route(event):
 		get_viewport().set_input_as_handled()
 		return
 	if (throwables.active() or throwables.aiming) and event.is_pressed() and not Bindings.action_for(event,["attack","guard","dodge"]).is_empty():
@@ -1005,6 +1008,12 @@ func _input(event: InputEvent) -> void:
 		elif not paused and not attack_held and inventory.can_attack():
 			attack_held=true
 			var weapon: String=inventory.weapon_item()
+			if weapon=="rocket":
+				attack_queue=.21+jump_landing+jump_prepare
+				queued_stab=false
+				tap_left=0.
+				released_after_tap=false
+				return
 			var alternate_tap:=released_after_tap and tap_left>0. and (attack_queue>0. or (swing>Cut.release_time(_strike_weapon()) and not _mace_recoiling()))
 			if mounted_polearm_mode() and not alternate_tap:
 				# Hold lowers the polearm instead of immediately queuing a
@@ -1402,6 +1411,7 @@ func _combat_step(dt:float)->void:
 		censer_swing.clear()
 		return
 	throwables.advance(dt)
+	rockets.advance(dt)
 	_advance_player_burn(dt)
 	if phase==Phase.DEAD:return
 	_advance_player_poison(dt)
@@ -1761,8 +1771,19 @@ func _knight(dt: float, movement: Vector2, holding: bool) -> void:
 	var attack_weapon: String = inventory.weapon_item()
 	if queued_stab and attack_queue<=0.:
 		queued_stab=false
+	if attack_weapon=="rocket" and attack_queue>0. and not censer_swing.active() and not throwables.active() and not throwables.aiming and swing<=0. and not pose_locked and broken<=0. and jump_landing<=0. and jump_prepare<=0.:
+		# One press spends only the directly equipped physical token. A
+		# retained mouse-down cannot fire a spare or switch to a torch.
+		attack_queue=0.
+		attack_held=false
+		queued_stab=false
+		if rockets.fire():
+			_cancel_quick_loadout()
+			ease.reset()
+			guard=false
+			shieldless_aim=false
 	var cost:=Cut.attack_cost(attack_weapon,queued_stab)
-	if not censer_swing.active() and not throwables.active() and not throwables.aiming and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
+	if attack_weapon!="rocket" and not censer_swing.active() and not throwables.active() and not throwables.aiming and (attack_queue>0 or (attack_held and not mounted_polearm_mode())) and inventory.can_attack() and swing<=0 and not pose_locked and broken<=0 and (not Cut.recoils(attack_weapon) or mace_hit_cooldown<=0.) and jump_landing<=0.:
 		attack_effort_rate=effort_rate()
 		_spend_stamina(cost)
 		combo = not combo and combo_window > 0
@@ -2077,6 +2098,40 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 
 # Capture the actual presented heading BEFORE changing the clip. An idle
 # or walking creature may still store an unrelated historic attack vector.
+# The single-use fantasy projectile enters the same actor defenses/death
+# path as an ordinary player strike, without a melee sweep or trail.
+func apply_rocket_hit(d:Devil,origin:Vector2,axis:Vector2,point:Vector2)->void:
+	if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d):return
+	var damage:=Rocket.Damage
+	if _skeleton_blocks(d,origin):
+		_guard_sound(Skeletons.shield(d))
+		if Skeletons.modular(d):Skeletons.wear_shield(d)
+		painting.impact_sparks(point-Vector2(0,22),axis,8)
+		return
+	if d.creature=="bandit" and d.mode!="helpless":
+		var protection:Dictionary=Bandits.incoming(self,d,damage,origin)
+		if protection.blocked:
+			painting.impact_sparks(point-Vector2(0,22),axis,8)
+			return
+		damage=protection.damage
+	if Skeletons.modular(d):damage=Skeletons.armor_damage(d,damage)
+	damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,damage)
+	d.hp-=damage
+	if damage<=0.:return
+	_sfx("blunt",-14.)
+	painting.impact_sparks(point-Vector2(0,22),axis,7)
+	d.hurt=.12
+	d.hit_stun=maxf(d.hit_stun,.32)
+	if d.hp<=0.:
+		_finish_enemy_death(d,axis)
+	else:
+		if d.creature not in ["skeleton","bee_swarm"]:painting.bleed(d.pos,1.,true)
+		if d.mode not in ["wind","lunge","chant","reanimate","dormant","stagger"] and d.landing_time<=0. and not EnemyTactics.wounded_toad_in_air(d):
+			_capture_creature_recoil(d)
+			d.mode="stagger"
+			d.timer=.19
+			d.stagger_time=d.timer
+
 func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:int)->void:
 	if d.hp<=0. or d.mode=="dead" or BeeSwarm.untouchable(d) or not _clear_path(origin,d.pos):return
 	var tip:=weapon=="sword" and zone==SwordRig.SwordZone.TIP

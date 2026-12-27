@@ -2759,6 +2759,9 @@ func ease_held(item:String,p:Vector2,axis:Vector2,far:bool)->void:
 			pixel(tip,"p")
 
 func held(item: String,p: Vector2,axis: Vector2,far: bool, striking:=false) -> void:
+	if item=="rocket":
+		preload("res://rocket_art.gd").paint(sheet,surface,origin,p,j.fore,far)
+		return
 	if item in ClericalArt.ITEMS:
 		ClericalArt.paint(sheet,surface,origin,item,p,j.fore,p.y+axis.y,censer_sway,far,mirror)
 		return

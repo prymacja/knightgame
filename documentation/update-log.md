@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T21:58:50+01:00 — Single-use fantasy Rocket weapon
+
+- `abbey4/{rocket,rocket_art,abbey,painting,equipment_data,item_icons,wardrobe}.gd`, `expedition/floor.gd`: native physical item, either-hand equipment, normal Weaponsmith/Spawner, one Attack press releases one straight game sprite and spends only the active copy. First existing physical collision or actor hit ends flight; standard defense/HP/death hooks, no melee path or repeated consumption. Persist active shot with spent equipment, rollback failed release checkpoint, immediately checkpoint ended contact effects. Native icon, held pigment/material and depth-sorted flight. `tools/rocket_test.gd`: both hands, eight headings and Idle/Walk, actual pointer attack, first enemy/obstruction and actual disk save/re-entry. Headless 60/60 including finished-projectile save and competing throwable input; actual Compatibility 63/63, three in-game captures reviewed; loadout 159/159. Windows hardware unverified.
+
 ## 2026-12-27T21:55:45+01:00 — Oscillating throwable aim, Bomb and Holy Hand Grenade
 
 - `abbey4/{throwables,throwable_art,abbey,overlay,input_bindings,wardrobe,equipment_data,item_icons,censer_swing}.gd`, `expedition/{floor,wilderness_floor,town_shop_catalog}.gd`: held/remappable throw gesture previews item-specific dotted ground radius and sweeps smoothly between minimum and maximum, reversing indefinitely; release commits aim, existing native arm release consumes once. Preview and actual impact clip against physical walls. New stacked Gunpowder material, Bomb (one-shot small high-damage transient game effect) and larger reflective Holy Hand Grenade pool, native separate inventory/held/flight art, ordinary shop and spawner; old water/fire/poison art, masks and saved defaults preserved. Separate damage and visual lifetimes, wall-clipped blast texels cached once; saved impact does not duplicate.

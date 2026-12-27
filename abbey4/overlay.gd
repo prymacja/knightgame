@@ -734,4 +734,4 @@ func _draw() -> void:
 	elif game.phase==game.Phase.REST:
 		_words("Level complete",Vector2(640,127),28)
 	elif not expedition and (game.phase==game.Phase.READY or (game.wave==0 and game.phase_time<4)):
-		_words("WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)
+		_words("WASD   Move   ·   LMB   Fire   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause" if game.inventory.weapon_item()=="rocket" else "WASD   Move   ·   Hold LMB   Slash   ·   Double-click   Stab   ·   RMB   Block   ·   Space   Jump   ·   T   Explore   ·   Esc   Pause",Vector2(640,670),20)

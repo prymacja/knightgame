@@ -951,6 +951,11 @@
       "args": [], "expected": ["Throwable aim audit: 42 checks, 0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "rocket_test.gd", "gpu_only": false,
+      "reason": "Actual two-hand single-use fantasy weapon, native art, mouse attack, first collision, physical copy and airborne checkpoint/re-entry.",
+      "args": [], "expected": ["Rocket audit: 63 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "flask_fixture_ignition_test.gd", "gpu_only": false,
       "reason": "Actual fire flask binding, clipped patch ignition of all dungeon fixture kinds and campfire, masonry rejection, consumption/zone checkpoint and permanent re-entry.",
       "args": [], "expected": ["Flask fixture ignition audit: 17 checks, failures 0"], "timeout_seconds": 300

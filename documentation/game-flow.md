@@ -195,7 +195,7 @@ All nine town merchants use the same pointed modal over the existing Town stage,
 | Town shop | Stock |
 | --- | --- |
 | Armorer | Protective equipment, helmets and shields |
-| Weaponsmith | Swords, spear, mace, axe and halberd |
+| Weaponsmith | Swords, spear, mace, axe, halberd and Rocket |
 | Tailor | Tunics, robes, vestments, cowls, hats, cloaks, capes and surcoats |
 | Saddler | Barding and both caparison styles |
 | Jeweler | Rings, crosses, amulets, cord pendants and loose gems/stones |

@@ -91,6 +91,10 @@ The jump/dodge adds a grounded preparation and landing interval below half stami
 
 Regression: `res://tools/stamina_fatigue_test.gd` exercises actual input for all six weapons, normal/special attacks, bash and jump at full, half, intermediate and zero stamina, plus full-speed God mode, exact active stroke ticks, unchanged jump height/distance, and native brace joints in all eight headings. Add `-- --preview` with the actual renderer for grounded brace, in-flight and landing captures. Existing shield bash, God mode, spear/mace, weapon expansion, horse and continuous-aim suites protect their prior behavior.
 
+## Single-use Rocket
+
+Unlike a melee weapon or accessory throwable, this handheld fantasy game item fires on one Attack press, following the currently aimed direction as a straight two-dimensional sprite. It has no melee swing, slash trail, homing, or area damage. The first physical stage obstruction or enemy contact ends the sprite; the ordinary game actor defenses, hit and death systems apply three base sword-hit damage units to that one enemy. Native sprite direction and ground-depth draw order use the existing material and pigment buffers. A player leaving or saving a floor with the projectile still active can resume its exact in-game position and direction. An ended projectile is not restored or duplicated.
+
 ## Verification
 
 `tools/spear_mace_test.gd` audits native one-handed spear poses in eight headings, swept head/shaft separation, real mouse gestures, timing, damage, push, first chronological mace hit and recoil (including a real dungeon prop). [Spear/mace native contact sheet](spear-mace-native.png). `tools/wooden_guard_test.gd` checks 672 independent ray/circle cases and 48 hand/shield/heading combinations. `tools/major_expansion_integration.gd` combines spear/mace, wooden guard, mounted lantern, registry icons and saved stack/condition state.

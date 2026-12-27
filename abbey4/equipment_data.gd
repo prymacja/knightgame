@@ -64,6 +64,7 @@ const ITEMS := {
 	"censer": {"label": "Censer", "slot": "hand", "price": 4, "description": "Iron incense vessel suspended from chains."},
 	"lantern": {"label": "Lantern", "slot": "hand", "price": 5, "description": "Carry in either hand or mount atop a straight back pole just above the head."},
 	"greatsword": {"label": "Two-handed sword", "slot": "right_arm", "price": 9, "description": "Locked for revision."},
+	"rocket": {"label":"Rocket","slot":"right_arm","price":8,"description":"Single-use weapon."},
 	"spear": {"label": "Spear", "slot": "right_arm", "price": 6, "description": "One-handed spear. Long thrust; double-click for a head-only sweeping strike."},
 	"mace": {"label": "Mace", "slot": "right_arm", "price": 5, "description": "Head-only impact recoils on first enemy. Double-click for a charged overhead blow."},
 	"halberd": {"label": "Halberd", "slot": "right_arm", "price": 28, "description": "Long single-edged sweep; double-click for a spear thrust."},
@@ -360,15 +361,15 @@ const PROVISION_INFO := {
 	"fuel": {"label":"Oil", "description":"Lamp oil for refilling a lantern."},
 	"potion": {"label":"Potion", "description":"Restores up to 35 health."},
 }
-const WEAPON_HANDS := ["sword","spear","greatsword","mace","halberd","battle_axe"]
+const WEAPON_HANDS := ["sword","spear","greatsword","mace","halberd","battle_axe","rocket"]
 const HAND_LIGHTS := ["torch","lantern"]
 const CEREMONIAL_HANDS := ["crozier","censer"]
 const MAX_STACK := 999999
 const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
-const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
+const HANDS := ["","sword","spear","mace","halberd","battle_axe","rocket","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
 const RETIRED := ["greatsword","copper_ring","hood_down","cloak_up"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm","bascinet","plumed_bascinet", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS+HORSE_ITEMS+DECORATIVE_HATS
+const SHOP_STOCK := ["reinforced_helm","bascinet","plumed_bascinet", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","rocket","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS+HORSE_ITEMS+DECORATIVE_HATS
 
 var horse_gear:Dictionary[String,String]={"caparison":"","armor":""}
 var body: Dictionary[String, String] = {
@@ -795,7 +796,7 @@ func sync_materials() -> void:
 
 func has_weapon() -> bool:
 	var item:=weapon_item()
-	return item in ["sword","spear","halberd","battle_axe"] or (item=="mace" and condition_of(item)>0.)
+	return item in ["sword","spear","halberd","battle_axe","rocket"] or (item=="mace" and condition_of(item)>0.)
 
 func can_attack() -> bool:
 	var item:=weapon_item()

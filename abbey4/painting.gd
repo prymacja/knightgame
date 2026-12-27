@@ -1716,6 +1716,12 @@ func _draw() -> void:
 		var entry:=[ground,"flying_flask",shot]
 		if ground.y>game.player.y:foreground.append(entry)
 		else:objects.append(entry)
+	for shot:Dictionary in game.rockets.shots:
+		var ground:Vector2=shot.position
+		if not view.grow(80.).has_point(ground):continue
+		var entry:=[ground,"flying_rocket",shot]
+		if ground.y>game.player.y:foreground.append(entry)
+		else:objects.append(entry)
 	var follower_feet:=PackedVector2Array()
 	follower_feet.resize(8)
 	var follower_count:=0
@@ -1798,6 +1804,7 @@ func _draw() -> void:
 			"ground_dust":ground_dust.draw(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"flying_flask":game.throwables.draw_flight(self,obj[2])
+			"flying_rocket":game.rockets.draw_flight(self,obj[2])
 			"follower":
 				_draw_follower(obj[2])
 			"prop":
@@ -1833,6 +1840,7 @@ func _draw() -> void:
 			"ground_dust":ground_dust.draw(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"flying_flask":game.throwables.draw_flight(self,obj[2])
+			"flying_rocket":game.rockets.draw_flight(self,obj[2])
 			"follower": _draw_follower(obj[2])
 	if radial:
 		_draw_archways(view)

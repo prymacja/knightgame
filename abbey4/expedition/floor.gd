@@ -288,6 +288,7 @@ func lantern_shader()->Shader:
 func _ready() -> void:
 	super._ready()
 	throwables.restore(floor_state.get("throwables",{}))
+	rockets.restore(floor_state.get("rockets",[]))
 	incense.restore(floor_state.get("incense",{}))
 	painting.setup_passages()
 	painting.paving.remains.assign(floor_state.get("marks", []))
@@ -2248,6 +2249,8 @@ func is_calm() -> bool:
 
 func snapshot() -> void:
 	floor_state.throwables=throwables.snapshot()
+	if rockets.shots.is_empty():floor_state.erase("rockets")
+	else:floor_state.rockets=rockets.snapshot()
 	var fragrant:=incense.snapshot() if incense!=null else {}
 	if fragrant.is_empty():floor_state.erase("incense")
 	else:floor_state["incense"]=fragrant
