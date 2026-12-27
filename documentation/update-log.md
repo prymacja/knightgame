@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T16:02:09+01:00 — Preserve reviewed wardrobe witnesses and complete graphical CI
+
+- Replayed the complete frozen A/B native comparison in the exact pre-rim commit `e473ae9` and approved rim commit `3143750` (which includes `9b349b6`). All 288 original/reviewed-south buffer digests matched before the two shield edits. Their only Wardrobe source changes are closed shield-rim erosion and removal of exterior bevels; 1,403 pigment and 1,393 relief texels changed across 96 poses, with zero crest-detail changes. Current unmodified code exactly matches all 288 approved post-rim hashes. Preserved both original fixture files; new provenance-checked supplementary hashes bind every changed pose to both its original approved digest and exact historical rim commit. Headless 547/547, actual Compatibility 572/572; no production art changes.
+- The previous graphical job timed out after 155 of 181 suites. The complete unchanged inventory now runs in three independent CI shards, non-fail-fast, with disjoint explicit partitions of 61/60/60 suites, isolated runner data and unique diagnostics. Single-process mode remains available for local verification; tested full coverage and non-overlap with list-only mode.
+
+Affected: `abbey4/tools/{wardrobe_review_test.gd,wardrobe_approved_rim.json,run_graphical_tests.py}`, `.github/workflows/dungeon-shader-check.yml`, `documentation/{testing,update-log}.md`.
+
 ## 2026-12-27T11:27:55+01:00 — Integrated dungeon expansion verification
 
 - Merged all new features into the same actual game: the per-floor regeneration seed also drives guaranteed keys, wildlife, fixtures, camps, corpses, weather and loot. New layout variants stay additive and the Boss-1 authored floor remains unchanged. Fixed a surface-camp seed lookup to retain the run seed outside a dungeon; the staged combined test caught it.

@@ -57,6 +57,11 @@ func render_sheet()->void:
 	# Keep its narrowly scoped supplemental hashes under explicit provenance.
 	var south:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://tools/wardrobe_approved_south.json"))
 	check(south.provenance=="21eeab28f7ddb5fa0bf0f810da3f9ea7cf066b84" and south.samples.size()==samples.size(),"Approved south geometry correction fixture covers exactly six poses")
+	# The later explicitly approved shield-rim edits affect both treatments.
+	# Retain the original and south fixtures above; this additive fixture
+	# was captured at the exact historical approved commit, never from HEAD.
+	var rim:Dictionary=JSON.parse_string(FileAccess.get_file_as_string("res://tools/wardrobe_approved_rim.json"))
+	check(rim.base=="e473ae95fa4b80efb81e8e998f702ed7e137b382" and rim.provenance==["9b349b67b0d33141c80a80ddee3e4640cffcea4b","3143750d8379c92582451d9b8f3f0c5194fe37be"] and rim.samples.size()==samples.size()*8,"Shield-rim fixture preserves exact historical provenance")
 	var old_left:=0
 	var candidate_left:=0
 	var reflected_count:=0
@@ -79,8 +84,11 @@ func render_sheet()->void:
 				var patch:Dictionary=south.samples[row]
 				check(int(patch.row)==row and patch.clip==clip and int(patch.frame)==frame and bool(patch.swapped)==swapped and int(patch.heading)==2 and patch.a[2]==frozen.a[2] and patch.b[2]==frozen.b[2],"Accepted south-only geometry fixture has exact pose identity and unchanged crest: "+label)
 				frozen=patch
-			check([digest(old.pixels),digest(old.relief),digest(old.detail)]==frozen.a,"Legacy A exactly reproduces frozen original: "+label)
-			check([digest(alt.pixels),digest(alt.relief),digest(alt.detail)]==frozen.b,"Production Wardrobe exactly matches frozen approved B: "+label)
+			var rim_patch:Dictionary=rim.samples[row*8+heading]
+			check(int(rim_patch.row)==row and rim_patch.clip==clip and int(rim_patch.frame)==frame and bool(rim_patch.swapped)==swapped and int(rim_patch.heading)==heading and rim_patch.before_a==frozen.a and rim_patch.before_b==frozen.b and rim_patch.a[2]==frozen.a[2] and rim_patch.b[2]==frozen.b[2],"Approved common rim changes preserve exact older pose hashes and crest: "+label)
+			frozen=rim_patch
+			check([digest(old.pixels),digest(old.relief),digest(old.detail)]==frozen.a,"Legacy A exactly reproduces approved native pose: "+label)
+			check([digest(alt.pixels),digest(alt.relief),digest(alt.detail)]==frozen.b,"Production Wardrobe exactly matches approved native pose B: "+label)
 			check(alt.sheets.size()+alt.alternate_sheets.size()<=48,"Combined handedness cache stays bounded")
 			check(alpha_bytes(old.pixels)==alpha_bytes(alt.pixels),"Native silhouette preserved: "+label)
 			check(old.detail.get_data()==alt.detail.get_data(),"Crest untouched: "+label)

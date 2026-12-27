@@ -15,7 +15,12 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--godot", required=True, help="Pinned Godot binary")
     parser.add_argument("--logs", required=True, type=Path)
+    parser.add_argument("--shards", type=int, default=1, help="Number of independent partitions")
+    parser.add_argument("--shard-index", type=int, default=0, help="Zero-based partition index")
+    parser.add_argument("--list", action="store_true", help="List selected scripts without launching Godot")
     args = parser.parse_args()
+    if args.shards < 1 or not 0 <= args.shard_index < args.shards:
+        parser.error("shard-index must be in [0, shards)")
     tools = Path(__file__).resolve().parent
     project = tools.parent
     args.logs.mkdir(parents=True, exist_ok=True)
@@ -27,13 +32,23 @@ def main() -> int:
         raise ValueError("Missing or repeated graphical test entries")
     if any(script not in discovered for script in scripts):
         raise ValueError("Graphical manifest contains a non-test or missing script")
+    # Validate the entire manifest before assigning disjoint, exhaustive shards.
+    for entry in entries:
+        if not entry.get("reason") or not entry.get("expected"):
+            raise ValueError(f"{entry['script']} lacks classification or success evidence")
+    total = len(entries)
+    entries = entries[args.shard_index::args.shards]
+    if not entries:
+        raise ValueError("Selected graphical shard is empty")
+    if args.list:
+        for entry in entries:
+            print(entry["script"])
+        return 0
     count = 0
     failed: list[str] = []
     fault = re.compile(r"^\s*(?:SCRIPT ERROR:|ERROR:|FAIL\b)", re.MULTILINE)
     for entry in entries:
         script = entry["script"]
-        if not entry.get("reason") or not entry.get("expected"):
-            raise ValueError(f"{script} lacks classification or success evidence")
         stem = Path(script).stem
         log = args.logs / f"render-{stem}.log"
         command = [
@@ -78,7 +93,9 @@ def main() -> int:
         else:
             count += 1
             print(f"PASS {script}", flush=True)
-    print(f"Graphical inventory: {len(entries)} registered; {count} passed; {len(failed)} failed.")
+    print(f"Graphical inventory: {len(entries)} registered in shard "
+          f"{args.shard_index + 1}/{args.shards} ({total} total); "
+          f"{count} passed; {len(failed)} failed.")
     if failed:
         print("Failures: " + ", ".join(failed))
     return bool(failed)

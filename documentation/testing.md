@@ -51,8 +51,20 @@ manifest. All registered graphical scripts run even if an earlier test
 fails; the job fails if any do. Failure logs and available render images
 are retained as artifacts. The graphical runner names missing success evidence
 separately from nonzero exit status or engine/assertion errors; exact-count
-entries must be updated whenever deliberate assertions are added. The standalone
-cold Mesa shader-link audit remains independent.
+entries must be updated whenever deliberate assertions are added. The production Compatibility workflow uses three independent non-fail-fast
+matrix jobs to avoid the former 40-minute whole-inventory cancellation. Each
+validates the complete manifest then executes a disjoint round-robin partition;
+the settlement preview export runs only once. Local invocation without shard
+arguments continues to execute every graphical entry. Use
+`run_graphical_tests.py --godot <binary> --logs <directory> --list` (optionally with
+`--shards 3 --shard-index 0|1|2`) to independently inspect coverage without
+launching Godot. Every partition must pass. The standalone cold Mesa shader-link
+audit remains independent.
+
+The historical Wardrobe A/B review retains its original frozen and south-only
+fixtures. The supplemental rim fixture was obtained from the exact approved
+shield commits, not the current renderer, and checks each preceding hash and
+unchanged crest detail before using the exact post-rim native hashes.
 
 ## Extensive native combat raster audits
 
