@@ -11,6 +11,8 @@ uniform sampler2D illumination : filter_nearest, repeat_disable;
 uniform vec2 foot;
 uniform vec2 world_origin;
 uniform float span=.5;
+uniform int wary_eye_mask=0;
+uniform vec4 wary_eye_points[12];
 const vec3 LUMA=vec3(.299,.587,.114);
 
 float grain(vec2 p) {
@@ -39,7 +41,8 @@ void fragment() {
 	if (external>=.995 || radius>=1.) {
 		COLOR=vec4(0.);
 	} else {
-		float real_light=dot(texelFetch(lit_scene,p,0).rgb,LUMA);
+		vec3 lit=texelFetch(lit_scene,p,0).rgb;
+		float real_light=dot(lit,LUMA);
 		vec3 tag=texelFetch(surfaces,p,0).rgb;
 		float kind=surface_kind(tag);
 		float value=dot(texelFetch(pigment,p,0).rgb,LUMA);
@@ -76,5 +79,11 @@ void fragment() {
 		// Native black and one muted grey; density, not intermediate
 		// colors, suggests the contact field and fading boundary.
 		COLOR=vec4(vec3(.64)*bit,1.);
+		if (wary_eye_mask!=0 && tag.b>.575 && tag.b<.92) {
+			int id=clamp(int(floor((tag.b-.585)/.027)),0,11);
+			vec2 world=(vec2(p)+.5+world_origin)*2.;
+			vec4 eyes=wary_eye_points[id];
+			if ((wary_eye_mask & (1<<id))!=0 && (all(lessThan(abs(world-eyes.xy),vec2(.75))) || all(lessThan(abs(world-eyes.zw),vec2(.75)))) && lit.g>lit.r*2.7 && lit.g>lit.b*2.4 && lit.g>.07) COLOR=vec4(lit,1.);
+		}
 	}
 }

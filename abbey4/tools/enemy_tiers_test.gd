@@ -109,8 +109,8 @@ func run()->void:
 		if depth==9:
 			check(stage.plan.custom_floor=="Boss-1" and stage.plan.enemies==Layout.generate(seed_value,9).enemies,"Actual Boss-1 uses unchanged hand-authored actor set")
 			continue
-		check(stage.floor_state.enemy_tiers_v2 and stage.plan.enemies.map(func(e):return e.sprite)==Layout.tier_roster(seed_value,depth),"Actual expedition floor %d uses exact new pool"%(depth+1))
-		var all_spawned:bool=stage.enemies.size()==3+depth
+		check(stage.floor_state.enemy_tiers_v2 and stage.plan.enemies.filter(func(e):return not str(e.id).begins_with("foe_dungeon_fauna_")).map(func(e):return e.sprite)==Layout.tier_roster(seed_value,depth),"Actual expedition floor %d uses exact new pool"%(depth+1))
+		var all_spawned:bool=stage.enemies.size()==3+depth+stage.floor_state.get("dungeon_fauna",[]).size()
 		for source:Dictionary in stage.plan.enemies:
 			var actor=stage.actor_by_id.get(source.id)
 			all_spawned=all_spawned and actor!=null and stage._enemy_sprite(actor)==source.sprite and is_equal_approx(actor.max_hp,float(Kind.profile(source.sprite).get("hp",7. if source.sprite=="dragon" else 3.))*source.hp_scale)

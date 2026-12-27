@@ -94,6 +94,8 @@ uniform vec2 figures[12];
 uniform int follower_count=0;
 uniform vec2 follower_feet[8];
 uniform int normal_sheets;
+uniform int wary_eye_mask=0;
+uniform vec4 wary_eye_points[12]; // one native world texel centre per visible eye
 uniform int small_demon_sheets; // registered red-eyed small demon actor slots only
 uniform int bandit_lamp_sheets; // source carrier native luminous pixels
 uniform vec2 regent;
@@ -330,6 +332,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	bool bones=mat.b>.475 && mat.b<.575;
 	bool actor=mat.b>.575 && mat.b<.92;
 	bool demon_eye=false;
+	bool wary_eye=false;
 	bool bandit_flame=false;
 	int prop_tag=int(round(mat.b*255.))-20;
 	float prop_height_byte=round(mat.g*255.);
@@ -437,6 +440,10 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	} else if (actor) {
 		int id=clamp(int(floor((mat.b-.585)/.027)),0,11);
 		actor_receiver=id;
+		if ((wary_eye_mask & (1<<id))!=0) {
+			vec4 eyes=wary_eye_points[id];
+			wary_eye=all(lessThan(abs(world-eyes.xy),vec2(.75))) || all(lessThan(abs(world-eyes.zw),vec2(.75)));
+		}
 		// Only the tiny authored red lenses, with their registered eye material,
 		// stay readable against the near-black demon. Never light its body.
 		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
@@ -919,6 +926,9 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	if (held_flame || mounted_flame || (burn_flame && !flask_flame) || bandit_flame) c=paper*1.65;
 	if (flask_flame) c=mix(c,paper*1.65,flask_fade);
 	if (demon_eye) c=max(c,paper*vec3(.90,.65,.65));
+	// Tiny eyeshine is reflected pigment, not an actual light source.
+	// Fade out on real illumination without modifying the authored atlas.
+	if (wary_eye) c=max(c,vec3(.075,.35,.095)*(1.-smoothstep(.025,.075,max(light.r,max(light.g,light.b)))));
 	if (cap) c*=1.-smoothstep(LINTEL,WALL_TOP,height);
 	if (perspective && wall_face) {
 		// Keep the foot legible, taper the high courses into darkness.

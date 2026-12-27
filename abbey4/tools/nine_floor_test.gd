@@ -93,7 +93,7 @@ func run()->void:
 		stage.set_physics_process(false)
 		stage.set_process(false)
 		check(demo.run.depth==depth and demo.run.id==run_id and stage.floor_state.nine_floor_v1 and stage.floor_title()=="Floor %d / 10"%(depth+1),"real nav enters persistent floor")
-		check(stage.enemies.size()==3+depth and stage.painting.tiles.environment_theme==depth/3 and stage.painting.masonry.environment_theme==depth/3,"actual actors and native theme")
+		check(stage.enemies.size()==3+depth+stage.floor_state.get("dungeon_fauna",[]).size() and stage.painting.tiles.environment_theme==depth/3 and stage.painting.masonry.environment_theme==depth/3,"actual actors and native theme")
 		for source:Dictionary in stage.plan.enemies:
 			var actor=stage.actor_by_id[source.id]
 			check(is_equal_approx(actor.max_hp,float(EnemyKind.profile(source.sprite).get("hp",7. if source.sprite=="dragon" else 3.))*source.hp_scale),"actual max health")

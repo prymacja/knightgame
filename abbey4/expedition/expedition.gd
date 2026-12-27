@@ -347,7 +347,34 @@ func _edit_run_character() -> void:
 func _identity(profile: Dictionary) -> String:
 	return ("%s %s" % [profile.get("name", ""), profile.get("cognomen", "")]).strip_edges()
 
+var mercy_foe:Variant=null
+
+func _show_mercy(foe)->void:
+	if not _in_floor() or stage.is_wilderness() or foe.hp<=0. or foe.mode!="beg" or suspended or is_instance_valid(dialog):return
+	stage._process(0.) # publish the new kneeling pose before freezing presentation
+	stage.painting.queue_redraw()
+	pause_stage()
+	_panel("He begs for mercy")
+	mercy_foe=foe
+	_button("Spare",_choose_mercy.bind(true))
+	_button("Kill",_choose_mercy.bind(false))
+	checkpoint()
+
+func _choose_mercy(spare:bool)->void:
+	if mercy_foe==null or not _in_floor() or mercy_foe.mode!="beg" or mercy_foe.hp<=0.:return
+	var foe=mercy_foe
+	stage.choose_mercy(foe,spare)
+	if not checkpoint():
+		# Do not leave an unsaved decision or consume the mercy roll.
+		foe.mode="beg"
+		foe.flight_state="panic"
+		foe.flight_cornered=true
+		return
+	mercy_foe=null
+	resume_stage()
+
 func _clear_stage() -> void:
+	mercy_foe=null
 	if is_instance_valid(settlement_editor):
 		settlement_editor.hide()
 		settlement_editor.queue_free()
@@ -370,6 +397,7 @@ func _clear_stage() -> void:
 		# inventory; loading another slot must never overwrite that save.
 		var current_state:Dictionary=run.get("encounter",{}).get("state",{}) if _in_encounter() else run.get("floors",{}).get(stage.depth,{}) if _in_floor() else {}
 		if _in_floor() and stage.inventory==inventory and is_same(current_state,stage.floor_state):
+			stage.retire_cornered_on_departure()
 			_update_floor_status()
 			stage.snapshot()
 		remove_child(stage)
@@ -830,6 +858,7 @@ func _state(index: int) -> Dictionary:
 			"enemies": {}, "opened": {}, "broken": {}, "discovered_exit": false,
 			"anchor": false, "fire": false, "marks": [], "surveyed": {}, "mapped": {}, "progression": true, "coffin_pool_v2": true, "plain_gear_pool_v1": true, "nine_floor_v1":true,"recovered_enemy_pool_v1":true,"loot_rules_v2":true,"rare_chests_v2":true,"round_shield_loot_v1":true,"polearm_loot_v1":true,"irregular_v1":true,"open_cells_v1":true,"bandit_pool_v1":index<3,"enemy_tiers_v2":index<Layout.PROCEDURAL_FLOOR_COUNT,"exit_room_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,"diagonal_masonry_v1":index<Layout.PROCEDURAL_FLOOR_COUNT,
 		}
+		run.floors[index]["dungeon_fauna_v1"]=index<3
 	return run.floors[index]
 
 # Keep one predicted floor generating while the current stage remains live.
@@ -2120,6 +2149,11 @@ func _process(delta: float) -> void:
 	if _in_floor() and stage.hp<=0:
 		if not death_choice_active or not is_instance_valid(dialog):_finish_death()
 		return
+	if not suspended and not is_instance_valid(dialog) and _in_floor():
+		var supplicant=stage.pending_mercy()
+		if supplicant!=null:
+			_show_mercy(supplicant)
+			return
 	if suspended or is_instance_valid(dialog) or (_in_floor() and stage.boss_intro_active()):
 		# Do not bank any last-tick movement through a menu or camp pause.
 		if _in_floor():stage.consume_campaign_movement_time()
@@ -2459,6 +2493,7 @@ func _close_map_editor() -> void:
 	resume_stage()
 
 func escape() -> void:
+	if mercy_foe!=null and is_instance_valid(dialog):return
 	if loading_floor or is_instance_valid(dialog_rest_fade): return
 	if is_instance_valid(surface_camp):
 		surface_camp.request_exit()

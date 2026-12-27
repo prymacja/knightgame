@@ -29,7 +29,7 @@ static func brave(d)->bool:
 	return bool(d.bandit_data.get("brave",brave_seed(int(d.bandit_data.get("seed",0)))))
 
 static func panics(d)->bool:
-	return d.hp>0. and d.hp<=d.max_hp*FLEE_HP and not brave(d)
+	return d.hp>0. and d.hp<=d.max_hp*FLEE_HP and not brave(d) and not d.flight_cornered and d.flight_state not in ["spared","escaped"]
 
 # Existing saved panic state is only meaningful for a cowardly bandit.
 # Clear its old escape navigation without replacing its gear or RNG state.
@@ -134,7 +134,7 @@ static func shield(d)->String:
 	return item if item in Gear.SHIELDS and current_condition(d,item)>0. else ""
 
 static func light_item(d)->String:
-	if d.hp<=0. or d.bandit_data.is_empty():return ""
+	if d.hp<=0. or d.bandit_data.is_empty() or d.mode in ["beg","helpless"]:return ""
 	for id:String in [d.bandit_data.look.right_arm,d.bandit_data.look.left_arm]:
 		if id in ["torch","lantern"] and current_condition(d,id)>0.:return id
 	return ""
@@ -344,6 +344,9 @@ static func pose(d,clock:float)->Dictionary:
 		"walk","flee":
 			clip="Walk"
 			frame=posmod(floori(d.stride),8)
+		"beg","helpless":
+			clip="Pray"
+			frame=0
 		"guard":
 			clip="Guard"
 			frame=0
@@ -374,7 +377,8 @@ static func shadow_shape(d,clock:float)->Dictionary:
 	var p:=pose(d,clock)
 	var stance:=0
 	var height:=72.
-	if p.clip=="Walk":stance=1
+	if p.clip=="Pray":height=46.
+	elif p.clip=="Walk":stance=1
 	elif p.clip in ["Across","Jab"]:
 		stance=2
 		height=72.-16.*smoothstep(3.,6.,float(p.frame))*(1.-smoothstep(8.,13.,float(p.frame)))
@@ -392,6 +396,8 @@ static func render(d,clock:float,body_only:=false,guard_shield:=false):
 		else:d.bandit_rig=model
 	if body_only:model.use_guard_shield(guard_shield)
 	var look:Dictionary=d.bandit_data.look
+	if d.mode in ["beg","helpless"]:
+		look=look.duplicate(true);look.left_arm="";look.right_arm=""
 	if model.look!=look:model.look=look.duplicate(true)
 	# The expired torch has a spent shaft, not an endlessly bright flame.
 	# The lantern can remain held with its original unlit art.
@@ -414,7 +420,7 @@ static func advance(game,d,dt:float,target:Vector2,shield_range:float)->Vector2:
 	var dist:float=d.pos.distance_to(target)
 	var toward:Vector2=d.pos.direction_to(target)
 	var reach:float=REACHES.get(weapon(d),64.)
-	var speed:float=72.*game.settings.enemy_speed
+	var speed:float=86.4*game.settings.enemy_speed
 	if d.mode=="wind":
 		var frame:=wind_frame(d)
 		if frame>=4 and int(data.last_frame)<4:

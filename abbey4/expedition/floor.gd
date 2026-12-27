@@ -5,6 +5,7 @@ var touch_sense:TouchSense
 
 const Layout = preload("res://expedition/layout.gd")
 const BossOne=preload("res://expedition/boss_one_layout.gd")
+const DungeonFlight=preload("res://expedition/dungeon_flight.gd")
 const BossOneBar=preload("res://expedition/boss_one_bar.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
@@ -34,6 +35,7 @@ const ENEMY_STATE := ["aetherial", "pos", "hp", "mode", "timer", "velocity", "co
 	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
+const FLIGHT_STATE:=["flight_state","flight_cornered","flight_mercy_offered","flight_lit"]
 const ANIMAL_STATE := ["flee_failures","flee_last","flee_last_hp"]
 const CANID_STATE := ["canid_warn_left","canid_warn_clip","canid_cower_left","canid_circle_time","canid_hunt_time","canid_leap_ready","canid_leap","canid_pose","canid_pose_phase"]
 
@@ -205,6 +207,13 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state.get_or_add("corpses",{})
 	floor_state.get_or_add("spawned_enemies",[])
 	floor_state.get_or_add("enemy_spawn_serial",0)
+	# Persist the actual first-visit additive wildlife positions. Older
+	# already-visited floor plans keep the precise original roster.
+	if not is_wilderness() and floor_state.get("dungeon_fauna_v1",false) and floor_state.get("bandit_pool_v1",false) and floor_state.get("enemy_tiers_v2",false):
+		if not floor_state.has("dungeon_fauna"):
+			floor_state.dungeon_fauna=DungeonFlight.populate(plan,host.run.seed,depth)
+		for source:Dictionary in floor_state.dungeon_fauna:
+			if not plan.enemies.any(func(e):return e.id==source.id):plan.enemies.append(source.duplicate(true))
 	corpse_sites.clear()
 	# A claimed or empty loot record is still a known death location.
 	for corpse:Dictionary in floor_state.corpses.values():
@@ -212,7 +221,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	for source:Dictionary in plan.enemies+floor_state.spawned_enemies:
 		enemy_source_by_id[source.id]=source
 		var old:Dictionary=floor_state.enemies.get(source.id,{})
-		if not old.is_empty() and float(old.get("hp",1.))<=0.:
+		if not old.is_empty() and float(old.get("hp",1.))<=0. and old.get("flight_state","")!="escaped":
 			# Saves from before this feature already granted kill gold.
 			var axis:=Vector2(float(old.get("facing",1.)),0.)
 			if source.sprite=="drake":
@@ -767,10 +776,32 @@ func _process(dt:float) -> void:
 		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
 	super._process(0. if boss_intro_active() else dt)
+	_bind_dungeon_eye_shine()
 	if touch_sense!=null:touch_sense.sync(self,not boss_intro_active() and not inventory.has_torch_equipped() and not censer_light_active())
 	if paused and camp_zoom_active:
 		painting.queue_redraw()
 
+
+# Register only actual authored atlas eye texels. The lighting pass sees
+# the original actor owner tag and its physical illumination, so neither
+# a nearer wall/actor nor a brighter lamp leaves an X-ray green marker.
+func _bind_dungeon_eye_shine()->void:
+	var mask:=0
+	var points:=PackedVector4Array()
+	points.resize(MAX_ENEMIES)
+	if not is_wilderness():
+		for i in mini(enemies.size(),MAX_ENEMIES):
+			var foe:Devil=enemies[i]
+			var centres:=DungeonFlight.eye_centres(self,foe)
+			if centres.is_empty():continue
+			mask|=1<<i
+			var second:Vector2=centres[1] if centres.size()>1 else Vector2(-1e6,-1e6)
+			points[i]=Vector4(centres[0].x,centres[0].y,second.x,second.y)
+	light.set_shader_parameter("wary_eye_mask",mask)
+	if mask!=0:light.set_shader_parameter("wary_eye_points",points)
+	if touch_sense!=null and touch_sense.overlay_material!=null:
+		touch_sense.overlay_material.set_shader_parameter("wary_eye_mask",mask)
+		if mask!=0:touch_sense.overlay_material.set_shader_parameter("wary_eye_points",points)
 
 func prop_active(prop:Dictionary)->bool:
 	# A searched intact chest remains a solid, empty container; a smashed
@@ -1047,7 +1078,7 @@ func dropped_loot()->Array:
 func _spawn() -> void:
 	for source: Dictionary in plan.enemies+floor_state.spawned_enemies:
 		var record: Dictionary = floor_state.enemies.get(source.id, {})
-		if record.get("hp", 1.) <= 0.:
+		if record.get("hp", 1.) <= 0. or record.get("flight_state","")=="escaped":
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
@@ -1065,6 +1096,8 @@ func _spawn() -> void:
 		for key: String in ENEMY_STATE:
 			if record.has(key):
 				foe.set(key, record[key])
+		for key:String in FLIGHT_STATE:
+			if record.has(key):foe.set(key,record[key])
 		if EnemyKind.natural_animal(foe.creature):
 			for key:String in ANIMAL_STATE:
 				if record.has(key):foe.set(key,record[key])
@@ -1258,6 +1291,142 @@ func _unhandled_input(event: InputEvent) -> void:
 func _combat_step(dt:float)->void:
 	if not boss_intro_active():super._combat_step(dt)
 
+# Retiring a fleeing actor is not a death. Keep its original ledger and
+# gear, but never spawn a corpse/gold. The ordinary post-tick enemy-array
+# filter removes the now-inactive actor without mutating its iteration.
+func _retire_fleeing_foe(foe:Devil,persist_now:=false)->void:
+	foe.flight_state="escaped"
+	foe.mode="escaped"
+	foe.hp=0.
+	foe.timer=0.
+	foe.velocity=Vector2.ZERO
+	DungeonFlight.clear_route(foe)
+	if foe.creature=="bandit":painting.release_bandit_masks(foe)
+	alerted_until.erase(foe)
+	if persist_now:expedition.checkpoint.call_deferred()
+
+func retire_cornered_on_departure()->void:
+	if is_wilderness():return
+	for foe:Devil in enemies:
+		if foe.hp>0. and DungeonFlight.should_retire(foe):_retire_fleeing_foe(foe)
+
+func pending_mercy()->Variant:
+	if is_wilderness():return null
+	for foe:Devil in enemies:
+		if foe.hp>0. and foe.mode=="beg":return foe
+	return null
+
+func choose_mercy(foe:Devil,spare:bool)->void:
+	if foe.hp<=0. or foe.mode!="beg":return
+	foe.flight_state="spared" if spare else "helpless"
+	foe.flight_cornered=false
+	foe.flight_mercy_offered=true
+	foe.mode="flee" if spare else "helpless"
+	foe.velocity=Vector2.ZERO
+	foe.ally_target=null
+	DungeonFlight.clear_route(foe)
+
+func _dungeon_flight_step(foe:Devil,dt:float)->bool:
+	if is_wilderness() or foe.boss_one or foe.hp<=0. or EnemyKind.wildlife(foe.creature):return false
+	if foe.mode in ["beg","helpless"]:
+		foe.velocity=Vector2.ZERO
+		foe.bandit_data.face=foe.pos.direction_to(player)
+		foe.ally_target=null
+		EnemyFacing.adopt(foe,foe.bandit_data.face)
+		return true
+	var committed:=foe.mode in ["wind","lunge","recover","stagger","chant","guard"] and foe.timer>0.
+	if committed:return false # no cancelling a committed swing or landing
+	if DungeonFlight.wary(foe) and not foe.flight_lit:
+		var sight:=foe.pos.distance_to(player)<=DungeonFlight.FEAR_DISTANCE and _clear_path(foe.pos,player)
+		if sight and (foe.flight_state=="dark" or foe.flight_state==""):
+			foe.light_probe_wait-=dt
+			if foe.light_probe_wait<=0.:
+				foe.light_probe_wait=.20
+				foe.light_probe_value=EnemyTactics.player_light_at(self,foe.pos)
+			if foe.light_probe_value>=DungeonFlight.DISCOVER_LIGHT:
+				foe.flight_lit=true
+				foe.flight_state=""
+				foe.flight_cornered=false
+				foe.tactic=""
+				foe.mode="idle"
+				foe.canid_cower_left=0.
+				DungeonFlight.clear_route(foe)
+				alerted_until[foe]=clock+3.2
+			elif foe.flight_state=="":
+				foe.flight_state="dark"
+				foe.canid_cower_left=0.
+				DungeonFlight.clear_route(foe)
+		# A packmate's alert or a follower alone must not make an
+		# undiscovered animal charge through the dark at the knight.
+		if foe.flight_state=="" and not foe.flight_lit and not sight:
+			foe.mode="idle"
+			foe.canid_pose=""
+			EnemyFacing.advance(foe,dt,player-foe.pos)
+			return true
+	if foe.flight_state=="" and ((foe.creature=="bandit" and Bandits.panics(foe)) or (EnemyTactics.can_flee(foe) and foe.tactic=="flee")):
+		foe.flight_state="panic"
+		DungeonFlight.clear_route(foe)
+	if foe.flight_state not in ["panic","dark","spared"]:return false
+	# Make the entrance an actual physical goal, with no route-to-goal
+	# success when a corridor is sealed or the hero occupies its entry.
+	if DungeonFlight.gate_reached(self,foe):
+		_retire_fleeing_foe(foe,true)
+		return true
+	foe.flight_wait=maxf(0.,foe.flight_wait-dt)
+	if foe.flight_wait<=0. and claim_tactical_plan():
+		var stalled:bool=not foe.flight_cornered and not foe.flight_path.is_empty() and foe.flight_last.is_finite() and foe.flight_last.distance_to(foe.pos)<4.
+		var reachable:=DungeonFlight.plan(self,foe)
+		foe.flight_last=foe.pos
+		if not reachable or stalled:
+			foe.flight_failures+=1
+		else:
+			foe.flight_failures=0
+			foe.flight_cornered=false
+		if foe.flight_failures>=DungeonFlight.CORNER_PLANS:
+			foe.flight_cornered=true
+			if foe.flight_state=="panic" and DungeonFlight.can_beg(self,foe):
+				foe.flight_mercy_offered=true
+				if DungeonFlight.mercy_roll(foe):
+					foe.mode="beg"
+					foe.velocity=Vector2.ZERO
+					foe.ally_target=null
+					foe.bandit_data.face=foe.pos.direction_to(player)
+					EnemyFacing.adopt(foe,foe.bandit_data.face)
+					return true
+	# A wounded, cornered actor fights with the real shared attack machine
+	# until its route opens. A merely undiscovered animal cannot attack
+	# before illumination, and a spared human is never hostile again.
+	if foe.flight_cornered and foe.flight_state=="panic":
+		foe.tactic="enraged" if foe.creature!="bandit" else ""
+		if foe.mode=="flee":foe.mode="idle"
+		alerted_until[foe]=clock+3.2
+		return false
+	foe.hurt=maxf(0.,foe.hurt-dt)
+	foe.cooldown=maxf(0.,foe.cooldown-dt*EnemyTactics.cooldown_rate(foe)/settings.enemy_recovery)
+	if foe.hit_stun>0.:
+		foe.hit_stun=maxf(0.,foe.hit_stun-dt)
+		_advance_enemy_walk(foe,dt,Vector2.ZERO)
+		_separate_enemy_body(foe)
+		return true
+	foe.ally_target=null
+	foe.canid_pose=""
+	foe.tactic="flee" if foe.creature!="bandit" else ""
+	var axis:=DungeonFlight.route_direction(self,foe)
+	foe.mode="walk" if axis.length_squared()>.001 else "idle"
+	if axis.length_squared()>.001:
+		foe.tactic_facing=axis
+		if foe.creature=="bandit":foe.bandit_data.face=axis
+		foe.stride+=dt*(8. if foe.creature=="bandit" else float(EnemyKind.profile(foe.creature).get("stride",6.)))*settings.enemy_speed
+	else:
+		foe.tactic_facing=Vector2.ZERO
+		if foe.creature=="bandit":foe.bandit_data.face=foe.pos.direction_to(player)
+	var previous:=_advance_enemy_walk(foe,dt,axis*DungeonFlight.movement_speed(self,foe))
+	_separate_enemy_body(foe)
+	_enemy_bleed_move(foe,previous)
+	EnemyFacing.advance(foe,dt,player-foe.pos)
+	if DungeonFlight.gate_reached(self,foe):_retire_fleeing_foe(foe,true)
+	return true
+
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
 	# Bees always have a finite lifetime; floor sensing may not park
@@ -1266,6 +1435,7 @@ func _devil(foe: Devil, dt: float) -> void:
 		super._devil(foe,dt)
 		return
 	EnemyTactics.update_wounded(foe,self)
+	if _dungeon_flight_step(foe,dt):return
 	if foe.mode in ["idle", "walk"] and foe.hp > 0.:
 		var sensing := 370. if foe.boss_one else 230.
 		if Bindings.held("sneak"):
@@ -1754,6 +1924,7 @@ func snapshot() -> void:
 		var status := {}
 		for key: String in ENEMY_STATE:
 			status[key] = foe.get(key)
+		for key:String in FLIGHT_STATE:status[key]=foe.get(key)
 		if EnemyKind.natural_animal(foe.creature):
 			for key:String in ANIMAL_STATE:status[key]=foe.get(key)
 		if EnemyKind.canid(foe.creature):
@@ -1780,7 +1951,7 @@ func snapshot() -> void:
 			status["ally_target_id"]=str(foe.ally_target.record.get("id",""))
 			status["ally_mark"]=foe.ally_mark
 		floor_state.enemies[id] = status
-		if foe.hp<=0.:
+		if foe.hp<=0. and foe.flight_state!="escaped":
 			# Also capture a scripted death not routed through combat.
 			var axis:=_drake_fall_axis(foe) if foe.creature=="drake" else Vector2(foe.facing,0.)
 			_remember_corpse(_death_source(id,foe),foe.pos,axis)

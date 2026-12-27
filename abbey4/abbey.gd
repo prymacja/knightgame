@@ -138,6 +138,17 @@ class Devil:
 	var tactic_seed:=0
 	var tactic_facing:=Vector2.ZERO
 	# Persist individual adaptive behavior independent of temporary packs.
+	# Indoor escape lifecycle. Route nodes are stage-local, while the
+	# disposition/failure and mercy choice survive floor checkpoints.
+	var flight_state:=""
+	var flight_cornered:=false
+	var flight_mercy_offered:=false
+	var flight_lit:=false
+	var flight_failures:=0
+	var flight_last:=Vector2.INF
+	var flight_wait:=0.
+	var flight_path:=PackedVector2Array()
+	var flight_index:=0
 	var flee_failures:=0
 	var flee_last:=Vector2.INF
 	var flee_last_hp:=-1.

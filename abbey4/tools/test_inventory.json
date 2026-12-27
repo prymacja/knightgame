@@ -894,6 +894,11 @@
       "args": [], "expected": ["Animal tactics audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "dungeon_flight_test.gd", "gpu_only": false,
+      "reason": "Actual gate flight, shared path grid safety, cornered mercy dialogue, saved escape without corpse, wary dungeon canids/rodents and native green eye texels.",
+      "args": [], "expected": ["Dungeon flight audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "canid_leap_test.gd", "gpu_only": false,
       "reason": "Actual wolf and dog attacking leaps, native launch/landing and shadow, guard recoil, terrain sweep, evasion and save/reload.",
       "args": [], "expected": ["Canid leap audit:", "0 failures"], "timeout_seconds": 300
