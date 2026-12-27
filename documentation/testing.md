@@ -41,6 +41,8 @@ manifest and runs each registered graphical test, including the seven
 graphical-only tests: enemy shadow rendering, voxel casters, arena lighting,
 hero relief, projected wall tags, bandit directional live-render coverage and skeleton directional rendering. The dual-mode foreground shield,
 HUD, wilderness (solar-union/feather and torch-independence), and
+The ambient idle and detached Entity Studio audits explicitly cover the bird's shorter two-to-six-second Peck cadence, all 96 Peck frame/heading combinations against the original full 34-pose caster, and the continuous four-frame landing even with attack/guard held. The original 7–19-second mammal/canine idle timing and all other locomotion witnesses remain in force.
+
 The focused `tools/bascinet_test.gd` covers registered equipment, physical copies and condition, all eight native armor/pigment poses, crest tint and cache invalidation, cloak compatibility, Studio/Test and actual dungeon captures.
 
 `tools/stone_stairways_test.gd` validates the paired native arch and tread silhouettes, the real Game Demo entry and exit on all three depth themes and Boss-1, their unchanged collision/interaction approaches, and the live terminal grille refresh on persisted boss defeat. Append `-- --preview` on an actual Compatibility renderer for centered and lateral views with a carried torch.

@@ -37,6 +37,11 @@ func audit_scheduler(game)->void:
 	for id:String in Idle.OPTIONS.keys()+Kind.VARIANTS.keys():
 		var d=configure(game,id)
 		supported=supported and Idle.supported(d)
+		# Crow has its own deliberately frequent two-to-six-second Peck.
+		# Every other cosmetic action still uses the original 7–19 seconds.
+		var crow:bool=id=="crow"
+		var minimum:=2. if crow else 7.
+		var maximum:=6. if crow else 19.
 		var hp:float=d.hp
 		var at:Vector2=d.pos
 		var initial_velocity:Vector2=d.velocity
@@ -52,12 +57,17 @@ func audit_scheduler(game)->void:
 			count+=1
 		var choice:String=d.idle_action_clip
 		var duration:=float(Idle.OPTIONS[Idle.family(d)].get(choice,0.))
-		proper=proper and first and count>=69 and count<=191 and duration>0. and d.idle_action_phase==0.
+		proper=proper and first and count>=roundi(minimum*10.)-1 and count<=roundi(maximum*10.)+1 and duration>0. and d.idle_action_phase==0.
+		if crow:proper=proper and choice=="Peck" and is_equal_approx(duration,1.15)
 		independent=independent and randi()==expected_rng and d.hp==hp and d.pos==at and d.velocity==initial_velocity and d.mode=="idle"
 		clock_tick(d,.1,Vector2.DOWN)
 		proper=proper and absf(d.idle_action_phase-.1/duration)<.00001 and d.idle_action_heading==Vector2.RIGHT
-		for n in ceili(duration/.1)+1:clock_tick(d,.1)
-		proper=proper and d.idle_action_clip=="" and d.idle_action_wait>5.
+		# Stop on the completion tick: test the full newly scheduled wait
+		# rather than accidentally consuming part of it in this witness.
+		for n in ceili(duration/.1)+1:
+			if d.idle_action_clip.is_empty():break
+			clock_tick(d,.1)
+		proper=proper and d.idle_action_clip=="" and d.idle_action_wait>=minimum and d.idle_action_wait<=maximum
 		for state:String in ["walk","wind","recover","stagger","dead"]:
 			force(d,choice,.5,Vector2.RIGHT)
 			d.mode=state
@@ -98,7 +108,11 @@ func audit_art(game)->void:
 		if id=="cynocephalus":continue
 		var d=configure(game,id)
 		var family:=Kind.family(id)
-		var model_id:=family+"_idle"
+		# Crow shipped Idle, Peck and Fly together. Its caster indices are
+		# absolute in the original full 34-pose model, not an appended page.
+		var crow:=family=="crow"
+		var model_id:=family if crow else family+"_idle"
+		var shadow_start:=0 if crow else int(Idle.SHADOW_START[family])
 		var sheet:Dictionary=game.painting._creature_sheet(id)
 		if sheet.is_empty() or not models.has(model_id):
 			check(false,id+" idle art and voxel model are registered");continue
@@ -112,18 +126,25 @@ func audit_art(game)->void:
 			count+=span.y
 			for heading in 8:
 				var axis:=Vector2.from_angle(heading*TAU/8.)
-				for f:int in [0,span.y/2,span.y-1]:
+				# Audit every new bird action frame, and the original start,
+				# middle and end witnesses for all other creatures as before.
+				var frames_to_check:Array=range(span.y) if crow else [0,span.y/2,span.y-1]
+				for f:int in frames_to_check:
 					force(d,clip,(f+.4)/span.y,axis)
 					game.enemies.assign([d])
 					var pose:Dictionary=game.painting.creature_pose(d)
 					var caster:Dictionary=game.painting.enemy_shadow_pose(d)
 					game._bind_actor_shadows()
 					var slots:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
-					var expected:int=int(models[model_id].first)+span.x+f-int(Idle.SHADOW_START[family])+1
+					var axes:PackedVector4Array=game.light.get_shader_parameter("actor_shadow_axis")
+					var expected:int=int(models[model_id].first)+span.x+f-shadow_start+1
 					exact=exact and pose.clip==clip and pose.facing.is_equal_approx(axis) and caster.frame==span.x+f and caster.heading==heading and slots[0]==expected
+					if crow:exact=exact and Vector2(axes[0].x,axes[0].y).is_equal_approx(axis)
 					total+=1
-		exact=exact and models[model_id].bounds.size()==count
-	check(exact and total>300,"Actual pigment pose and local voxel IDs agree for every native direction and sampled action frame (%d)"%total)
+		if crow:
+			exact=exact and clips=={"Idle":Vector2i(0,6),"Peck":Vector2i(6,12),"Fly":Vector2i(18,16)} and count==12 and models[model_id].bounds.size()==34
+		else:exact=exact and models[model_id].bounds.size()==count
+	check(exact and total>=552,"Actual pigment pose and local voxel IDs agree for every native direction and sampled action frame (%d)"%total)
 	var cyno=configure(game,"cynocephalus")
 	var cyno_ok:=true
 	for clip:String in Idle.OPTIONS.cynocephalus:

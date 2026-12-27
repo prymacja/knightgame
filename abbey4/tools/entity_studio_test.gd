@@ -86,7 +86,8 @@ func audit()->void:
 		area.set_physics_process(false)
 		var start:Vector2=area.player
 		area.advance_preview(.2,Vector2.RIGHT,false,false)
-		check(area.pose_clip==("Run" if rig.motions().has("Run") else "Walk") and area.player.x>start.x,"Detached movement "+id)
+		var locomotion:="Fly" if id=="crow" else ("Run" if rig.motions().has("Run") else "Walk")
+		check(area.pose_clip==locomotion and area.player.x>start.x,"Detached movement "+id)
 		area.request_enemy_action(rig.action())
 		area.advance_preview(.12,Vector2.ZERO,false,false)
 		if id=="giant_toad":
@@ -95,7 +96,22 @@ func audit()->void:
 				if area.pose_clip==rig.action():break
 				area.advance_preview(1./60.,Vector2.ZERO,false,false)
 		if Kind.passive(id):
-			check(area.pose_clip=="Idle" and not rig.motions().has("Attack") and rig.action()=="","Passive detached area remains non-attacking "+id)
+			if id=="crow":
+				# Releasing movement must land through the native flight
+				# frames, not snap abruptly from airborne to idle. Neither
+				# attack nor guard may interrupt its passive landing.
+				var clean_flight:bool=area.pose_clip=="Fly" and area.enemy_action.is_empty()
+				var landing_frames:Dictionary={}
+				for tick in 60:
+					if area.pose_clip=="Idle":break
+					area.advance_preview(1./60.,Vector2.ZERO,true,true)
+					clean_flight=clean_flight and area.pose_clip in ["Fly","Idle"] and area.enemy_action.is_empty() and not area.guard_held
+					if area.pose_clip=="Fly" and area.pose_frame>=12:landing_frames[area.pose_frame]=true
+				check(clean_flight and landing_frames.size()==4 and area.pose_clip=="Idle","Crow lands through all four native approach frames despite held attack and guard")
+				var planted:Vector2=area.player
+				area.advance_preview(.2,Vector2.ZERO,true,true)
+				check(area.player==planted and area.enemy_action.is_empty() and not area.guard_held,"Crow remains planted and non-attacking after landing")
+			check(area.pose_clip=="Idle" and not rig.motions().has("Attack") and not rig.motions().has("Strike") and not rig.motions().has("Guard") and rig.action()=="","Passive detached area remains non-attacking "+id)
 		else:
 			check(area.pose_clip==rig.action(),"Detached attack "+id)
 		if rig.motions().has("Guard"):
