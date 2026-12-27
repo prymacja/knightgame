@@ -14,3 +14,13 @@ Observed on Windows Godot 4.8: 29 headless checks and 36 graphical checks, all p
 
 
 All native follower rigs sit facing the hearth in field and dungeon camps; male followers use the existing Sit clip and female/elder followers use the new folded-lap heel-sit. The wider seated silhouettes retain their original two-world-unit texel pitch. Field seating uses exact opaque sprite and cooking-rig masks to nudge conflicting anchor positions without resizing actors or altering the real follower equipment. Dungeon positions prefer an outer ring with wall-safe clearance for the projected knees and feet.
+
+
+December 27 verification after safe-entry generation: the seeded Floor 1
+can expose another bandit hearth inside the player's broad prop cull region.
+The audit now selects the player hearth and rod records by their common
+authoritative world anchor, not by assuming only one camp exists. It also
+asserts the separate neighboring fixture records remain visible and
+unchanged by player ignition/cook qualification. No production rendering or
+camp behavior changed. The actual native and graphical checks passed
+35/35 and 44/44, with the original apex and three feet material tags intact.

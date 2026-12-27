@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T21:20:51+01:00 — Select the actual player hearth in the cauldron audit
+
+- `abbey4/tools/camp_cauldron_test.gd` corrects the sole prior Compatibility and Windows verification failure: the safe-entrance layout can expose independent bandit hearth rows inside the broad player camp cull region. Match the exact player hearth world anchor for its camp and all three projected rods. Retain the original assertion semantics and explicitly check neighboring bandit records independently remain visible and unaffected by player ignition/cook qualification. Production renderer, geometry and saves unchanged.
+- Actual headless 35/35, Compatibility 44/44, full-party native overlap zero; material apex 1.0 and each ground foot .0078 with matching fixture owner. Real field and dungeon captures reviewed. Manifest count updated and new full CI requested.
+
 ## 2026-12-27T19:39:59+01:00 — Prepare actual modular poses in the room queue and integrated evidence
 
 - `expedition/floor.gd`: split optional radius grid preparation and the actual modular bandit/skeleton visible native pose into separate per-frame steps. Exact existing render rig, clock and state retained; no new final-pose cache. Cold entrance modular pose maximum 11.384ms headless / 16.505ms actual Compatibility, middle-floor skeleton 6.159ms. Actual complete 20/20 room checks, 15/15 focused headless runtime checks and unchanged 99-floor matrix. All six full native before/after buffers exact; real remote actor is visible before optional prep is complete. Strict graphical expected count updated.

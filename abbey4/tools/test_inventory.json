@@ -734,7 +734,7 @@
       "gpu_only": false,
       "reason": "Actual camp overlays, eligibility, three iron ground-depth tags, full party sprite clearance and persistence.",
       "args": ["--preview"],
-      "expected": ["Camp cauldron audit 42 checks, 0 failures"],
+      "expected": ["Camp cauldron audit 44 checks, 0 failures"],
       "timeout_seconds": 300
     },
     {

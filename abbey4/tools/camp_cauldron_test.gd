@@ -48,9 +48,18 @@ func _wait_camp(demo,opening:bool)->bool:
 		await process_frame
 	return false
 
+# A generated floor can include other bandit hearths in the same cull
+# region. Each camp and all three rods carry their own hearth anchor.
+func _hearth_view(stage)->Rect2:
+	return Rect2(stage._fire_position()-Vector2(200,200),Vector2(400,400))
+
+func _hearth_props(stage,view:Rect2)->Array:
+	return stage.visible_props(view).filter(func(p):return p[1].kind in ["camp","camp_cauldron_rear","camp_cauldron_front"])
+
 func _cooking_props(stage,view:=Rect2())->Array:
-	var rect:=view if view.has_area() else Rect2(stage._fire_position()-Vector2(200,200),Vector2(400,400))
-	return stage.visible_props(rect).filter(func(p):return p[1].kind in ["camp","camp_cauldron_rear","camp_cauldron_front"])
+	var rect:=view if view.has_area() else _hearth_view(stage)
+	var hearth:Vector2=stage._fire_position()
+	return _hearth_props(stage,rect).filter(func(p):return p[0]==hearth)
 
 func _alpha_overlap(first:Dictionary,second:Dictionary)->int:
 	var a:Image=first.image
@@ -300,11 +309,22 @@ func _test()->void:
 	for foe in stage.enemies:foe.hp=0.
 	demo._update_floor_status()
 	stage.set_physics_process(false)
+	# Seed 42 now has a neighboring bandit hearth within the player's
+	# broad cull region. Its independent flame/cauldron must still render.
+	var hearth_view:=_hearth_view(stage)
+	var foreign_before:=_hearth_props(stage,hearth_view).filter(func(p):return p[0]!=stage._fire_position())
+	var expected_foreign:=0
+	for fixture:Dictionary in stage.plan.fixtures:
+		if fixture.kind=="campfire" and hearth_view.grow(150.).has_point(fixture.sill):
+			expected_foreign+=4 if fixture.get("cooking",false) else 1
+	check(expected_foreign>0 and foreign_before.size()==expected_foreign,"Real generated neighboring non-player hearth records remain independently rendered")
 	check(_cooking_props(stage).size()==1 and not _cooking_props(stage)[0][1].cooking,"Even with cook follower, unlit dungeon hearth has no cauldron")
 	stage.light_camp()
 	check(stage.light.get_shader_parameter("campfire_fixture")>=0,"Actual cooking camp retains one live light emitter")
 	var props:=_cooking_props(stage)
 	check(props.size()==4 and bool(props[0][1].cooking) and props[1][1].kind=="camp_cauldron_rear" and props[1][1].sort_position==stage._fire_position()+Vector2(Cook.REAR_FOOT)*2. and props[2][1].sort_position==stage._fire_position()+Vector2(Cook.RIGHT_FOOT)*2. and props[3][1].sort_position==stage._fire_position()+Vector2(Cook.LEFT_FOOT)*2.,"Lit dungeon hearth draws pot and all three independently depth-sorted tripod rods")
+	if props.size()!=4:quit(failures+1);return
+
 	var apex_view:=Rect2(stage._fire_position()+Vector2(-3,Cook.APEX.y-2)*2.,Vector2(12.,12.))
 	check(not apex_view.has_point(stage._fire_position()) and Cook.world_bounds(stage._fire_position()).intersects(apex_view) and _cooking_props(stage,apex_view).size()==4,"Production culling retains the full tripod with only apex visible and hearth off-screen")
 	var depth_probe:=DrawProbe.new()
@@ -320,6 +340,7 @@ func _test()->void:
 	var records:Array=demo.run.followers
 	demo.run.followers=[older_man]
 	check(_cooking_props(stage).size()==1 and not _cooking_props(stage)[0][1].cooking,"Dungeon cooking marker is derived live and disappears when qualification is lost")
+	check(_hearth_props(stage,hearth_view).filter(func(p):return p[0]!=stage._fire_position())==foreign_before,"Player hearth ignition and cook qualification never alter neighboring bandit hearth records")
 	demo.run.followers=records
 	_key(KEY_C)
 	var opened:=await _wait_camp(demo,true)
