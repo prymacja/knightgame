@@ -803,7 +803,7 @@ func _dust_pair(foot:Vector2,axis:Vector2,width:float,strength:float,kind:String
 	var heading:=axis.normalized() if axis.length_squared()>.001 else Vector2.RIGHT
 	for sign_value:float in [-1.,1.]:
 		var at:=foot-heading*3.+heading.orthogonal()*width*sign_value
-		ground_dust.emit(at,heading,strength,game.is_wilderness(),kind,func(p):return _dust_site(p,foot))
+		ground_dust.emit(at,heading,strength,game.is_wilderness(),kind,func(p):return _dust_site(p,foot),sign_value if kind=="horse" else 0.)
 
 func horse_braking_dust(before:Vector2,after:Vector2,axis:Vector2,braking:bool)->void:
 	if not braking or not ground_dust.enabled:
@@ -814,7 +814,7 @@ func horse_braking_dust(before:Vector2,after:Vector2,axis:Vector2,braking:bool)-
 	horse_dust_distance=steps.y
 	for i in int(steps.x):
 		var foot:=before.lerp(after,float(i+1)/float(steps.x+1))-axis*15.
-		_dust_pair(foot,axis,5.,.85,"horse")
+		_dust_pair(foot,axis,8.,.85,"horse")
 
 func landing_dust(foe)->void:
 	_dust_pair(foe.pos,foe.strike,minf(8.,foe.radius*.58),.68,"landing")

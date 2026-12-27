@@ -45,6 +45,23 @@ func art()->void:
 				coverage.append(cells)
 			native=native and coverage[2]>coverage[0] and coverage[-1]<coverage[2]
 	check(native,"All 24 native puff poses use hard alpha, sparse three-shade ink and expansion/dissolution")
+	var hoof_art:=true
+	for variant in 2:
+		var coverage:Array[int]=[]
+		for phase in Dust.FRAMES:
+			var p:=Dust.horse_texture(phase,variant).get_image()
+			var cells:=0;var varied_rows:Dictionary={}
+			for y in p.get_height():
+				var row:=0
+				for x in p.get_width():
+					var a:=p.get_pixel(x,y).a
+					hoof_art=hoof_art and (a==0. or a==1.)
+					if a>0.:cells+=1;row+=1
+				if row>0:varied_rows[row]=true
+			hoof_art=hoof_art and p.get_size()==Dust.HORSE_SIZE and cells>0 and varied_rows.size()>=3
+			coverage.append(cells)
+		hoof_art=hoof_art and coverage[2]>85 and coverage[2]>coverage[0]*2 and coverage[-1]<coverage[2]*.55
+	check(hoof_art,"Horse billows use separate dense organic native silhouettes with expansion and sparse terminal dissolution")
 	seed(1984);randf();var expected:=randf()
 	seed(1984);randf()
 	var emitter:=Dust.new()
@@ -145,11 +162,18 @@ func arena_corridor(g)->Dictionary:
 	# The generated outdoor center is intentionally open. Prove a corridor
 	# long enough for a real accelerated gallop and a substantial coast.
 	var area:Rect2=g.dungeon_bounds
-	for y in range(int(area.position.y+100),int(area.end.y-100),64):
-		for x in range(int(area.position.x+100),int(area.end.x-100),64):
-			var p:=Vector2(x,y)
-			for axis:Vector2 in [Vector2.RIGHT,Vector2.DOWN,Vector2.LEFT,Vector2.UP]:
+	for axis:Vector2 in [Vector2.RIGHT,Vector2.LEFT,Vector2.DOWN,Vector2.UP]:
+		for y in range(int(area.position.y+100),int(area.end.y-100),64):
+			for x in range(int(area.position.x+100),int(area.end.x-100),64):
+				var p:=Vector2(x,y)
+				# The capture is of the horse rather than a legal route hidden
+				# behind a tall tree. Hooves will reach this area after braking.
+				var capture_area:=Rect2(p+axis*200.-Vector2(150.,150.),Vector2(300.,300.))
+				if not area.encloses(capture_area):continue
 				var clear:=true
+				for rock:Vector3 in g.obstacles:
+					if capture_area.has_point(Vector2(rock.x,rock.y)):clear=false;break
+				if not clear:continue
 				for n in range(0,541,12):
 					if not g._mount_legal(p+axis*n,axis):clear=false;break
 				if clear:return {"position":p,"axis":axis}
@@ -167,7 +191,7 @@ func horse_arena(demo)->void:
 	var g=demo.stage;freeze(g);g.enemies.clear();g.mouse_in_window=false
 	g.settings.godmode=false;g.settings.move_speed=1.;g.hp=100
 	var site:=arena_corridor(g)
-	check(not site.is_empty() and g.player_mounted(),"Actual generated combat arena has a clear mounted acceleration/brake corridor")
+	check(not site.is_empty() and g.player_mounted() and absf(site.axis.x)>.5,"Actual generated combat arena has a clear side-on mounted acceleration/brake corridor")
 	if site.is_empty():return
 	var axis:Vector2=site.axis
 	g.player=site.position;g.horse_drive.reset(axis);g.direction=axis
@@ -178,7 +202,7 @@ func horse_arena(demo)->void:
 	check(prior>Drive.TOP_SPEED*.58 and g.painting.ground_dust.puffs.is_empty(),"Galloping earns real speed; ordinary held input does not emit braking clouds")
 	for i in 12:ride_tick(g,Vector2.ZERO)
 	check(g.horse_drive.actual_speed>20. and g.horse_drive.actual_speed<prior and g.player.distance_to(release)>20. and g.painting.ground_dust.puffs.any(func(p):return p.kind=="horse"),"Releasing gallop coasts and produces hoof-origin dust on actual resolved travel")
-	await shot(g,"mounted-braking")
+	await shot(g,"mounted-braking-profile")
 	if DisplayServer.get_name()!="headless":
 		var live:=await buffers(g)
 		g.painting.ground_dust.enabled=false
@@ -233,7 +257,10 @@ func settlement(demo,place:String)->void:
 	var before:Vector2=stage.player
 	for i in 8:stage._process(DT)
 	check(stage.player.distance_to(before)>10. and stage.settlement_mount_braking and not stage.settlement_dust.puffs.is_empty(),place+" actual released keyboard gallop has a brief local coast and dust")
-	await shot(stage,place+"-braking")
+	var zoom:float=stage.settlement_zoom
+	stage.settlement_zoom=2.;stage._update_camera()
+	await shot(stage,place+"-braking-close")
+	stage.settlement_zoom=zoom;stage._update_camera()
 	for i in 90:stage._process(DT)
 	var settled:Vector2=stage.player
 	check(stage.settlement_mount_velocity.is_zero_approx() and settled.distance_to(before)<86. and stage.settlement_dust.puffs.is_empty(),place+" local braking is finite and restrained")

@@ -13,6 +13,10 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 - `settlement_animals_test.gd`: exact combined native alpha mask audit now includes every opaque horse AND rider source texel across all 16 directions/standing/walking poses, requiring independently visible rider cells. Removed arbitrary minimum crop dimensions that depend on the randomly offered knight's genuine wardrobe and heading. No production movement, art, or collision changes.
 - Three independent integrated headless runs passed both settlement suites (34 contact and 17 animal checks each), preserving all earlier geometry checks and actual save/identity paths.
 
+## 2026-12-27T17:12:00+01:00 — Mounted hoof dust silhouette refinement
+
+- Separate fuller rounded, dither-edged 17×13 native hoof billows from the deliberately small 11×7 enemy scuffs. Warm layered earth pigment and lateral diffusion remain anchored at the rear hoof contact; hard pixel alpha avoids double-darkening. Preserve cadence, particle cap, all physics, lighting and collision checks. Side-on open real arena witness and organic coverage/decay audit. 39/39 headless and 41/41 actual Compatibility; open outdoor side-on and native 2× town/village captures inspected, dust-off render still exact.
+
 ## 2026-12-27T17:06:01+01:00 — Settlement dogs, grazing horses and mounted residents
 
 - `settlement_animals.gd`, `settlement_population.gd`, `settlement_mounted_art.gd`, `travel_view.gd`: four Town and three ordinary Village dogs, plus four Village pasture horses with quiet graze/walk/gesture poses. Three to four existing knights, up to two eligible male burghers and rarely a common man ride in Town. Original 35/20 human counts, clergy/women restrictions, Tavern identity and Village D leper test remain intact. Independently seeded animal/horse choices, physical capsules, low-speed dog yielding, current editor obstacle recovery, original native coats and exact mounted saddle/stirrup/forehead depth and shield/polearm overlay. Mounted hover uses the combined native silhouette; ordinary dogs/horses never receive human names or alter saved ownership.

@@ -424,7 +424,7 @@ func _local_braking_dust(before:Vector2,after:Vector2,axis:Vector2)->void:
 	for i in int(cadence.x):
 		var hoof:=before.lerp(after,float(i+1)/float(cadence.x+1))-axis*19.
 		for sign_value:float in [-1.,1.]:
-			settlement_dust.emit(hoof+axis.orthogonal()*5.*sign_value,axis,.72,true,"horse",_local_dust_site)
+			settlement_dust.emit(hoof+axis.orthogonal()*8.*sign_value,axis,.72,true,"horse",_local_dust_site,sign_value)
 
 func _advance_settlement_motion(motion:Vector2,delta:float)->void:
 	if delta<=0.:return

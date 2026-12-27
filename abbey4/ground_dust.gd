@@ -4,6 +4,7 @@ extends RefCounted
 const LIMIT:=48
 const FRAMES:=6
 const SIZE:=Vector2i(11,7)
+const HORSE_SIZE:=Vector2i(17,13)
 const STEP:=18.
 const SLIDE_CAP:=76.
 const SLIDE_DECEL:=440.
@@ -45,11 +46,43 @@ static func texture(frame:int,variant:int,outdoors:bool)->Texture2D:
 	textures[key]=result
 	return result
 
-func emit(at:Vector2,axis:Vector2,strength:float,outdoors:bool,kind:String,allowed:Callable=Callable())->void:
+# Hoof braking has a distinct, fuller dust bank. Overlapping rounded
+# lobes share one silhouette and shade as one cloud, never as stacked
+# translucent rectangles. Dither thins from the rim inward with age.
+static func horse_texture(frame:int,variant:int)->Texture2D:
+	var key:=Vector3i(frame,variant,2)
+	if textures.has(key):return textures[key]
+	var page:=Image.create_empty(HORSE_SIZE.x,HORSE_SIZE.y,false,Image.FORMAT_RGBA8)
+	var ramp:=[Color("71634e"),Color("917d60"),Color("aa9879")]
+	var scale:float=[.55,.80,1.,1.05,1.08,1.1][frame]
+	var fade:float=[.99,.96,.93,.75,.55,.29][frame]
+	for y in HORSE_SIZE.y:
+		for x in HORSE_SIZE.x:
+			var p:=(Vector2(x,y)-Vector2(8.,6.6))/scale
+			p.y*=.83
+			if variant==1:p.x=-p.x
+			var base:float=((p-Vector2(0.,1.))/Vector2(6.7,2.9)).length_squared()
+			var left:float=((p-Vector2(-3.3,-.6))/Vector2(3.6,3.8)).length_squared()
+			var crest:float=((p-Vector2(.6,-2.))/Vector2(3.6,3.4)).length_squared()
+			var right:float=((p-Vector2(4.5,.1))/Vector2(2.8,2.8)).length_squared()
+			var shape:=minf(minf(base,left),minf(crest,right))
+			var noise:=float(posmod(hash(Vector3i(x,y,variant+51)),991))/991.
+			if shape>1.+(noise-.5)*.24:continue
+			var threshold:=fade*(1.-smoothstep(.44,1.12,shape)*.67)
+			if noise>threshold:continue
+			var shade:=1
+			if p.y>1.3 or (shape>.72 and noise<.30):shade=0
+			elif noise<.42 and p.y<-.6:shade=2
+			page.set_pixel(x,y,ramp[shade])
+	var result:=ImageTexture.create_from_image(page)
+	textures[key]=result
+	return result
+
+func emit(at:Vector2,axis:Vector2,strength:float,outdoors:bool,kind:String,allowed:Callable=Callable(),spread:=0.)->void:
 	if not enabled or puffs.size()>=LIMIT or not at.is_finite():return
 	if allowed.is_valid() and not allowed.call(at):return
 	var bearing:=axis.normalized() if axis.length_squared()>.001 else Vector2.RIGHT
-	puffs.append({"ground":at,"axis":bearing,"age":0.,"life":rng.randf_range(.33,.51)*lerpf(.9,1.15,clampf(strength,0.,1.)),"variant":rng.randi_range(0,1),"outdoors":outdoors,"kind":kind,"rise":rng.randf_range(3.,7.),"drift":rng.randf_range(1.,4.)})
+	puffs.append({"ground":at,"axis":bearing,"age":0.,"life":rng.randf_range(.46,.61) if kind=="horse" else rng.randf_range(.33,.51)*lerpf(.9,1.15,clampf(strength,0.,1.)),"variant":rng.randi_range(0,1),"outdoors":outdoors,"kind":kind,"rise":rng.randf_range(3.,7.),"drift":rng.randf_range(4.,8.) if kind=="horse" else rng.randf_range(1.,4.),"spread":spread})
 
 func advance(dt:float)->void:
 	for i in range(puffs.size()-1,-1,-1):
@@ -59,21 +92,25 @@ func advance(dt:float)->void:
 
 func dest(p:Dictionary)->Rect2:
 	var phase:=clampf(float(p.age)/float(p.life),0.,1.)
+	var horse:bool=p.kind=="horse"
+	var size:=HORSE_SIZE if horse else SIZE
 	var offset:Vector2=Vector2(p.axis)*(-float(p.drift)*phase)-Vector2(0.,float(p.rise)*phase)
-	var top:Vector2=(Vector2(p.ground)+offset-Vector2(SIZE)*Vector2(1.,1.45)).snapped(Vector2(2.,2.))
-	return Rect2(top,Vector2(SIZE)*2.)
+	if horse:offset+=Vector2(p.axis).orthogonal()*float(p.spread)*phase*9.
+	var top:Vector2=(Vector2(p.ground)+offset-Vector2(size)*Vector2(1.,1.45)).snapped(Vector2(2.,2.))
+	return Rect2(top,Vector2(size)*2.)
 
 func entries(view:Rect2)->Array[Dictionary]:
 	if not enabled:return []
 	var visible:Array[Dictionary]=[]
 	for p:Dictionary in puffs:
-		if view.grow(20.).has_point(p.ground):visible.append(p)
+		if view.grow(36.).has_point(p.ground):visible.append(p)
 	return visible
 
 func draw(canvas:CanvasItem,p:Dictionary)->void:
 	if not enabled:return
 	var phase:=clampf(float(p.age)/float(p.life),0.,.99999)
-	var image:=texture(mini(FRAMES-1,floori(phase*FRAMES)),int(p.variant),bool(p.outdoors))
+	var frame:=mini(FRAMES-1,floori(phase*FRAMES))
+	var image:=horse_texture(frame,int(p.variant)) if p.kind=="horse" else texture(frame,int(p.variant),bool(p.outdoors))
 	var rect:=dest(p)
 	if canvas.has_method("draw_prop_sprite"):
 		canvas.draw_prop_sprite(image,rect,-1,Vector2.ONE,Rect2(),false,2.+float(p.rise)*phase)
