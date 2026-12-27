@@ -9,6 +9,12 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 - Renamed registered `encounter_terrain_profile.gd` and UID to `encounter_terrain_test.gd` (manual encounter entry profile stays manual). All three strict graphical list partitions enumerate successfully. Updated the seasonal actual mounted-settlement release regression to require normal time throughout a bounded physical coast, not immediate stopping, retaining foot/World, dungeon and wilderness checks. Seasonal 54/56 headless/Compatibility, terrain 16/16 both. No production clock or momentum change.
 - Updated `documentation/{world-map,testing,wilderness-encounters}.md`. Physical Windows renderer benchmarking remains separate.
 
+## 2026-12-27T18:37:00+01:00 — Full-resolution transition responsiveness
+
+- Approved one-or-two layer physical light sampling through one `shade` call site (unchanged 1280×720 native buffers, materials, ray/lighting math and full-resolution rendering). Actual cold GL first dungeon 26.632→15.601s in one route, 17.177→14.696s in another; same-process warm render medians no regression. 120 nontrivial exact full-frame comparisons across 10 actual scenes, true fading passage/tree witnesses, Boss1, flat arena, reconstructed historical shader source exactly matched. Actual paired profile and `transition_shade_test.gd`.
+- Play defers unused Camp and HirePreview script graphs to first actual use and retains them; actual three-pair headless pointer median 1517→1134ms, with unchanged audio preparation. First dungeon uses the existing bounded texture/script prep over visible preparation frames: CPU peak 1696–1767→302–393ms, total 1.85–1.87→2.00–2.29s. No title precompile transfer, state/seed/loot/save/visual change. Actual startup 21/21 graphical and headless; outdoor specialization 40/40 graphical with exact buffers; floor loading, floor persistence 52, camp 36, hire dog 199, follower roster 287 headless.
+- Affected `abbey4/{lantern.gdshader,expedition/{expedition,wilderness_preparation}.gd}`, focused shade/startup tests, manual actual route profiler and graphics test inventory, game-flow/lighting/performance guides. Physical Windows GPU and Play.cmd execution unavailable.
+
 ## 2026-12-27T18:22:08+01:00 — Revert Intel UHD visual downgrade
 
 - Restored `abbey4/abbey.gd`, `abbey4/lantern.gdshader`, and the lighting audit tool to the full-resolution implementation from the parent commit. The 640×360 lighting fallback and its source-pixel override are removed.

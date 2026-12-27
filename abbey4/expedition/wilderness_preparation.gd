@@ -75,6 +75,12 @@ func obtain()->PackedScene:
 
 func ready()->bool:return scene!=null
 
+# Dungeon and wilderness share the expensive base scene scripts. The
+# former may stop once its actual dependency is compiled; it need not
+# instantiate or load the wilderness PackedScene merely to enter Floor 1.
+func floor_ready()->bool:
+	return scene!=null or script_index>=SCRIPTS.size() or ResourceLoader.has_cached("res://expedition/floor.gd")
+
 func request_ground(plan:Dictionary,extent:Rect2)->void:
 	collect_ground()
 	if ground_art==null:ground_art=load("res://expedition/wilderness_art.gd")

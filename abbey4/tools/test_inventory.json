@@ -171,6 +171,11 @@
       "args": [], "expected": ["Encounter terrain audit: 16 checks, 0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "transition_shade_test.gd", "gpu_only": true,
+      "reason": "Full-resolution lantern single-call layer loop vs independent historical two-call sampling; exact real dungeon, passage and tree fade, wetness/actors, boss and flat arena; visible second-layer material witness.",
+      "args": [], "expected": ["Transition shade audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "outdoor_light_specialization_test.gd", "gpu_only": false,
       "reason": "Actual outdoor-only shader invariant and original dungeon/flat resource, matched old-old-new-new-old native buffers with visible actors, scenery, wetness, smoke, extra lamps and tree fade.",
       "args": [], "expected": ["Outdoor specialization audit:", "0 failures"], "timeout_seconds": 300

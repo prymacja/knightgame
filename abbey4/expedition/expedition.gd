@@ -11,7 +11,6 @@ const Store = preload("res://expedition/run_store.gd")
 const TownShops=preload("res://expedition/town_shop_catalog.gd")
 const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
-const HirePreview=preload("res://expedition/hire_preview.gd")
 const FLOOR_SCENE_PATH:="res://expedition/floor.tscn"
 var floor_scene:PackedScene
 const EncounterPreparation=preload("res://expedition/wilderness_preparation.gd")
@@ -29,7 +28,6 @@ var force_async_encounter_picker:=false
 const Travel = preload("res://travel_view.gd")
 const World = preload("res://world_view.gd")
 const Village = preload("res://village_view.gd")
-const FieldCamp = preload("res://surface_camp.gd")
 const MenuTheme=preload("res://menu_theme.gd")
 const Calendar = preload("res://expedition/run_calendar.gd")
 const DayNightDial=preload("res://expedition/day_night_dial.gd")
@@ -69,7 +67,9 @@ var hud: Label
 var date_hud: Label
 var floor_hud: Label
 var day_night_dial:Control
-var surface_camp: FieldCamp
+var surface_camp:Node
+var field_camp_script:Script
+var hire_preview_script:Script
 var dialog_rest_fade:ColorRect
 var dialog_rest_tween:Tween
 var dialog_rest_buttons:Dictionary={}
@@ -528,6 +528,10 @@ func _travel(target: String, background := false) -> void:
 func _queue_surface_camp() -> void:
 	_start_surface_camp.call_deferred()
 
+func _new_field_camp()->Node:
+	if field_camp_script==null:field_camp_script=load("res://surface_camp.gd")
+	return field_camp_script.new()
+
 func _start_surface_camp() -> void:
 	if run.is_empty() or run.hp<=0 or suspended or loading_floor or is_instance_valid(surface_camp) or is_instance_valid(dialog): return
 	if is_instance_valid(tuning) and tuning.visible:return
@@ -536,7 +540,7 @@ func _start_surface_camp() -> void:
 	elif not stage is World or stage.editing or is_instance_valid(stage.prompt_layer):return
 	if not checkpoint(): return
 	pause_stage()
-	var camp:=FieldCamp.new()
+	var camp=_new_field_camp()
 	# Seed the same field clearing from this location. This overlay has no
 	# dungeon anchors and keeps the authoritative encounter record intact.
 	var camp_seed:int=run.encounter.seed if _in_encounter() else (stage.floor_seed() if _in_floor() else run.seed)
@@ -552,7 +556,7 @@ func _start_dungeon_camp() -> void:
 	if stage.hp<=0 or not stage.camp_nearby() or not stage.floor_state.fire or not stage.is_calm(): return
 	if not checkpoint(): return
 	pause_stage()
-	var camp:=FieldCamp.new()
+	var camp=_new_field_camp()
 	camp.configure_dungeon(self,stage,run.minutes)
 	camp.rest_requested.connect(_rest_surface_camp)
 	camp.exited.connect(_exit_surface_camp)
@@ -907,16 +911,22 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	pause_stage()
 	_panel("Preparing "+Layout.floor_label(index))
 	_label("Generating the next chamber layout…")
-	# The surface, Creator and Studio do not depend on the complete
-	# dungeon graph. Paint the existing loading screen before loading
-	# that graph on the main thread: threaded loading of the complete
-	# GDScript dependency graph causes engine-owned RefCounted leaks.
-	# The normal layout worker can still generate its plan concurrently.
+	# Paint the existing loading screen, then reuse the existing bounded
+	# texture imports and one-script-per-frame preparation sequence. The
+	# dungeon does NOT need the wilderness PackedScene. Loading the whole
+	# GDScript dependency graph on a worker leaks engine-owned references;
+	# keeping each script compile on the main thread preserves the actual
+	# scene while avoiding one monolithic callback. Layout works concurrently.
 	plan_cache.request(index)
 	await get_tree().process_frame
 	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 	if not is_inside_tree():return
-	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
+	if floor_scene==null:
+		while is_inside_tree() and not encounter_preparation.floor_ready():
+			encounter_preparation.step(true)
+			await get_tree().process_frame
+		if not is_inside_tree():return
+		floor_scene=load(FLOOR_SCENE_PATH)
 	while is_inside_tree() and not plan_cache.ready(index):
 		plan_cache.request(index)
 		await get_tree().process_frame
@@ -1030,7 +1040,7 @@ func _advance_encounter_preparation()->void:
 	encounter_preparation.collect_ground()
 	# Resource warmup occurs while in peaceful surfaces, not during combat.
 	# One main-thread compile stage at a time; texture imports are threaded.
-	if not _in_floor() and is_instance_valid(stage):encounter_preparation.step(suspended or not stage is Travel or not stage.is_walking)
+	if not loading_floor and not _in_floor() and is_instance_valid(stage):encounter_preparation.step(suspended or not stage is Travel or not stage.is_walking)
 	if encounter_preview.is_empty() or not is_instance_valid(dialog) or not stage is World:
 		_advance_idle_encounter_ground()
 		return
@@ -1375,10 +1385,11 @@ func _show_hire_menu()->void:
 	var preview_holder:=Control.new()
 	preview_holder.name="HirePreviewHolder"
 	preview_holder.mouse_filter=Control.MOUSE_FILTER_IGNORE
-	preview_holder.custom_minimum_size=HirePreview.EXTENT
+	if hire_preview_script==null:hire_preview_script=load("res://expedition/hire_preview.gd")
+	preview_holder.custom_minimum_size=hire_preview_script.EXTENT
 	preview_holder.size_flags_vertical=Control.SIZE_SHRINK_CENTER
 	pair.add_child(preview_holder)
-	var preview:=HirePreview.new()
+	var preview=hire_preview_script.new()
 	preview.name="HirePreview"
 	preview_holder.add_child(preview)
 	var records:Array=run.get_or_add("followers",[])

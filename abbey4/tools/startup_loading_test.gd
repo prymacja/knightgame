@@ -61,6 +61,7 @@ func run()->void:
 	if not is_instance_valid(flow.active):
 		quit(failures+1)
 		return
+	check(not ResourceLoader.has_cached("res://surface_camp.gd") and not ResourceLoader.has_cached("res://expedition/hire_preview.gd"),"Play slots do not compile unopened camp and hiring preview graphs")
 	# Dummy output does not play audio, but this explicitly validates the
 	# same first-Play preparation routine without starting native voices.
 	var audible:bool=sound.audio_output

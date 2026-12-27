@@ -172,8 +172,7 @@ float visible(vec2 src, vec2 target, int owner) {
 }
 
 // Fine relief is independent of the height used for shadow projection.
-float depth_at(sampler2D tags,vec2 uv, vec3 center, bool rock) {
-	vec3 adjacent = texture(tags,uv).rgb;
+float depth_at(vec3 adjacent, vec3 center, bool rock) {
 	if (adjacent.b<.93 || abs(adjacent.g-center.g)>.01) adjacent=center;
 	return rock ? adjacent.r*12. : (adjacent.b-.94)/.06;
 }
@@ -296,10 +295,8 @@ float shaft_chord(vec2 origin, vec2 travel, float radius, float lower, float ray
 	return 1.-exp2(-distance_in_shaft*.065);
 }
 
-vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_size, vec2 world, vec2 lamp_gap) {
-	vec3 mat = texture(tags,uv).rgb;
+vec3 shade(vec3 paper, vec3 dx, vec3 dy, vec3 mat, vec3 mat_left, vec3 mat_right, vec3 mat_up, vec3 mat_down, vec2 uv, vec2 world, vec2 lamp_gap) {
 	if (aetherial_visible && aetherial_contour(mat.b)) return vec3(float(mat.b<.35));
-	vec2 h = vec2(pixel_size.x,0.), v = vec2(0.,pixel_size.y);
 	vec3 n = normalize(vec3(clamp(vec2(dot(dx,LUMA),dot(dy,LUMA))*1.65,vec2(-1.),vec2(1.)),1.));
 	vec2 receiver=world;
 	int owner=-1;
@@ -360,8 +357,8 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		owner=int(round(mat.g*32.))-1;
 		bool rock=owner>=15 && !lintel;
 		ceiling=!perspective && !rock && mat.r>.98;
-		vec2 slope=vec2(depth_at(tags,uv-h,mat,rock)-depth_at(tags,uv+h,mat,rock),
-		                depth_at(tags,uv-v,mat,rock)-depth_at(tags,uv+v,mat,rock));
+		vec2 slope=vec2(depth_at(mat_left,mat,rock)-depth_at(mat_right,mat,rock),
+		                depth_at(mat_up,mat,rock)-depth_at(mat_down,mat,rock));
 		vec2 bevel=vec2(dot(dx,LUMA),dot(dy,LUMA));
 		float face=rock ? smoothstep(.075,.17,value) : smoothstep(.942,.984,mat.b);
 		float mask=cover[clamp(owner,0,25)];
@@ -1077,9 +1074,6 @@ void fragment() {
 		COLOR=vec4(0.,0.,0.,1.);
 	} else {
 		vec2 h=vec2(TEXTURE_PIXEL_SIZE.x,0.), v=vec2(0.,TEXTURE_PIXEL_SIZE.y);
-		vec3 result=shade(texture(TEXTURE,uv).rgb,
-			texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb,
-			texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb,material_map,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
 		vec3 tag=surface_at(uv);
 		int span_id=int(round(tag.g*32.))-1-FIRST_LINTEL;
 		float cover_opacity=1.;
@@ -1095,13 +1089,42 @@ void fragment() {
 				cover_opacity=tree_opacity[tree_index];
 			}
 		}
-		// SHARE the one under-surface shading branch: compatibility GL
-		// drivers inline the entire lighting function at each call site.
-		if (cover_opacity<.999) {
-			vec3 below=shade(texture(under_color,uv).rgb,
-				texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb,
-				texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb,under_material,uv,TEXTURE_PIXEL_SIZE,world,lamp_gap);
-			result=mix(below,result,cover_opacity);
+		// One physical shading call site, one or two independently sampled
+		// layers. Compatibility drivers otherwise inline every finite ray,
+		// actor mesh and BRDF twice even for opaque pixels. A pixel with no
+		// fading foreground still executes exactly one shade iteration.
+		int layers=cover_opacity<.999 ? 2 : 1;
+		vec3 result=vec3(0.);
+		for (int layer=0;layer<layers;layer++) {
+			vec3 paper, dx, dy, mat;
+			vec3 left=vec3(0.), right=vec3(0.), up=vec3(0.), down=vec3(0.);
+			if (layer==0) {
+				paper=texture(TEXTURE,uv).rgb;
+				dx=texture(TEXTURE,uv-h).rgb-texture(TEXTURE,uv+h).rgb;
+				dy=texture(TEXTURE,uv-v).rgb-texture(TEXTURE,uv+v).rgb;
+				mat=tag;
+				// Only stone uses its four material neighbours; keep the
+				// same source texture, coordinates and exact sample order.
+				if (mat.b>.93) {
+					left=texture(material_map,uv-h).rgb;
+					right=texture(material_map,uv+h).rgb;
+					up=texture(material_map,uv-v).rgb;
+					down=texture(material_map,uv+v).rgb;
+				}
+			} else {
+				paper=texture(under_color,uv).rgb;
+				dx=texture(under_color,uv-h).rgb-texture(under_color,uv+h).rgb;
+				dy=texture(under_color,uv-v).rgb-texture(under_color,uv+v).rgb;
+				mat=texture(under_material,uv).rgb;
+				if (mat.b>.93) {
+					left=texture(under_material,uv-h).rgb;
+					right=texture(under_material,uv+h).rgb;
+					up=texture(under_material,uv-v).rgb;
+					down=texture(under_material,uv+v).rgb;
+				}
+			}
+			vec3 lit=shade(paper,dx,dy,mat,left,right,up,down,uv,world,lamp_gap);
+			result=layer==0 ? lit : mix(lit,result,cover_opacity);
 		}
 		COLOR=vec4(result,1.);
 	}
