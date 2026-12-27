@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 326 discovered test scripts, 317 headless-capable and nine graphical-only.
+has 328 discovered test scripts, 319 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -40,6 +40,8 @@ HUD, wilderness (solar-union/feather and torch-independence), and World Map day/
 `tools/play_slot_shell_test.gd` clicks the actual title Play and proves that the visible slot panel arrives before the gameplay graph. It covers empty, supported binary, incompatible legacy and Codex-suppressed stale saves; pointer, keyboard focus navigation, a configured native controller acceptance mapping, focus loss and Escape, duplicate requests, stale identity before/during preparation, Back before/after idle preparation, the real Creator and resume/Save and quit. On Compatibility it compares the shell and ordinary slot framebuffers exactly with dynamic CRT jitter disabled and the same focus/pointer. `tools/play_slot_profile.gd` is a manual cold/warm timing probe (not a thresholded regression), with `-- --idle` separating actual speculative preparation from selection. `tools/startup_loading_test.gd` continues through a real title click, the Creator, Town, Equipment, Sprite Studio and first floor.
 
 `tools/room_streaming_test.gd` verifies a 99-floor matrix with complete reserved first chambers, cache-version isolation, real World Map dungeon entry, actual key-controlled movement and fully persisted actor state before optional resource preparation completes, exact collision grids and actual illuminated native pigment/material/lit equality before/after deeper-room preparation. Graphical CI uses `--runtime-only` because headless already audits the matrix.
+
+`tools/interaction_lookup_test.gd` compares the original interaction traversal against actual seeded floors and wilderness, both interaction modes, real target boundaries, equal-distance rows and mutated loot/state ledgers. `tools/floor_cache_recipe_test.gd` compares 600 mixed historical/current recipes against the original per-flag scans, including actual cached layout identity and independent seed overrides. Both can run diagnostic alternating CPU profiles using `-- --profile`.
 
 The ambient idle and detached Entity Studio audits explicitly cover the bird's shorter two-to-six-second Peck cadence, all 96 Peck frame/heading combinations against the original full 34-pose caster, and the continuous four-frame landing even with attack/guard held. The original 7–19-second mammal/canine idle timing and all other locomotion witnesses remain in force.
 

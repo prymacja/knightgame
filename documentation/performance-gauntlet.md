@@ -251,3 +251,41 @@ observed immediate-jump ascent penalty, not a paired FPS guarantee.
 The 7.16s cold frame still contains driver compilation;
 further reduction needs hardware-specific investigation rather than moving
 that freeze into normal play.
+
+
+## December 27 per-frame interaction and recipe bookkeeping
+
+The live expedition used to allocate interaction rows for every chest,
+broken storage object, corpse, and inactive light before rejecting distant
+candidates. It now rejects outside the **same 62-unit** interaction radius
+before allocating rows or looking up locks/props; unchanged gate precedence,
+strict comparison, candidate order, line of sight, loot-only behavior and
+drop ledger. Already true survey/anchor/exit discovery flags no longer
+perform the same geometric tests on every frame. Stamina-cap updates stay
+live. Real Floor 1/5/9/10 and wilderness, nearby/far/threshold samples and
+changed chest, loose and corpse ledgers compared the full original arrays
+and persisted survey/stamina values exactly.
+
+Five alternating CPU-only paired samples (actual game stages, not FPS
+measurements), lookup 1,752 Floor 1 calls 50.641→44.148ms, 1,536 Floor 5
+41.310→32.309ms, 1,152 Floor 9 17.954→14.177ms, 1,368 Boss 34.018→21.368ms,
+840 Wilderness 5.085→4.068ms. Settled 2,000 status ticks Floor 1
+11.561→3.293ms, Floor 5 12.255→3.518ms, Floor 9 10.331→3.223ms,
+Boss 11.724→3.812ms. These are small absolute per-call savings; no whole
+frame speedup is claimed.
+
+The plan cache now derives the *same* eleven historical/current flag masks
+and seed overrides in one pass over visited floor records, instead of
+eleven independent scans on every prefetch frame/transition. The original
+cache key and stale-worker rejection remain unchanged. 600 randomized
+saved-version recipes exactly match the old loops, including partial
+visits/missing flags and independent override keys; actual cached raw
+generation and unrelated floor identity are checked. Paired 2,000 recipe
+calls (7 alternating repeats), no visited floor 15.841→1.234ms, five visited
+26.820→9.540ms, all ten visited 40.673→20.327ms. Small absolute savings,
+with simpler live cache synchronization. No data migration or new cache
+invalidation assumption.
+
+Diagnostics: `tools/interaction_lookup_test.gd -- --profile` and
+`tools/floor_cache_recipe_test.gd -- --profile`; default regression runs
+compare exact values without speed thresholds.

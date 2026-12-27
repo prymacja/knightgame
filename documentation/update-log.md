@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T21:25:20+01:00 — Exact live interaction and plan recipe bookkeeping
+
+- `abbey4/expedition/expedition.gd`: cull far chest, dropped loot and fixture candidates before row/physical lookup; same 62-unit strict boundary, gate precedence, original tie order, loot-only handling and reachability. Preserve exact stamina and discovered/anchor/survey state; skip geometric proof only when corresponding saved boolean is already true. Actual four dungeon themes/Boss and wilderness compare the entire original selection arrays, with changed loot ledger and equal-distance rows; 10/10 headless checks. Paired repeated lookup batches 15–37% faster, settled status ticks approximately 3× faster, modest absolute savings; real full loot, camp and encounter regressions passed.
+- `floor_plan_cache.gd`: one exact pass derives all historical/current masks and independent overrides, replacing per-frame repeated scans. 600 mixed recipes and actual historical vs current cache identity 3/3; interleaved 2000-call medians no visited 15.841→1.234ms, five visited 26.820→9.540ms, ten visited 40.673→20.327ms. No gameplay, visuals, saves or flag semantics altered. Tests, UIDs, performance and verification guides included.
+
 ## 2026-12-27T21:20:51+01:00 — Select the actual player hearth in the cauldron audit
 
 - `abbey4/tools/camp_cauldron_test.gd` corrects the sole prior Compatibility and Windows verification failure: the safe-entrance layout can expose independent bandit hearth rows inside the broad player camp cull region. Match the exact player hearth world anchor for its camp and all three projected rods. Retain the original assertion semantics and explicitly check neighboring bandit records independently remain visible and unaffected by player ignition/cook qualification. Production renderer, geometry and saves unchanged.

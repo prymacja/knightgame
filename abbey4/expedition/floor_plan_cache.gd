@@ -55,6 +55,53 @@ var geometry_hits:=0
 var task_id := -1
 var job: Job
 
+# Untouched floors always predict the current recipe. Scan the live saved
+# flags exactly once per versioned floor instead of repeating eleven loops
+# every frame. Explicit false/missing flags retain their legacy meaning.
+static func recipe_for(floors:Dictionary)->Array:
+	var all:=(1<<Layout.FLOOR_COUNT)-1
+	var procedural:=(1<<Layout.PROCEDURAL_FLOOR_COUNT)-1
+	var progression:=all
+	var legacy:=0
+	var nine:=all
+	var recovered:=all
+	var irregular:=all
+	var open_cells:=all
+	var bandits:=7
+	var enemy_tiers:=procedural
+	var exit_rooms:=procedural
+	var cardinal:=procedural
+	var safe:=procedural
+	for index in Layout.FLOOR_COUNT:
+		if not floors.has(index):continue
+		var state:Dictionary=floors[index]
+		var bit:=1<<index
+		if not state.get("progression",false):progression&=~bit
+		elif not state.get("coffin_pool_v2",false):legacy|=bit
+		if not state.get("nine_floor_v1",false):nine&=~bit
+		if not state.get("recovered_enemy_pool_v1",false):recovered&=~bit
+		if not state.get("irregular_v1",false):irregular&=~bit
+		if not state.get("open_cells_v1",false):open_cells&=~bit
+		if index<3 and not state.get("bandit_pool_v1",false):bandits&=~bit
+		if index<Layout.PROCEDURAL_FLOOR_COUNT:
+			if not state.get("enemy_tiers_v2",false):enemy_tiers&=~bit
+			if not state.get("exit_room_v1",false):
+				exit_rooms&=~bit
+				cardinal&=~bit
+			elif not state.get("cardinal_gates_v1",false):cardinal&=~bit
+			if not state.get("safe_entry_v1",false):safe&=~bit
+	# Preserve all explicit seed overrides, not only those in current
+	# procedural ranges, just as the old independent dictionary scan.
+	var overrides:Dictionary={}
+	for index in floors:
+		var state:Dictionary=floors[index]
+		if state.has("layout_seed"):overrides[index]=int(state.layout_seed)
+	return [progression,legacy,nine,recovered,irregular,open_cells,bandits,enemy_tiers,exit_rooms,overrides,cardinal,safe]
+
+func reset_for_floors(seed:int,floors:Dictionary)->void:
+	var r:=recipe_for(floors)
+	reset(seed,r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7],r[8],r[9],r[10],r[11])
+
 func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0, new_nine_floor_mask:=0,new_recovered_enemy_mask:=0,new_irregular_mask:=0,new_open_cells_mask:=(1<<Layout.FLOOR_COUNT)-1,new_bandit_mask:=0,new_enemy_tier_mask:=0,new_exit_room_mask:=0,new_seed_overrides:Dictionary={},new_cardinal_gate_mask:=0,new_safe_entry_mask:=0) -> void:
 	collect()
 	if not enabled or seed_value!=new_seed:

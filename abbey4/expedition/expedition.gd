@@ -231,7 +231,7 @@ func _start_run() -> void:
 	if not checkpoint():
 		run = {}
 		return
-	plan_cache.reset(seed_value,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(seed_value,run.get("floors",{}))
 	plan_cache.request(0)
 	_open_surface("town")
 
@@ -242,7 +242,7 @@ func _resume_slot(slot: int, background := false) -> void:
 		_message("This expedition could not be resumed.")
 		return
 	run = saved
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 	inventory = Inventory.new()
 	Store.restore_inventory(inventory, run.inventory)
 	_sync_crest()
@@ -747,110 +747,18 @@ func _exit_surface_camp() -> void:
 		camp_after_exit=Callable()
 		action.call_deferred()
 
-# A floor with a persisted record from earlier versions regenerates its
-# exact original prop layout. New and as-yet unvisited floors use the new
-# themes; the first visit permanently records that choice.
-func _progression_mask() -> int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("progression",false):
-			mask|=1<<index
-	return mask
+# Every cache reset uses one exact pass over saved version flags. These
+# two compatibility accessors remain useful to historical layout checks.
+func _progression_mask()->int:
+	return PlanCache.recipe_for(run.get("floors",{}))[0]
 
-# Previously visited themed floors still use their original object IDs.
-func _legacy_coffin_mask() -> int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if floors.has(index) and floors[index].get("progression",false) and not floors[index].get("coffin_pool_v2",false):
-			mask|=1<<index
-	return mask
-
-func _nine_floor_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("nine_floor_v1",false): mask|=1<<index
-	return mask
-
-func _recovered_enemy_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("recovered_enemy_pool_v1",false): mask|=1<<index
-	return mask
-
-func _irregular_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("irregular_v1",false): mask|=1<<index
-	return mask
-
-# Previously visited irregular plans originally included gates. New/untouched
-# floor states omit them without reinterpreting their stable prop IDs or saves.
-func _open_cells_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("open_cells_v1",false): mask|=1<<index
-	return mask
-
-# Existing visited floors keep their old enemy IDs and species. Only a
-# never-generated upper floor uses the new human encounter stream.
-func _bandit_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in range(3):
-		if not floors.has(index) or floors[index].get("bandit_pool_v1",false):mask|=1<<index
-	return mask
-
-# A visited floor keeps its established roster and IDs. New procedural
-# floors get the exact tier pool, independently of historical layout flags.
-func _enemy_tier_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.PROCEDURAL_FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("enemy_tiers_v2",false):mask|=1<<index
-	return mask
-
-# Preserve previously visited plans and saved fixture/loot coordinates.
-func _exit_room_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.PROCEDURAL_FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("exit_room_v1",false):mask|=1<<index
-	return mask
-
-# Cardinal stairs are a new geometry version, never retroactive.
-func _cardinal_gate_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.PROCEDURAL_FLOOR_COUNT:
-		if not floors.has(index) or (floors[index].get("exit_room_v1",false) and floors[index].get("cardinal_gates_v1",false)):mask|=1<<index
-	return mask
-
-# Only untouched and explicitly versioned procedural floors reserve the
-# entrance chamber; never reinterpret an older saved encounter roster.
-func _safe_entry_mask()->int:
-	var mask:=0
-	var floors:Dictionary=run.get("floors",{})
-	for index in Layout.PROCEDURAL_FLOOR_COUNT:
-		if not floors.has(index) or floors[index].get("safe_entry_v1",false):mask|=1<<index
-	return mask
+func _legacy_coffin_mask()->int:
+	return PlanCache.recipe_for(run.get("floors",{}))[1]
 
 # Regeneration has an independent per-floor seed, leaving the run-wide
 # seed, other floor records, and historical layouts untouched.
 func floor_seed(index:int)->int:
 	return int(run.get("floors",{}).get(index,{}).get("layout_seed",run.seed))
-
-func _floor_seed_overrides()->Dictionary:
-	var overrides:Dictionary={}
-	for index in run.get("floors",{}):
-		var state:Dictionary=run.floors[index]
-		if state.has("layout_seed"):overrides[index]=int(state.layout_seed)
-	return overrides
 
 func can_regenerate_floor()->bool:
 	return not run.is_empty() and _in_floor() and not _in_encounter() and not loading_floor and stage.hp>0 and stage.depth<Layout.PROCEDURAL_FLOOR_COUNT
@@ -869,18 +777,18 @@ func regenerate_floor()->bool:
 	run.floors.erase(index)
 	var fresh:=_state(index)
 	fresh.layout_seed=next_seed
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 	var replacement:=plan_cache.obtain(index)
 	if replacement.is_empty():
 		run.floors[index]=prior
-		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+		plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 		return false
 	fresh.position=replacement.entry
 	# Current inventory and bodily state already checkpointed above. The
 	# new floor can be resumed safely even if interrupted before instantiation.
 	if store.save_run(run,true)!=OK:
 		run.floors[index]=prior
-		plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+		plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 		return false
 	if is_instance_valid(tuning):tuning.hide()
 	_enter_floor(index,"entry")
@@ -916,7 +824,7 @@ func _remember_floor_geometry(index:int,plan:Dictionary)->void:
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
 	if _in_floor() and not _in_encounter() and stage.stream_rooms and not stage.room_stream_first_frame:return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
@@ -952,7 +860,7 @@ func _request_floor(index: int, arrival := "entry") -> void:
 	if _in_floor() and stage.hp<=0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 	if plan_cache.ready(index) and floor_scene!=null:
 		_enter_floor(index,arrival,true)
 		return
@@ -997,7 +905,7 @@ func _enter_floor(index: int, arrival := "entry",interactive:=false) -> void:
 	if _in_floor() and stage.hp <= 0:
 		_finish_death()
 		return
-	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask())
+	plan_cache.reset_for_floors(run.seed,run.get("floors",{}))
 	var plan := plan_cache.obtain(index)
 	if floor_scene==null:floor_scene=load(FLOOR_SCENE_PATH)
 	if plan.is_empty() or floor_scene==null:
@@ -1535,12 +1443,12 @@ func _update_floor_status() -> void:
 	if not _in_floor():
 		return
 	if not _in_encounter():
-		if stage.is_calm():
+		if not is_same(stage.floor_state.get("anchor",false),true) and stage.is_calm():
 			stage.floor_state.anchor = true
 		for index in stage.plan.rooms.size():
-			if stage.player.distance_to(stage.plan.rooms[index]) < 88.:
+			if not is_same(stage.floor_state.surveyed.get(index,false),true) and stage.player.distance_to(stage.plan.rooms[index]) < 88.:
 				stage.floor_state.surveyed[index] = true
-		if stage.player.distance_to(stage.plan.exit) < 115. and stage._clear_path(stage.player, stage.plan.exit):
+		if not is_same(stage.floor_state.get("discovered_exit",false),true) and stage.player.distance_to(stage.plan.exit) < 115. and stage._clear_path(stage.player, stage.plan.exit):
 			stage.floor_state.discovered_exit = true
 	var awake_hours: float = (run.minutes - run.last_rest) / 60.
 	# Hunger is recorded but deliberately has no gameplay consequence yet.
@@ -1548,40 +1456,47 @@ func _update_floor_status() -> void:
 	stage.stamina = minf(stage.stamina, stage.stamina_cap)
 
 func _nearby(loot_only:=false) -> Array:
-	# A reachable gate takes precedence over nearby props, even in Alert.
+	# Reachability, exact 62-unit boundary, gate precedence and the
+	# original tie order remain unchanged. Reject candidates outside the
+	# radius before looking up physical props/locks or allocating rows.
+	var encounter:=_in_encounter()
+	var at:Vector2=stage.player
 	var exit_at: Vector2 = stage.plan.exit
-	if not _in_encounter() and not loot_only and stage.player.distance_to(exit_at) < 62. and stage._clear_path(stage.player, exit_at):
+	if not encounter and not loot_only and at.distance_to(exit_at) < 62. and stage._clear_path(at, exit_at):
 		return [exit_at, "down" if stage.exit_unlocked() else "locked_exit", {}]
-	var choices:Array=[] if loot_only or _in_encounter() else [[stage.plan.entry,"up",{}]]
+	var choices:Array=[] if loot_only or encounter else [[stage.plan.entry,"up",{}]]
 	# Ignition is an ordinary interaction even on Alert floors. A lit
 	# hearth offers only the separate C camp action, and only when Calm.
-	if not loot_only and not _in_encounter() and not stage.floor_state.fire:
+	if not loot_only and not encounter and not stage.floor_state.fire:
 		choices.append([stage._fire_position(),"camp",{}])
 	for cache: Dictionary in stage.plan.containers:
+		if at.distance_to(cache.position)>=62.:continue
 		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not ChestKeys.locked(stage.floor_state,cache,stage.prop_for_id(cache.id))):
 			choices.append([cache.position, "loot", cache])
 	# Admin-spawned chests can be searched directly just like the originals.
 	for prop:Dictionary in stage.plan.get("props",[]):
-		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop) and (not loot_only or not ChestKeys.locked(stage.floor_state,prop)):
+		if prop.kind not in ["chest","explorer_remains"] or prop.has("cache_id") or at.distance_to(prop.position)>=62.:continue
+		if not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop) and (not loot_only or not ChestKeys.locked(stage.floor_state,prop)):
 			choices.append([prop.position,"loot",prop])
 	for drop:Dictionary in stage.dropped_loot():
 		# A broken original cache is already listed above; other smashed
 		# props leave their own persistent pick-up record.
-		if not drop.has("cache_id"):
+		if not drop.has("cache_id") and at.distance_to(drop.position)<62.:
 			choices.append([drop.position,"loot",drop])
-	for fixture: Dictionary in stage.plan.fixtures:
-		if not loot_only and not _in_encounter() and not stage.floor_state.lit_fixtures.has(fixture.id) and stage.fixture_active(fixture):
-			choices.append([fixture.position, "fixture", fixture])
+	if not loot_only and not encounter:
+		for fixture: Dictionary in stage.plan.fixtures:
+			if at.distance_to(fixture.position)<62. and not stage.floor_state.lit_fixtures.has(fixture.id) and stage.fixture_active(fixture):
+				choices.append([fixture.position, "fixture", fixture])
 	var nearest: Array = []
 	var distance := 62.
 	for choice: Array in choices:
-		var gap: float = stage.player.distance_to(choice[0])
+		var gap: float = at.distance_to(choice[0])
 		var id:String=choice[2].get("id","")
 		if gap < distance and stage.interaction_clear(choice[0],id):
 			nearest = choice
 			distance = gap
-	if nearest.is_empty() and not loot_only and _in_encounter() and stage.exit_reachable():
-		return [stage.player,"encounter_exit",{}]
+	if nearest.is_empty() and not loot_only and encounter and stage.exit_reachable():
+		return [at,"encounter_exit",{}]
 	return nearest
 
 func _interact(background := false) -> void:
