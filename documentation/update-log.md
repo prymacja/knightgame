@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T19:39:59+01:00 — Prepare actual modular poses in the room queue and integrated evidence
+
+- `expedition/floor.gd`: split optional radius grid preparation and the actual modular bandit/skeleton visible native pose into separate per-frame steps. Exact existing render rig, clock and state retained; no new final-pose cache. Cold entrance modular pose maximum 11.384ms headless / 16.505ms actual Compatibility, middle-floor skeleton 6.159ms. Actual complete 20/20 room checks, 15/15 focused headless runtime checks and unchanged 99-floor matrix. All six full native before/after buffers exact; real remote actor is visible before optional prep is complete. Strict graphical expected count updated.
+- Integrated complete actual cold pointer route 11.760→9.454s; reused-cache 6.488→4.249s, largest first-entry frame 8.670→7.160s cold / 2.579→1.973s warm on software renderer. Synthetic immediate ascent slower on the new first-room placement before modular preparation. A final warm route allowing each room queue to complete returned in .255s; first floor 3.383s, descent .393s, resume .476s, maximum modular pose warm 13.753ms. No universal speedup claimed. Actual dark probe 36/36 with 25 exact previous-shader comparisons; indoor specialization 32/32; projected actor occlusion 9/9. Physical Windows GPU offline. Updated performance/dungeon guides.
+
 ## 2026-12-27T19:34:14+01:00 — Safe dungeon entrance and outward room resource stream
 
 - `expedition/layout.gd`, `floor_plan_cache.gd`, `dungeon_light_furniture.gd`, `dungeon_flight.gd`: new versioned procedural entrance chamber excludes enemy body footprints, bandit gatherings and additive fauna while retaining the complete intended roster; historical committed recipes and Boss-1 unchanged. 99 new floors (11 seeds × nine depths), 6 rare wildlife, 60 fires, no entry-room contacts; cache version isolation and real checkpoint/resume verified.

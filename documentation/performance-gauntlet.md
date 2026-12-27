@@ -220,3 +220,34 @@ and was also rejected. No lighting resolution or shader effect was dropped.
 ## December 27 Touch Sense cold shader follow-up
 
 Factored only the one-cell exposure sensor's duplicated source ray call sites, not the full-resolution scene lighting. Real paired isolated compile/readback mean 936→470 ms, two reverse-order actual cold first-floor pointer pairs mean 11.440→11.047 s and largest frame mean 8.783→8.293 s; reused cache unchanged within noise. Exact dark navigation including all 52 contacts and 25 independent prior-shader native cell comparisons, real mixed/occluded frame-time profiles, full feature/physics and threshold retained. See [lighting](lighting.md#december-27-one-cell-touch-sense-compile-refinement). The separate full-screen area-visibility sharing and human-part loop candidates were rejected due repeatable runtime regression or inconclusive compilation gains.
+
+
+### Integrated room and one-cell probe result
+
+With both independent changes integrated, one complete cold pointer route
+measured 9.454s versus the original paired 11.760s; a reused-cache pair was
+6.488→4.249s. Largest first-floor frame fell 8.670→7.160s cold and
+2.579→1.973s reused-cache. These are software-renderer frame fences, not
+promises for Intel Windows. The synthetic immediate descent/ascent route
+still returned more slowly in those samples (0.367→1.306s warm) as the new
+protected entry scatters more modular actors into the region visible at the
+exit. It is not representative of a player crossing the floor normally.
+The room stream now additionally prepares the actual modular bandit/skeleton
+visible pose, separately from any grid build. Two cold remote bandit pose
+warms peaked at 11.384ms headless and 16.505ms actual Compatibility;
+the deeper skeleton pose warm peaked at 6.159ms Compatibility. Imported
+sheet and physical-grid preparation alone were not sufficient for these
+modular actors. No new retained final-pose cache, player input lock, or
+change to visual animation identity was added. The latest actual GL audit
+passed 20/20 including live remote enemy pixels and all six unmasked native
+entrance/remote comparisons; 15/15 focused headless runtime checks and the
+99-floor matrix passed. Integrated prior-probe test 36/36 actual GL with
+25 exact reference comparisons, indoor specialization 32/32 and projected
+occlusion 9/9. A final actual reuse-cache route that allowed both newly entered room queues
+to finish (as normal travel does) measured first floor 3.383s, next floor
+.393s, ascent .255s and resume .476s. The first-floor modular pose peak was
+13.753ms. This is diagnostic evidence that preparation avoids the
+observed immediate-jump ascent penalty, not a paired FPS guarantee.
+The 7.16s cold frame still contains driver compilation;
+further reduction needs hardware-specific investigation rather than moving
+that freeze into normal play.

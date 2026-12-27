@@ -119,8 +119,9 @@ empty, invulnerable, or unlit. Nearby demand changes priority as the player
 moves. This separation is important: holding back projected walls or
 remote caster identities would change lighting, reflected geometry, AI and
 saves. The small immutable topology is prepared on the existing worker;
-remote atlas imports advance one at a time, and exact navigation grids are
-prepared in bounded per-actor steps after the initial frame. Quiet stationary
+remote atlas imports advance one at a time, and exact navigation grids and
+actual native modular bandit/skeleton visible poses are prepared in
+separate per-actor steps after the initial frame. Quiet stationary
 travel/entry also prepares the adjacent floor's pure geometry without
 committing a visit.
 

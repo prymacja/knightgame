@@ -97,6 +97,7 @@ func runtime()->void:
 	var deadline:=Time.get_ticks_msec()+10000
 	while not stage.pending_room_actors.is_empty() and Time.get_ticks_msec()<deadline:await frame()
 	check(stage.pending_room_actors.is_empty() and stage.room_stream_steps.size()==saved_ids.size(),"Room-priority resources finish without another loading panel")
+	print("Entrance modular pose warm count ",stage.room_pose_warms," max ms ",stage.room_pose_peak_usec/1000.)
 	check(stage.actor_by_id.keys()==saved_ids,"Preparation never inserts, replaces or reorders simulation actors")
 	var grid_exact:=true;var witnessed:=0
 	for radius:int in stage.grids:
@@ -174,6 +175,8 @@ func deeper(demo)->void:
 		previous=step.y
 	check(complete and order_ok and stage.actor_by_id.keys()==original_sources,"Stationary deeper-floor stream completes in nondecreasing room-distance order without changing live roster")
 	check(stage.enemies.all(func(d):return stage.grids.has(int(d.radius))),"Every deeper-floor creature's physical navigation grid becomes ready")
+	check(stage.enemies.all(func(d):return d.creature!="bandit" or d.bandit_rig!=null) and stage.enemies.all(func(d):return not stage.Skeletons.modular(d) or d.skeleton_rig!=null),"Remote modular body rigs are prepared, not just imported sprite sheets")
+	print("Room modular pose warm count ",stage.room_pose_warms," max ms ",stage.room_pose_peak_usec/1000.)
 	if DisplayServer.get_name()!="headless":
 		stage._process(0.)
 		var after:Array=await capture(stage)

@@ -8,8 +8,7 @@
         "--runtime-only"
       ],
       "expected": [
-        "Room streaming audit:",
-        "0 failures"
+        "Room streaming audit: 20 checks, 0 failures"
       ],
       "timeout_seconds": 240
     },

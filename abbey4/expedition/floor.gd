@@ -51,6 +51,8 @@ var stream_rooms:=false
 var pending_room_actors:Array[Devil]=[]
 var room_stream_steps:Array[Vector2i]=[]
 var room_stream_first_frame:=false
+var room_pose_peak_usec:=0
+var room_pose_warms:=0
 # Reconstructed death sites do not add save data or interfere with loot.
 var corpse_sites:Dictionary={}
 var alerted_until: Dictionary = {}
@@ -874,9 +876,23 @@ func _advance_room_preparation()->void:
 	# Let imported native art finish while the knight can already move.
 	# Renderer/contact queries may still demand the exact resource sooner.
 	if foe.hp>0. and not expedition.room_assets.ready_for(foe.creature):return
-	pending_room_actors.remove_at(best)
 	if foe.hp>0.:
+		# Separate an unprepared route from its first actual modular pose.
+		# Even a remote bandit is a custom outfit, not an imported sheet;
+		# its first visible material/pigment pair belongs in the room queue.
+		var radius:=int(foe.radius)
+		if not grids.has(radius):
+			grids[radius]=_navigation_grid(radius)
+			return
+		if (foe.creature=="bandit" and foe.bandit_rig==null) or (Skeletons.modular(foe) and foe.skeleton_rig==null):
+			var started:=Time.get_ticks_usec()
+			if foe.creature=="bandit":Bandits.render(foe,clock)
+			else:Skeletons.render(foe,clock,EnemyTactics.movement_facing(foe,_enemy_target_point(foe)-foe.pos))
+			room_pose_peak_usec=maxi(room_pose_peak_usec,Time.get_ticks_usec()-started)
+			room_pose_warms+=1
+			return
 		_prepare_enemy_resources(foe)
+	pending_room_actors.remove_at(best)
 	room_stream_steps.append(Vector2i(Layout.room_index(plan,foe.pos),int(best_rank.x)))
 
 func _process(dt:float) -> void:
