@@ -46,8 +46,8 @@ func _contact_samples(game,anchor:Vector2)->PackedVector3Array:
 
 const PHYSICAL_UNIFORMS:=[&"walls",&"rocks",&"solid_prop_count",&"solid_prop_boxes",&"solid_prop_heights",&"solid_prop_forms",&"solid_prop_kinds",&"prop_shape_data",
 	&"opening_count",&"openings",&"opening_data",&"actor_shadow_count",&"actor_shadow_large_mask",&"actor_shadow_body",&"actor_shadow_axis",&"actor_shadow_pose",&"actor_shadow_soft_mask",&"actor_shadow_bee_fade",&"actor_shadow_voxels",
-	&"wick",&"brightness",&"campfire_power",&"campfire_fixture",&"fixture_count",&"fixtures",&"fixture_grounds",
-	&"roof_count",&"roof_fissures",&"roof_daylight",&"roof_light_radius",&"roof_light_height",&"dynamic_fixture_count",&"dynamic_fixture_lights",&"throwable_fire_count",&"throwable_fire_lights",&"throwable_fire_power"]
+	&"wick",&"brightness",&"campfire_power",&"campfire_fixture",&"fixture_count",&"boss_brazier_mask",&"boss_brazier_power",&"fixtures",&"fixture_grounds",
+	&"roof_count",&"roof_fissures",&"roof_daylight",&"roof_light_radius",&"roof_light_height",&"roof_source_offset",&"roof_power_scale",&"dynamic_fixture_count",&"dynamic_fixture_lights",&"throwable_fire_count",&"throwable_fire_lights",&"throwable_fire_power"]
 
 func setup(game)->void:
 	probe=SubViewport.new()

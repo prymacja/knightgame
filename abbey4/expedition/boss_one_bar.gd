@@ -2,7 +2,7 @@ extends Node2D
 # Final encounter health display at the native two-logical-pixel pitch,
 # composited in the same frame as the ordinary HUD before the CRT output.
 const Menu=preload("res://menu_theme.gd")
-const TITLE:="The Vile Cock-Snake"
+const TITLE:="The Vile Snake-Cock"
 var game
 var opacity:=0.
 var bounds:=Rect2()

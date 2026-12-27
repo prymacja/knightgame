@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T10:47:04+01:00 — Boss-1 lighting and title correction
+
+- abbey4/abbey.gd, lantern.gdshader, and art/basilisk_boss_receiver.png register the large actor's original pose normals and reconstructed physical XY/Z receivers for all 400 directional cells. The reproducible asset_sources/basilisk/receiver_depth.py projects the existing shadow voxel surfaces into the original alpha exactly: 486,521 opaque texels, zero missing rays; no enemy source art or ordinary profile changes. High neutral roof lighting follows the shaft axis above the comb, reducing the unnatural washed-out overlay without flattening the original feathers.
+- Three boss-room-only 440-unit braziers share the standard asset/collider and emit threefold nominal light, with standard brazier color. Their actual shader and darkness probe use the identical slot mask; camp and ordinary lights remain unchanged. The boss bar is now “The Vile Snake-Cock”.
+- Boss-1 77/77 headless, 78/78 actual Compatibility checks, including original mask coverage, receiver binding, normal sheet and fixture mask at all eight slots. Inspected real reveal, idle, flare, bite, fall and open-gate shots. Two frozen ordinary-dungeon day/night cases with normal Basilisk, carried/fixture lamps, projected masonry and wet surfaces returned exact native pigment/material/lit buffers across all old-old-new-new-old shader permutations.
+
 ## 2026-12-27T01:20:18+01:00 — Shared organ HUD and heartbeat
 
 - Replaced visible combat HP/stamina bars with a right-corner crest/name and three equally sized 40-native-cell Blood, Spirits and Reason rings. Native 32px hand-painted anatomical organ cells and fixed-grid contraction/pump frames are baked by `asset_sources/organ_hud/bake.py`. Health and stamina continue to read the real combat stats; additive clamped sanity/sinfulness run stubs default to 1/0 with no gameplay effects. Brain desaturates; heart darkens in red only. Retained all legacy bar code/art and style functions, disabled their old vital draws, preserved style grading and frames. Live non-input-consuming labels, status icons, adjacent calendar, bottom-left three throwable slots, bottom-centre click/sweep loot with 12-column wrapping and non-overlapping hints. Settings Admin Commands has four temporary preview sliders, with no stat/save mutation.

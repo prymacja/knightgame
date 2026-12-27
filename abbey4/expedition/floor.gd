@@ -176,7 +176,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 		# Single authored, persistent ossuary aperture. Use the same
 		# volumetric shaft/receiver ray as ordinary daylight, independent of
 		# calendar so the first cinematic works at night as well.
-		roof_fissures=[{"position":BossOne.BOSS_POSITION,"radius":180.,"rise":120.,"slant":-85.,"seed":4421,"puddles":[]}]
+		roof_fissures=[{"position":BossOne.BOSS_POSITION,"radius":180.,"rise":-100.,"slant":75.,"seed":4421,"puddles":[]}]
 	voids = [] # Irregular floors enforce their mask explicitly; real perimeter walls bound movement.
 	fires = []
 	walls = plan.walls
@@ -705,9 +705,14 @@ func _bind_roof_fissures()->void:
 	light.set_shader_parameter("roof_puddle_count",pools.size())
 	pools.resize(RoofFissures.PUDDLE_LIMIT)
 	light.set_shader_parameter("roof_puddles",pools)
-	light.set_shader_parameter("roof_light_radius",490. if is_boss_one() else FIXTURE_RADII.campfire)
-	light.set_shader_parameter("roof_light_height",174. if is_boss_one() else CAMP_EMITTER_HEIGHT)
-	if is_boss_one():light.set_shader_parameter("roof_scatter_strength",.23)
+	light.set_shader_parameter("roof_light_radius",620. if is_boss_one() else FIXTURE_RADII.campfire)
+	light.set_shader_parameter("roof_light_height",370. if is_boss_one() else CAMP_EMITTER_HEIGHT)
+	if is_boss_one():
+		# A high enclosed ossuary has a source above even the 3x comb.
+		# Extend the visible shaft's axis to the actual high aperture.
+		light.set_shader_parameter("roof_source_offset",RoofFissures.roof_offset(roof_fissures[0])*370./RoofFissures.ROOF_HEIGHT)
+		light.set_shader_parameter("roof_power_scale",2.3)
+		light.set_shader_parameter("roof_scatter_strength",.14)
 	_update_roof_daylight()
 
 func _update_roof_daylight()->void:
@@ -1410,6 +1415,7 @@ func ignite_flask_fixtures(patch:Dictionary)->void:
 func _sync_fixtures() -> void:
 	var lamps := PackedVector4Array()
 	var grounds := PackedVector3Array()
+	var boss_brazier_mask:=0
 	# Reserve one actual lamp slot for the high-output bonfire when lit.
 	var limit:=7 if floor_state.fire else 8
 	for fixture: Dictionary in plan.fixtures:
@@ -1419,6 +1425,9 @@ func _sync_fixtures() -> void:
 		var flame := _fixture_emitter(fixture)
 		var ground := _fixture_ground(fixture)
 		var rock: int = fixture.get("rock",-1)
+		# Slot identity, not fixture art or a wider radius, grants the
+		# explicit triple-output boss-room brazier profile.
+		if is_boss_one() and fixture.kind=="brazier" and fixture.get("boss_room_brazier",false):boss_brazier_mask|=1<<lamps.size()
 		lamps.append(Vector4(flame.x,flame.y,float(fixture.get("radius",FIXTURE_RADII[fixture.kind])),ground.y-flame.y))
 		var support: int = rock+walls.size() if rock>=0 else fixture.wall
 		if fixture.kind=="brazier":
@@ -1436,6 +1445,8 @@ func _sync_fixtures() -> void:
 		lamps.append(Vector4(flame.x,flame.y,FIXTURE_RADII.campfire,ground.y-flame.y))
 		grounds.append(Vector3(ground.x,ground.y,-1))
 	light.set_shader_parameter("fixture_count",lamps.size())
+	light.set_shader_parameter("boss_brazier_mask",boss_brazier_mask)
+	light.set_shader_parameter("boss_brazier_power",BossOne.BRAZIER_POWER)
 	light.set_shader_parameter("campfire_fixture",camp_index)
 	light.set_shader_parameter("campfire_power",CAMP_POWER)
 	lamps.resize(8)

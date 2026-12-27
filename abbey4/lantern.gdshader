@@ -21,6 +21,11 @@ uniform float face_exposure[15];
 uniform float wall_height = 56.;
 uniform bool local_wall_cover = false;
 uniform int fixture_count = 0;
+uniform int boss_brazier_mask=0;
+uniform float boss_brazier_power=3.;
+uniform sampler2D boss_receiver_atlas: filter_nearest, repeat_disable;
+uniform vec2 boss_receiver_origin;
+uniform vec4 boss_receiver_rect;
 // The sole dungeon bonfire has a stronger output, without duplicating lamps.
 uniform int campfire_fixture = -1;
 uniform float campfire_power = 1.65;
@@ -50,6 +55,8 @@ uniform float roof_height=176.;
 uniform float roof_scatter_strength=.32;
 uniform float roof_light_radius=360.;
 uniform float roof_light_height=30.;
+uniform vec2 roof_source_offset=vec2(0.);
+uniform float roof_power_scale=1.;
 uniform int roof_puddle_count=0;
 uniform vec4 roof_puddles[15];
 uniform sampler2D trail_sheet : filter_nearest, repeat_disable;
@@ -285,6 +292,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	vec2 receiver=world;
 	int owner=-1;
 	int actor_receiver=-1;
+	bool boss_receiver=false;
 	bool cap=perspective && abs(mat.b-.18)<.004;
 	bool lintel=perspective && mat.b>.93 && round(mat.g*32.)>float(FIRST_LINTEL);
 	bool stone=mat.b>.93;
@@ -426,10 +434,23 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		// stay readable against the near-black demon. Never light its body.
 		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
 		receiver=figures[id];
-		float actor_scale=(actor_shadow_large_mask & (1<<id))!=0 ? 3. : 1.;
+		boss_receiver=(actor_shadow_large_mask & (1<<id))!=0;
+		float actor_scale=boss_receiver ? 3. : 1.;
 		vec2 body=((world-receiver)/actor_scale+vec2(0.,22.))/vec2(22.,31.);
 		shape=normalize(vec3(body*.8+n.xy*.35,.7));
 		height=clamp(receiver.y-world.y,0.,64.*actor_scale);
+		if (boss_receiver) {
+			ivec2 cell=ivec2(floor((world-boss_receiver_origin)/6.));
+			if (all(greaterThanEqual(cell,ivec2(0))) && all(lessThan(cell,ivec2(boss_receiver_rect.zw)))) {
+				vec4 relief=texelFetch(boss_receiver_atlas,ivec2(boss_receiver_rect.xy)+cell,0);
+				if (relief.a>.5) {
+					// Quarter-native-unit height in the baked model;
+					// native texel pitch is 6 for this boss only.
+					height=round(relief.r*255.)*1.5;
+					receiver=boss_receiver_origin+(vec2(cell)+.5)*6.+vec2(0.,height);
+				}
+			}
+		}
 		mat.b=clamp((mat.b-.59-float(id)*.027)/.016,0.,1.);
 		bandit_flame=(bandit_lamp_sheets & (1<<id))!=0 && mat.g<.08 && mat.r<.25 && mat.b>.72;
 		if ((normal_sheets & (1<<id))!=0) {
@@ -625,6 +646,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	float d=(local_wall_cover || wall_face) ? length(lamp_ray) : length(delta);
 	// Expedition receivers use one physical distance on both floor and wall.
 	if (carrying && !local_wall_cover && !wall_face && !hero && !actor && !bones) d=length(vec3(delta,39.-height));
+	if (boss_receiver) d=length(lamp_ray);
 	float radius=lantern_radius();
 	if (local_wall_cover) radius=length(vec2(radius,39.));
 	float halo=light_falloff(d,radius);
@@ -688,7 +710,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		beam*=1.24/(1.+.004*max(0.,from_source));
 		flame*=1.24/(1.+.004*max(0.,from_fire));
 	} else if ((stone && !ceiling) || actor || hero || equine || bones || solid_prop) {
-		vec2 foot=(stone || solid_prop) ? receiver : world+vec2(0.,height*.65);
+		vec2 foot=(stone || solid_prop || boss_receiver) ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
 		vec3 L=normalize(vec3(source-foot,39.-height));
 		vec3 F=normalize(vec3(fire-foot,39.-height));
@@ -777,7 +799,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		int caster=mobile ? code%16-1 : -1;
 		int kind=code/16;
 		float moving_radius=kind==3 ? 360. : (kind==1 ? 142. : (kind==2 ? 175. : 200.));
-		vec2 opening=roof_fissures[source_index].xy;
+		vec2 opening=roof_fissures[source_index].xy+roof_source_offset;
 		vec4 lamp=mobile ? vec4(moving.xy-vec2(0.,moving.z),moving_radius,moving.z) : (daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index]);
 		vec3 ground=mobile ? vec3(moving.xy,-1.) : (daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index]);
 		vec2 offset=ground.xy-receiver;
@@ -795,7 +817,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 		if (daylight_source) {
 			// Same shadow-aware falloff, output and radius as the bonfire,
 			// but steady (its mean intensity) and neutral white.
-			strength*=.88*campfire_power*roof_daylight;
+			strength*=.88*campfire_power*roof_daylight*roof_power_scale;
 		} else {
 			float fixture_clock=!mobile && i==campfire_fixture ? campfire_clock : clock;
 			strength*=.88+.09*sin(fixture_clock*7.+lamp.x)+.04*sin(fixture_clock*15.+lamp.y);
@@ -805,7 +827,12 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 			if (outdoor_scene && (!mobile || (kind>0 && kind<3))) strength*=1.-outdoor_daylight;
 		}
 		if (thrown) strength*=throw_power;
-		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((lamp.z-82.)/170.,0.,1.));
+		bool boss_brazier=!mobile && !daylight_source && (boss_brazier_mask & (1<<fixture_index))!=0;
+		if (boss_brazier) strength*=boss_brazier_power;
+		// Tripled output keeps the ordinary brazier material's warm
+		// chromaticity; its longer reach is not a redder flame.
+		float tint_radius=boss_brazier ? 200. : lamp.z;
+		vec3 tint=daylight_source ? vec3(1.) : mix(vec3(1.34,.73,.32),firelight,clamp((tint_radius-82.)/170.,0.,1.));
 		fixture_light+=strength*tint;
 		light+=strength*tint;
 		if (strength!=0.) gloss+=shine(n,wall_face ? vec2(facing.x==0. ? ray.x : ray.z,ray.y) : offset,mat.g,ior)*strength*tint*mat.r*specular_strength;
@@ -902,7 +929,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, sampler2D tags, vec2 uv, vec2 pixel_siz
 	}
 	// The visible ray segment already accounts for foreground material
 	// elevation. Blend the dust after shading the underlying wall/actor.
-	if (roof_scatter>0.) c+=vec3(roof_scatter_strength)*roof_scatter*roof_daylight*brightness;
+	if (roof_scatter>0.) c+=vec3(roof_scatter_strength)*roof_scatter*roof_daylight*brightness*(boss_receiver?.22:1.);
 	c = max(vec3(0.),c*1.24-mix(.028,.008,hero_self_lit ? clamp(brightness*wick.z*sight,0.,1.) : 0.));
 	c /= 1.+.38*c;
 	// Blend the sweep over the already lit surface. A fading white

@@ -114,6 +114,29 @@ func _initialize()->void:
 	check(not ordinary.boss_one and ordinary.radius==23. and q==Kind.profile("basilisk"),"An ordinary Basilisk keeps its original species profile")
 	check(p.speed>q.speed and p.wind<q.wind and p.recover<q.recover and p.cooldown<q.cooldown and basilisk.radius==p.radius and p.contact>q.contact,"Only boss moves and attacks faster with larger contact reach")
 	check(stage.plan.fixtures.size()==7 and stage.floor_state.lit_fixtures.size()==3 and int(stage.light.get_shader_parameter("fixture_count"))==3,"Three arena braziers already lit; one of eight slots reserved for camp")
+	# Triple output is a real fixture slot attribute, not three duplicate
+	# lights or a global exposure override.
+	check(int(stage.light.get_shader_parameter("boss_brazier_mask"))==7 and is_equal_approx(float(stage.light.get_shader_parameter("boss_brazier_power")),3.),"All three lit boss room braziers use exactly triple output")
+	var arena_lamps:PackedVector4Array=stage.light.get_shader_parameter("fixtures")
+	check(arena_lamps[0].z==BossOne.BRAZIER_RADIUS and arena_lamps[1].z==BossOne.BRAZIER_RADIUS and arena_lamps[2].z==BossOne.BRAZIER_RADIUS,"Special fixture reach uses the authored arena radius, without duplicate lamps")
+	# The shadow-derived receiver page must cover every original native
+	# pigment texel for all 400 poses, including the thin bill, flared
+	# wings, tail and Fall frames.
+	var boss_sheet:Dictionary=stage.painting._creature_sheet("basilisk")
+	var receiver_texture:Texture2D=load("res://art/basilisk_boss_receiver.png")
+	var receiver_image:=receiver_texture.get_image()
+	var pigment_image:Image=boss_sheet.texture.get_image()
+	if receiver_image!=null and pigment_image!=null:
+		var receiver_bytes:=receiver_image.get_data()
+		var pigment_bytes:=pigment_image.get_data()
+		var alpha_matches:=receiver_image.get_size()==pigment_image.get_size() and receiver_bytes.size()==pigment_bytes.size()
+		var max_height:=0
+		if alpha_matches:
+			for k in range(3,receiver_bytes.size(),4):
+				if receiver_bytes[k]!=pigment_bytes[k]:
+					alpha_matches=false;break
+				if receiver_bytes[k]>0:max_height=maxi(max_height,receiver_bytes[k-3])
+		check(alpha_matches and max_height>170 and float(max_height)*1.5<float(stage.light.get_shader_parameter("roof_light_height")),"Receiver page matches all native pose coverage and the shaft source is above the boss")
 	stage.player=stage.plan.exit
 	check(demo._nearby()[1]=="locked_exit" and demo.interaction_prompt().text=="Locked gate","Living boss blocks the reachable exit interaction")
 	demo._interact()
@@ -181,7 +204,7 @@ func _initialize()->void:
 	stage._process(0.)
 	check(stage.view_size.is_equal_approx(before_view) and stage.camera.is_equal_approx(before_player-Vector2(0,34.)-before_view*.5) and stage.hp==before_hp,"Cinematic completes and restores gameplay camera exactly")
 	stage.boss_bar._process(1.)
-	check(stage.boss_bar.opacity>=.99 and stage.boss_bar.displayed_health==1. and stage.boss_bar.TITLE=="The Vile Cock-Snake","Boss bar fades in with the required title and real maximum health")
+	check(stage.boss_bar.opacity>=.99 and stage.boss_bar.displayed_health==1. and stage.boss_bar.TITLE=="The Vile Snake-Cock","Boss bar fades in with the required title and real maximum health")
 	# The new centered loot preview keeps its input coordinates; the boss
 	# readout lifts above the preview instead of covering the item cells.
 	var base_bar:Rect2=stage.boss_bar.bounds
@@ -267,6 +290,10 @@ func _initialize()->void:
 	var pose:Dictionary=stage.painting.enemy_shadow_pose(basilisk)
 	var anchor:Vector2=sheet.atlas.get_meta("anchors")[pose.frame*8+pose.heading]
 	check(transform.get_scale().is_equal_approx(Vector2(6.,6.)) and (transform*(anchor+Vector2(data[4]))).distance_to(basilisk.pos)<2.,"Scaled native pose has the exact physical ground anchor and hit mask")
+	stage._process(0.)
+	var receiver_slot:int=stage.enemies.find(basilisk)
+	var cell:Rect2i=sheet.atlas.get_meta("cells")[pose.frame*8+pose.heading]
+	check((int(stage.light.get_shader_parameter("normal_sheets"))&(1<<receiver_slot))!=0 and stage.light.get_shader_parameter("boss_receiver_origin")==basilisk.pos.snapped(Vector2(2,2))-anchor*6. and stage.light.get_shader_parameter("boss_receiver_rect")==Vector4(cell.position.x,cell.position.y,cell.size.x,cell.size.y),"Scaled actor receives its original native normals and the correct pose-specific physical depth")
 	stage.boss_bar._process(1.)
 	await run_shot(stage,"boss1-idle")
 	basilisk.mode="wind";basilisk.timer=float(p.wind)*.4
@@ -277,6 +304,7 @@ func _initialize()->void:
 	for fixture:Dictionary in stage.plan.fixtures:stage.floor_state.lit_fixtures[fixture.id]=true
 	stage.floor_state.fire=true;stage._sync_fixtures()
 	check(stage.light.get_shader_parameter("fixture_count")==8 and stage.light.get_shader_parameter("campfire_fixture")==7,"All seven authored fixtures and camp are bound without dropping a light")
+	check(int(stage.light.get_shader_parameter("boss_brazier_mask"))==0b01110000 and stage.light.get_shader_parameter("fixtures")[3].z==stage.FIXTURE_RADII.brazier,"Only the three arena braziers remain boosted when every normal fixture and camp is lit")
 	stage.floor_state.fire=false
 	stage.floor_state.lit_fixtures.erase("boss1_torch_west")
 	stage._sync_fixtures()

@@ -23,6 +23,10 @@ const ROCKS: Array[Vector3]=[
 ]
 const BOSS_ID:="foe_boss1_basilisk"
 const BOSS_POSITION:=Vector2(470,-1560)
+# Same iron stand/flame, triple ordinary brazier output. The broad arena
+# radius was deliberately authored before the special power modifier.
+const BRAZIER_POWER:=3.
+const BRAZIER_RADIUS:=440.
 const OSSUARY:=Rect2(72,-1904,1584,1480)
 const ENTRY:=Vector2(310,205)
 const EXIT:=Vector2(824,-1875)
@@ -51,9 +55,9 @@ const FIXTURES: Array[Dictionary]=[
 	{"id":"boss1_torch_north","kind":"torch","wall":0,"sill":Vector2(1110,-1904),"position":Vector2(1110,-1875)},
 	{"id":"boss1_brazier","kind":"brazier","wall":-1,"sill":Vector2(1040,-490),"position":Vector2(1040,-490)},
 	# The former three-wick fixture keeps its stable ID and lit ledger.
-	{"id":"boss1_candles","kind":"brazier","wall":-1,"sill":Vector2(300,-1460),"position":Vector2(300,-1460),"radius":440.,"arena":true},
-	{"id":"boss1_brazier_northwest","kind":"brazier","wall":-1,"sill":Vector2(425,-1760),"position":Vector2(425,-1760),"radius":440.,"arena":true},
-	{"id":"boss1_brazier_east","kind":"brazier","wall":-1,"sill":Vector2(690,-1460),"position":Vector2(690,-1460),"radius":440.,"arena":true}
+	{"id":"boss1_candles","kind":"brazier","wall":-1,"sill":Vector2(300,-1460),"position":Vector2(300,-1460),"radius":BRAZIER_RADIUS,"arena":true,"boss_room_brazier":true},
+	{"id":"boss1_brazier_northwest","kind":"brazier","wall":-1,"sill":Vector2(425,-1760),"position":Vector2(425,-1760),"radius":BRAZIER_RADIUS,"arena":true,"boss_room_brazier":true},
+	{"id":"boss1_brazier_east","kind":"brazier","wall":-1,"sill":Vector2(690,-1460),"position":Vector2(690,-1460),"radius":BRAZIER_RADIUS,"arena":true,"boss_room_brazier":true}
 ]
 const PROPS: Array[Dictionary]=[
 	{"id":"cache_boss1_west","kind":"chest","heading":2,"position":Vector2(245,376),"cache":true},

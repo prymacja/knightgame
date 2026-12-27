@@ -12,6 +12,8 @@ uniform float global_light=0.;
 uniform float campfire_power=1.65;
 uniform int campfire_fixture=-1;
 uniform int fixture_count=0;
+uniform int boss_brazier_mask=0;
+uniform float boss_brazier_power=3.;
 uniform vec4 fixtures[8];
 uniform vec3 fixture_grounds[8];
 uniform int roof_count=0;
@@ -19,6 +21,8 @@ uniform vec4 roof_fissures[3];
 uniform float roof_daylight=0.;
 uniform float roof_light_radius=360.;
 uniform float roof_light_height=30.;
+uniform vec2 roof_source_offset=vec2(0.);
+uniform float roof_power_scale=1.;
 uniform int dynamic_fixture_count=0;
 uniform vec4 dynamic_fixture_lights[25];
 uniform int throwable_fire_count=0;
@@ -45,7 +49,7 @@ float exposure_at(vec2 player,float height) {
 		int caster=mobile ? code%16-1 : -1;
 		int kind=code/16;
 		float radius=kind==3 ? 360. : (kind==1 ? 142. : (kind==2 ? 175. : 200.));
-		vec2 opening=roof_fissures[source_index].xy;
+		vec2 opening=roof_fissures[source_index].xy+roof_source_offset;
 		vec4 lamp=mobile ? vec4(moving.xy-vec2(0.,moving.z),radius,moving.z) : (daylight_source ? vec4(opening-vec2(0.,roof_light_height),roof_light_radius,roof_light_height) : fixtures[fixture_index]);
 		vec3 ground=mobile ? vec3(moving.xy,-1.) : (daylight_source ? vec3(opening,-1.) : fixture_grounds[fixture_index]);
 		vec2 offset=ground.xy-player;
@@ -57,13 +61,14 @@ float exposure_at(vec2 player,float height) {
 		seen*=actor_visibility_from(ground.xy,player,-1,caster,vec2(lamp.w,height));
 		float strength=pow(1.-smoothstep(0.,lamp.z,gap),1.6)*seen*brightness;
 		if (daylight_source) {
-			strength*=.88*campfire_power*roof_daylight;
+			strength*=.88*campfire_power*roof_daylight*roof_power_scale;
 		} else {
 			// Mean wick output avoids a binary mode switch oscillating
 			// with ordinary flame flicker. Actual displayed lighting is unchanged.
 			strength*=.88;
 			if ((!mobile && i==campfire_fixture) || (mobile && kind==3)) strength*=campfire_power;
 			if (thrown) strength*=throwable_fire_power[throw_index];
+			if (!mobile && (boss_brazier_mask & (1<<fixture_index))!=0) strength*=boss_brazier_power;
 		}
 		energy+=strength;
 	}

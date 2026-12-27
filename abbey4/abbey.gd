@@ -1088,6 +1088,8 @@ func _bind_actor_shadows() -> void:
 	var count:=0
 	var soft_mask:=0
 	var large_mask:=0
+	var boss_receiver_origin:=Vector2.ZERO
+	var boss_receiver_rect:=Vector4.ZERO
 	var bee_fades:=PackedFloat32Array()
 	bee_fades.resize(MAX_ENEMIES)
 	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
@@ -1131,9 +1133,23 @@ func _bind_actor_shadows() -> void:
 			poses[i]=int(model.first)+frame+1
 			if EnemyKind.loose_swarm(kind):soft_mask|=1<<i
 			if BeeSwarm.dispersing(d):bee_fades[i]=1.-BeeSwarm.opacity(d)
-		if d.boss_one:large_mask|=1<<i
+			if d.boss_one:
+				large_mask|=1<<i
+				# One exact pose/heading is shared by the pigment, normal,
+				# receiver and shadow atlas. Never load the boss map for
+				# ordinary basilisk actors.
+				var atlas:Resource=painting._creature_sheet(d.creature).atlas
+				var index:int=int(info.frame)*8+int(info.heading)
+				var region:Rect2i=atlas.get_meta("cells")[index]
+				var pivot:Vector2=atlas.get_meta("anchors")[index]
+				boss_receiver_origin=center-pivot*6.
+				boss_receiver_rect=Vector4(region.position.x,region.position.y,region.size.x,region.size.y)
 		count=i+1
 	light.set_shader_parameter("actor_shadow_large_mask",large_mask)
+	if large_mask!=0:
+		light.set_shader_parameter("boss_receiver_atlas",load("res://art/basilisk_boss_receiver.png"))
+		light.set_shader_parameter("boss_receiver_origin",boss_receiver_origin)
+		light.set_shader_parameter("boss_receiver_rect",boss_receiver_rect)
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
@@ -1186,7 +1202,7 @@ func _process(dt: float) -> void:
 		var normals:=0
 		var demon_eyes:=0
 		for d in enemies:
-			if d.creature=="drake" or (painting.directional and d.creature.is_empty() and not d.dragon and not d.cantor):
+			if d.boss_one or d.creature=="drake" or (painting.directional and d.creature.is_empty() and not d.dragon and not d.cantor):
 				normals|=1<<figures.size()
 			if d.creature=="small_demon": demon_eyes|=1<<figures.size()
 			figures.append(d.pos)
