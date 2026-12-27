@@ -1081,7 +1081,7 @@ func _cached_snake_solar(foot:Vector2,actor)->void:
 	var info:=enemy_shadow_pose(actor)
 	if info.is_empty():return
 	var kind:String=actor.creature
-	var key:=["serpent",kind,info.frame,info.heading,game.solar_slot()]
+	var key:=["crow" if kind=="crow" else "serpent",kind,info.frame,info.heading,game.solar_slot()]
 	if not solar_shadow_cache.has(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
 		var started:=Time.get_ticks_usec()
@@ -1132,7 +1132,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 				var actor=game.enemies[id]
 				if actor.creature=="bandit" and actor.bandit_rig!=null:_cached_image_solar(actor.pos,actor.bandit_rig,0.,10.)
 				elif Skeletons.modular(actor) and actor.skeleton_rig!=null:_cached_image_solar(actor.pos,actor.skeleton_rig,0.,9.)
-				elif actor.creature in SnakeSolar.IDS:_cached_snake_solar(actor.pos,actor)
+				elif actor.creature=="crow" or actor.creature in SnakeSolar.IDS:_cached_snake_solar(actor.pos,actor)
 				else:_cached_atlas_solar(actor.pos,tex,region,pose,dest.position,maxf(6.,actor.radius*.7),Bees.opacity(actor))
 		elif tex==KNIGHT or tex==IRON:
 			_cached_atlas_solar(game.player,tex,region,pose,dest.position,10.)
@@ -1460,7 +1460,7 @@ func _draw() -> void:
 		if (d.hp<=0. or d.mode=="dead") and not (d.boss_one and d.mode=="dead" and d.timer>0.): continue
 		if not view.grow(600. if d.boss_one else 200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
-		_shade(d.pos,d.radius*1.33,(.65 if d.boss_one else Bees.opacity(d)) if d.hp>0. else .65*smoothstep(0.,.8,d.timer))
+		if d.creature!="crow" or d.mode!="walk" or not preload("res://crow_flight.gd").airborne(d.stride):_shade(d.pos,d.radius*1.33,(.65 if d.boss_one else Bees.opacity(d)) if d.hp>0. else .65*smoothstep(0.,.8,d.timer))
 		if d.pos.y>game.player.y:
 			foreground.append([d.pos,"enemy",d])
 		else:
@@ -2151,6 +2151,10 @@ func creature_pose(d)->Dictionary:
 			return {"clip":d.idle_action_clip,"phase":clampf(d.idle_action_phase,0.,.999999),"facing":d.idle_action_heading}
 	if Bees.dispersing(d):
 		return {"clip":"Walk","phase":fposmod(d.stride*1.5/TAU,1.),"facing":d.strike}
+	if d.creature=="crow":
+		var facing:Vector2=d.tactic_facing if d.tactic_facing.length_squared()>.01 else Vector2(d.facing,0.)
+		var flying:bool=d.mode=="walk"
+		return {"clip":"Fly" if flying else "Idle","phase":clampf(d.stride/16.,0.,.999999) if flying else fposmod(game.clock/1.6+d.stride,1.),"facing":game.EnemyFacing.presented(d,facing)}
 	if game.EnemyKind.wildlife(d.creature):
 		if d.creature=="stag" and d.mode in ["wind","recover"]:
 			var charge:Dictionary=game.EnemyKind.profile("stag")

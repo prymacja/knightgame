@@ -1,0 +1,7 @@
+[
+  {
+    "id": "crow",
+    "tiles": "crow-shadow.bin",
+    "bounds": "crow-shadow.json"
+  }
+]

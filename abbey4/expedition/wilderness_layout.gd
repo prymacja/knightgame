@@ -55,7 +55,7 @@ static func generate(encounter:Dictionary)->Dictionary:
 	if encounter.get("ambient_wildlife_v8",false):
 		# New wide arenas have a known unobstructed center. Old narrow
 		# plans without this opt-in never acquire incidental animals.
-		var ambient:=Wildlife.place_incidental(seed_value,terrain,result.enemies,entry,clear_middle(bounds))
+		var ambient:=Wildlife.place_incidental(seed_value,terrain,result.enemies,entry,clear_middle(bounds),bool(encounter.get("ambient_crows_v10",false)))
 		if not ambient.is_empty():
 			result.enemies.append_array(ambient)
 			# The broad center was already excluded from obstacle placement.

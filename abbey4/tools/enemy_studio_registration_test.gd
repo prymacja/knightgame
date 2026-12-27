@@ -45,7 +45,7 @@ func run()->void:
 		await settle()
 		var model:=studio.enemy_model
 		var motions:Dictionary=model.motions()
-		var locomotion:="Run" if motions.has("Run") else "Walk"
+		var locomotion:="Fly" if motions.has("Fly") else "Run" if motions.has("Run") else "Walk"
 		var action:=model.action()
 		var required:=[ "Idle",locomotion]
 		if not action.is_empty():required.append(action)

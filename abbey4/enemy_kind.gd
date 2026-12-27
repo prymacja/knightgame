@@ -5,6 +5,7 @@ extends RefCounted
 # remain the same for every enemy.
 const PROFILES := {
 	"killer_hare":{"label":"Killer White Hare","radius":6.,"hp":9.5,"speed":148.,"stride":9.2,"gold":0,"gore":.32,"damage":32.,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.50,"trigger":62.,"contact":35.,"attack_step":190.,"contact_phase":.5},
+	"crow":{"label":"Crow","radius":4.,"hp":.55,"speed":176.,"stride":16.,"gold":0,"gore":.17,"damage":0.,"passive":true},
 	"hare":{"label":"Hare","radius":5.,"hp":.7,"speed":132.,"stride":9.2,"gold":0,"gore":.28,"damage":0.,"passive":true},
 	"doe":{"label":"Doe","radius":15.,"hp":3.5,"speed":146.,"stride":8.4,"gold":0,"gore":.90,"damage":0.,"passive":true},
 	"stag":{"label":"Stag","radius":17.,"hp":4.3,"speed":143.,"stride":8.4,"gold":0,"gore":1.10,"damage":18.,"wind":.70,"recover":.48,"cooldown":2.20,"alignment":.82,"contact":56.,"trigger":82.,"wounded_trigger":106.,"attack_step":185.,"contact_phase":12./18.,"charge_start":.235},
@@ -29,8 +30,8 @@ const PROFILES := {
 	"bat_swarm":{"label":"Swarm of Bats","radius":12.,"hp":2.3,"speed":94.,"stride":9.,"alignment":.0,"wind":.48,"recover":.36,"cooldown":.48,"trigger":34.,"contact":32.,"attack_step":0.,"contact_phase":.5,"damage":3.,"gold":0,"gore":.42},
 }
 
-const WILDLIFE_IDS:=["hare","doe","stag"]
-const PASSIVE_IDS:=["hare","doe"]
+const WILDLIFE_IDS:=["hare","doe","stag","crow"]
+const PASSIVE_IDS:=["hare","doe","crow"]
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
 const NEW_IDS:=["wolf","wolf_brown","wolf_black","wolf_white","dog","dog_brown","dog_black","dog_white","dog_blond","giant_snake","king_cobra","two_legged_snake","winged_snake","bear","boar","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","bat_swarm","giant_toad","bee_swarm","basilisk","killer_hare"]
 const VARIANTS:={
@@ -58,7 +59,7 @@ static func new_creature(id:String)->bool:return id in NEW_IDS
 # Hunting rule is applied only after a genuine unblocked weapon
 # contact. It does not change hit geometry, armor, status or other species.
 static func weapon_strike_damage(id:String,hp:float,damage:float,blocked:=false)->float:
-	return maxf(hp,damage) if id=="hare" and not blocked and hp>0. else damage
+	return maxf(hp,damage) if id in ["hare","crow"] and not blocked and hp>0. else damage
 
 static func passive(id:String)->bool:return id in PASSIVE_IDS
 

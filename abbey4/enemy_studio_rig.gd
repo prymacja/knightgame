@@ -5,6 +5,7 @@ extends RefCounted
 const Kind=preload("res://enemy_kind.gd")
 const Aetherial=preload("res://aetherial_art.gd")
 const ENEMIES:={
+	"crow":{"label":"Crow","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
 	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
 	"doe":{"label":"Doe","sheet":"doe_turn","speed":146.,"attack":"","attack_time":0.,"palette":{}},
@@ -66,7 +67,7 @@ static func variants(id:String)->Dictionary:
 	return result
 
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
-const ORDER:=["Idle","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
+const ORDER:=["Idle","Peck","Fly","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
 var look:Dictionary={"entity":"penitent","palette":{}}
 var last:Array=[]
 var clips:Dictionary={}
@@ -219,6 +220,8 @@ func fps(clip:String)->float:
 	var id:String=look.entity
 	var count:float=clips.get(clip,1)
 	if clip==action():return count/action_time()
+	if clip=="Fly" and id=="crow":return 16.
+	if clip=="Peck" and id=="crow":return count/1.15
 	if (Kind.wildlife(id) or id=="killer_hare") and clip=="Run":return count*float(Kind.profile(id).stride)*1.5/TAU
 	if clip=="Idle":return count/(2.5 if id=="dragon" else 1.78 if id in ["cantor","penitent"] else 1.6)
 	if clip=="Idle Yawn":return count/(1.8 if id=="bear" else 1.6)

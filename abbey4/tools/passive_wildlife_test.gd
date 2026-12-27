@@ -20,8 +20,8 @@ func capture(name:String)->void:
 func run()->void:
 	var art_sheet:=Image.create_empty(8*96,6*96,false,Image.FORMAT_RGBA8)
 	art_sheet.fill(Color("38352d"))
-	for index in Kind.WILDLIFE_IDS.size():
-		var id:String=Kind.WILDLIFE_IDS[index]
+	for index in ["hare","doe","stag"].size():
+		var id:String=["hare","doe","stag"][index]
 		check(Kind.wildlife(id) and Kind.passive(id)==(id!="stag") and id in Kind.spawn_ids() and id in Rig.ids() and Kind.atlas_available(id),id+" known wildlife and registered on actual spawner / Studio")
 		var base:="res://art/%s_turn"%id
 		var metadata:Resource=load(base+".tres")
@@ -106,7 +106,7 @@ func run()->void:
 	var studio:=Studio.new()
 	root.add_child(studio)
 	await process_frame
-	for id:String in Kind.WILDLIFE_IDS:
+	for id:String in ["hare","doe","stag"]:
 		studio._set_body_type(id)
 		var expected:Array=["Idle","Run","Charge","Idle Paw"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert"] if id=="hare" else ["Idle","Run","Idle Paw"]
 		check(studio.motion_values.size()==expected.size() and expected.all(func(clip):return clip in studio.motion_values),id+" Studio exposes only authored animation list")
@@ -153,7 +153,7 @@ func run()->void:
 	check(center.is_finite(),"Actual world clear escape path available")
 	if not center.is_finite():quit(1);return
 	game.player=center
-	for id:String in Kind.WILDLIFE_IDS:
+	for id:String in ["hare","doe","stag"]:
 		game.enemies.clear()
 		var d=game.Devil.new()
 		d.pos=center+Vector2.RIGHT*(90. if id=="stag" else 64.)

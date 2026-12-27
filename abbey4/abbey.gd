@@ -634,6 +634,7 @@ func _register_obstacles() -> void:
 
 func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_depth:=0,bandit_grade_cap:=2) -> void:
 	d.creature=sprite if EnemyKind.known(sprite) else ""
+	if d.creature=="crow":d.incidental_wildlife=true
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
 	d.elite=d.dragon or d.creature=="drake"
@@ -2733,7 +2734,45 @@ func _stag_charge(d:Devil,dt:float,pace:float)->bool:
 	d.tactic_facing=d.strike
 	return true
 
+func _crow_flee(d:Devil,dt:float)->void:
+	var gap:float=d.pos.distance_to(player)
+	var flee:=gap<160. or (d.mode=="walk" and gap<235.)
+	# Keep the ordinary collision plane and never pass through a tree or
+	# dungeon wall. Small air paths can choose a clear tangent around it.
+	var Flight=preload("res://crow_flight.gd")
+	if d.mode!="walk" and not flee:
+		d.mode="idle"
+		_advance_enemy_walk(d,dt,Vector2.ZERO)
+		return
+	if d.mode!="walk":
+		d.stride=0.
+		d.mode="walk"
+	var steer:Vector2=d.tactic_facing
+	if flee:
+		var away:=player.direction_to(d.pos)
+		if away.is_zero_approx():away=Vector2.RIGHT
+		steer=Vector2.ZERO
+		for offset:float in [0.,PI/4.,-PI/4.,PI/2.,-PI/2.,PI*.75,-PI*.75]:
+			var axis:=away.rotated(offset)
+			if _actor_position_clear(d.pos+axis*12.,d.radius) and _clear_path(d.pos,d.pos+axis*12.,d.radius):
+				steer=axis
+				break
+		# Fly a committed tangent, not through an obstacle, and land if
+		# every available direction is blocked.
+		if steer.is_zero_approx():flee=false
+		else:d.tactic_facing=steer
+	if steer.is_zero_approx():steer=Vector2(d.facing,0.)
+	d.stride=Flight.advance(d.stride,dt,flee)
+	var speed:float=Flight.SPEED*float(settings.enemy_speed)*Flight.drive(d.stride)
+	_advance_enemy_walk(d,dt,steer*speed)
+	if d.stride>=Flight.FRAMES:
+		d.mode="idle"
+		d.stride=0.
+
 func _passive_wildlife(d:Devil,dt:float)->void:
+	if d.creature=="crow":
+		_crow_flee(d,dt)
+		return
 	var gap:float=d.pos.distance_to(player)
 	var flee:=gap<160. or d.mode=="walk" and gap<235.
 	if not flee:

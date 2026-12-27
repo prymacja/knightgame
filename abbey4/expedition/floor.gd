@@ -1057,7 +1057,7 @@ func _spawn() -> void:
 		foe.aetherial=int(source.get("aetherial",0))
 		foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and source.sprite=="basilisk"
 		if foe.boss_one:foe.radius=float(EnemyKind.combat_profile(foe).radius)
-		foe.incidental_wildlife=bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature)
+		foe.incidental_wildlife=foe.creature=="crow" or (bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature))
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
 		foe.hp=foe.max_hp
@@ -1260,7 +1260,7 @@ func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
 	# Bees always have a finite lifetime; floor sensing may not park
 	# one out of sight and indefinitely suspend its dispersal clock.
-	if BeeSwarm.untouchable(foe):
+	if BeeSwarm.untouchable(foe) or foe.creature=="crow":
 		super._devil(foe,dt)
 		return
 	EnemyTactics.update_wounded(foe,self)
@@ -1736,7 +1736,7 @@ func floor_title() -> String:
 
 func is_calm() -> bool:
 	for foe in enemies:
-		if foe.hp > 0.:
+		if foe.hp > 0. and foe.creature!="crow":
 			return false
 	return true
 

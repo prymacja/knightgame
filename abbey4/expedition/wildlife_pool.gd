@@ -214,6 +214,7 @@ static func radius(sprite:String)->float:
 const AMBIENT_CHANCE:={"road":12,"plains":30,"forest":38}
 const AMBIENT_SPECIES:={"road":[65,25,10],"plains":[50,32,18],"forest":[40,40,20]}
 const AMBIENT_IDS:=["hare","doe","stag"]
+const CROW_CHANCE:={"road":28,"plains":22,"forest":17}
 const ACTOR_LIMIT:=12
 
 static func is_incidental_source(foe:Dictionary)->bool:
@@ -223,7 +224,7 @@ static func primary_foes(plan:Dictionary)->Array:
 	return plan.enemies.filter(func(foe):return not is_incidental_source(foe))
 
 static func allowed_encounter_sprite(id:String)->bool:
-	return id in ALLOWED or id in AMBIENT_IDS or id=="killer_hare"
+	return id in ALLOWED or id in AMBIENT_IDS or id in ["killer_hare","crow"]
 
 static func ambient_species(rng:RandomNumberGenerator,terrain:String)->String:
 	var roll:=rng.randi_range(0,99)
@@ -238,7 +239,7 @@ static func ambient_species(rng:RandomNumberGenerator,terrain:String)->String:
 static func hare_variant(rng:RandomNumberGenerator)->String:
 	return "killer_hare" if rng.randi_range(0,99)==0 else "hare"
 
-static func place_incidental(seed_value:int,terrain:String,foes:Array,entry:Vector2,clear_area:Rect2)->Array:
+static func place_incidental(seed_value:int,terrain:String,foes:Array,entry:Vector2,clear_area:Rect2,crows:=false)->Array:
 	var remaining:=ACTOR_LIMIT-foes.size()
 	if remaining<=0 or clear_area.size.x<180. or clear_area.size.y<160.:return []
 	var rng:=_rng(seed_value,0x77696c38)
@@ -259,6 +260,10 @@ static func place_incidental(seed_value:int,terrain:String,foes:Array,entry:Vect
 		if not point.is_finite():continue
 		var species:=ambient_species(rng,terrain)
 		if species=="hare":species=hare_variant(rng)
+		# Never replace the rare aggressive easter egg. Draw the optional
+		# carrion bird after all prior draws from an independent stream.
+		if crows and species!="killer_hare" and _rng(seed_value,0x63726f77+i).randi_range(0,99)<int(CROW_CHANCE.get(terrain,22)):
+			species="crow"
 		var record:Dictionary={"id":"ambient_%d_%02d"%[seed_value,i],"position":point,"sprite":species,"kind":"wild beast","hp_scale":1.,"incidental_wildlife":species!="killer_hare"}
 		if species=="killer_hare":
 			# Broad central ground guarantees a reachable, unoccluded

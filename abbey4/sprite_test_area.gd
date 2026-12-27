@@ -528,7 +528,7 @@ func _add_action_buttons()->void:
 	var names:Array=[]
 	if enemy_preview:
 		var motions:Dictionary=preview_model.motions()
-		for action in ["Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
+		for action in ["Peck","Fly","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
@@ -654,7 +654,7 @@ func request_enemy_action(action:String)->void:
 	if not enemy_action.is_empty():
 		# A voluntary rest action never prevents a deliberate attack or
 		# another chosen clip; a committed combat clip remains protected.
-		if enemy_action.begins_with("Idle ") and action!=enemy_action:enemy_action=""
+		if (enemy_action.begins_with("Idle ") or enemy_action=="Peck") and action!=enemy_action:enemy_action=""
 		else:return
 	if enemy_preview and preview_model.look.entity=="giant_toad" and pose_clip=="Walk" and Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):
 		# A requested attack waits for the authored planted recovery.
@@ -692,8 +692,28 @@ func _clamp_enemy_position(at:Vector2)->Vector2:
 	return at.clamp(minimum,maximum)
 
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
-	if enemy_action.begins_with("Idle ") and (motion.length_squared()>.01 or guard or holding_attack):
+	if (enemy_action.begins_with("Idle ") or enemy_action=="Peck") and (motion.length_squared()>.01 or (pose_clip!="Peck" and guard) or (pose_clip!="Peck" and holding_attack)):
 		enemy_action="";enemy_pending_action=""
+	if enemy_preview and preview_model.look.entity=="crow" and enemy_action.is_empty():
+		var Flight=preload("res://crow_flight.gd")
+		elapsed+=dt
+		guard_held=false
+		var moving:=motion.length_squared()>.01
+		is_walking=moving
+		if moving or pose_clip=="Fly":
+			if moving:facing=motion.normalized()
+			if pose_clip!="Fly":enemy_move_clock=0.
+			enemy_move_clock=Flight.advance(enemy_move_clock,dt,moving)
+			if enemy_move_clock>=Flight.FRAMES:
+				pose_clip="Idle";pose_frame=0
+			else:
+				pose_clip="Fly";pose_frame=floori(enemy_move_clock)
+				player=_clamp_enemy_position(player+facing*Flight.SPEED*Flight.drive(enemy_move_clock)*dt)
+		else:
+			if aim_valid:facing=_aim()
+			pose_clip="Idle";pose_frame=posmod(floori(elapsed*preview_model.fps("Idle")),int(preview_model.motions().Idle))
+		queue_redraw()
+		return
 	if enemy_preview and Kind.wildlife(preview_model.look.entity) and enemy_action.is_empty() and not (holding_attack and preview_model.look.entity=="stag"):
 		# Wildlife locomotion never responds to a combat action; movement
 		# uses its only authored locomotion, and turns into the tangent.
@@ -731,13 +751,15 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			request_enemy_action(queued)
 	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
 	if not enemy_action.is_empty():
-		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") else float(test_settings.get("enemy_attack",1.)))
+		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") or enemy_action in ["Peck","Fly"] else float(test_settings.get("enemy_attack",1.)))
 		pose_clip=enemy_action
 		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
 		pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
 		facing=enemy_action_facing
 		var step:=0.
-		if enemy_preview and pose_clip=="Leap":
+		if enemy_preview and pose_clip=="Fly" and preview_model.look.entity=="crow":
+			step=preload("res://crow_flight.gd").SPEED*preload("res://crow_flight.gd").drive(phase*16.)
+		elif enemy_preview and pose_clip=="Leap":
 			# Same authored contact and grounded recovery split as the AI.
 			var wind:=.54
 			var contact:=7./12.
@@ -785,7 +807,9 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 				enemy_action=""
 			elif pose_clip=="Cut" and motions.has("Return"):
 				enemy_action="Return";enemy_action_elapsed=0.;enemy_action_duration=_enemy_duration("Return")
-			else:enemy_action=""
+			else:
+				if pose_clip=="Fly" and enemy_preview and preview_model.look.entity=="crow":pose_clip="Idle";pose_frame=0
+				enemy_action=""
 		queue_redraw()
 		return
 	if enemy_down:
@@ -883,7 +907,10 @@ func _draw_idle_contact(heading:int)->bool:
 func _draw_enemy_sheet(heading:int)->void:
 	if preview_model.render(pose_clip,pose_frame,heading,elapsed) or preview_texture==null:
 		preview_texture=preview_model.display_texture()
-	if preview_model.look.entity not in ["bat_swarm","bee_swarm"] and not _draw_idle_contact(heading):ContactShadow.draw(self,player)
+	if preview_model.look.entity=="crow":
+		if pose_clip!="Fly" or not preload("res://crow_flight.gd").airborne(float(pose_frame)):
+			ContactShadow.draw(self,player,4.)
+	elif preview_model.look.entity not in ["bat_swarm","bee_swarm"] and not _draw_idle_contact(heading):ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
 	var tongue:Array=[]
 	if preview_model.look.entity=="giant_toad" and pose_clip=="Strike" and not enemy_action.is_empty():

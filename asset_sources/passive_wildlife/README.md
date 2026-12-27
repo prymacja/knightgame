@@ -49,3 +49,21 @@ godot --headless --path . --script res://tools/killer_hare_art_test.gd
 ```
 
 The art audit checks every individual cell for a connected unclipped body and identical material/palette/weapon-contact alpha, exact native spawner crops, unchanged rest dimensions relative to the ordinary hare, visibly white fur and direction-appropriate red eyes, exact closed-hold attack endpoints, mouth aperture at contact, all 46 voxel tiles and actual Studio/Test and Painting contact direction registration. The successful shadow append retained all 1,284 unrelated caster tiles byte-identically.
+
+
+## Crow
+
+Original common-crow articulated geometry, not an enlarged bird raster. The silhouette uses a dark pointed bill, slender throat, curved flight-feather fans, folded wing quills, broad tail and hinged talons on an olive-charcoal palette. The same perspective and two-world-unit texel grid are used throughout. Fixed 56×56 cell, ground pivot (28,40); six Idle, twelve Peck and sixteen Fly frames in all eight directions. Fly 0–3 take off, 4–11 flap, 12–15 land. Native ground registration and physical surfaces remain fixed during lift, so the sun shadow visibly moves away from the rising body. Every model cell has corresponding pigment/spec/palette/mask, 34 physical voxel poses and 34 true mesh solar sample sets. The editable source and regeneration commands are:
+
+```sh
+blender -b --python asset_sources/passive_wildlife/bake_crow.py
+godot --headless --path abbey4 --editor --import --quit
+cd abbey4
+godot --headless --path . --script res://tools/append_bestiary_shadows.gd -- ../asset_sources/passive_wildlife/crow-shadow-manifest.json
+godot --headless --path . --script res://tools/pack_crow_solar_points.gd -- ../asset_sources/passive_wildlife
+godot --headless --path . --script res://tools/bake_bestiary_previews.gd -- --crow-only
+godot --headless --path . --script res://tools/bake_passive_wildlife_masks.gd -- --crow-only
+godot --headless --path . --script res://tools/crow_test.gd
+```
+
+All prior shared model voxel slots are retained byte-for-byte, and the Crow-only bake switches leave the ordinary mammal sheets unchanged. The test also supports the real graphical Compatibility renderer.

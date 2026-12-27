@@ -16,6 +16,11 @@
       "args": [], "expected": ["Bascinet audit:", "failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "crow_test.gd", "gpu_only": false,
+      "reason": "Eight-heading original crow poses, actual Studio and Test peck/flight, physical sun/lamp shadows, versioned passive wilderness population, calm and saved flight state.",
+      "args": [], "expected": ["Crow audit:", "0 failures"], "timeout_seconds": 180
+    },
+    {
       "script": "creator_live_preview_test.gd", "gpu_only": false,
       "reason": "Live Creator identity, exact three-direction plain-tunic appearance, small-window geometry and confirmation data.",
       "args": [], "expected": ["Creator live preview audit:", "0 failures"], "timeout_seconds": 180

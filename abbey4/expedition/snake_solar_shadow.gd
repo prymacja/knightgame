@@ -7,7 +7,13 @@ extends RefCounted
 const IDS:=["giant_snake","two_legged_snake","winged_snake","king_cobra"]
 const PATH:="res://art/snake_solar_points.res"
 static var _families:Dictionary={}
+static var _crow_poses:Array=[]
 static func points(kind:String,frame:int)->PackedByteArray:
+	if kind=="crow":
+		if _crow_poses.is_empty() and ResourceLoader.exists("res://art/crow_solar_points.res"):
+			var crow:Resource=load("res://art/crow_solar_points.res")
+			_crow_poses=crow.get_meta("poses")
+		return PackedByteArray() if _crow_poses.is_empty() else _crow_poses[clampi(frame,0,_crow_poses.size()-1)]
 	if _families.is_empty() and ResourceLoader.exists(PATH):
 		var source:Resource=load(PATH)
 		_families=source.get_meta("families")

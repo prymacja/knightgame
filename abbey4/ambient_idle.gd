@@ -5,6 +5,7 @@ extends RefCounted
 const Kind=preload("res://enemy_kind.gd")
 const OPTIONS:={
 	"cynocephalus":{"IdleYawn":1.5},
+	"crow":{"Peck":1.15},
 	"hare":{"Idle Dig":1.8,"Idle Alert":2.4},
 	"doe":{"Idle Paw":1.8},
 	"stag":{"Idle Paw":1.8},
@@ -32,7 +33,7 @@ static func _roll(d,salt:int)->float:
 
 static func _next_wait(d)->void:
 	d.idle_action_serial+=1
-	d.idle_action_wait=lerpf(7.,19.,_roll(d,1))
+	d.idle_action_wait=lerpf(2.,6.,_roll(d,1)) if family(d)=="crow" else lerpf(7.,19.,_roll(d,1))
 
 static func clear(d)->void:
 	d.idle_action_clip=""
