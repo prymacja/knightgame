@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T16:14:09+01:00 — Register the complete dungeon camp audit
+
+- Corrected the stale graphical success string for `abbey4/tools/dungeon_camp_test.gd`; actual Compatibility completed all 61 checks without failures, including the three organ-HUD assertions that increased the earlier 58-check inventory. This only changes exact runner evidence, not the test or runtime.
+
 ## 2026-12-27T16:08:52+01:00 — Shared enemy facing in camp and flight
 
 - Correct shared enemy facing on calm hearth early returns: simulate the ordinary turn clock from the physical fire bearing and use that registered heading in the seated/standing pose. Older camper saves initialize lazily again; stunned escape ticks also advance the same clock, and already-kneeling mercy actors obey the ordinary rate cap after their immediate initial kneeling turn. No changes to camp alarm, flight pathing, attack commitment or equipment. Extended `enemy_turning_test.gd` covers real camp and ordinary dormant save/re-entry, stunned flight, mercy and directional boundaries: 97/97 headless, 99/99 actual Compatibility, real camp and committed attack captures inspected. Adjacent dungeon furniture 432/432 both, flight 27/27 headless and 29/29 Compatibility, bandit 102/102 headless. Affected: `abbey4/{enemy_facing,bandit_enemy}.gd`, `expedition/floor.gd`, `tools/enemy_turning_test.gd`, enemies guide.

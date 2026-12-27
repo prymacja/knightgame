@@ -966,7 +966,7 @@
     {
       "script": "dungeon_camp_test.gd", "gpu_only": false,
       "reason": "Real Alert ignition, separate Calm camp, loot priority, registered flame and live rest transitions.",
-      "args": [], "expected": ["Dungeon camp audit: 58 checks; 0 failures"], "timeout_seconds": 300
+      "args": [], "expected": ["Dungeon camp audit: 61 checks; 0 failures"], "timeout_seconds": 300
     },
     {
       "script": "ui_performance_test.gd", "gpu_only": false,
