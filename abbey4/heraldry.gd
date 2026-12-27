@@ -15,6 +15,7 @@ static func design(id: String) -> Dictionary:
 	id = resolve(id)
 	if not _cache.has(id):
 		_cache[id] = from_image(_example(id))
+		_cache[id].base_field_dye=FIELDS[id]
 	return _cache[id]
 
 static func shield_icon(id:String) -> Texture2D:
@@ -112,6 +113,9 @@ static func register(data: Dictionary, preview:=false) -> String:
 	var tie_rng:=RandomNumberGenerator.new()
 	tie_rng.seed=hash(encoded)
 	result.simple_surcoat_dye=starter_surcoat_color({"arms":{"project":data.project}},tie_rng,result.dye)
+	var field_colors:Variant=data.project.get("colors",{})
+	var base_field:=str(field_colors.get("field","")) if field_colors is Dictionary else ""
+	result.base_field_dye=_subdued(Color(base_field)) if Color.html_is_valid(base_field) else result.simple_surcoat_dye
 	_cache[id]=result
 	return id
 

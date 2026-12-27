@@ -17,7 +17,7 @@ const GUARD_ENGAGEMENT:=88.
 const REACHES:={"sword":64.,"spear":94.,"mace":48.,"battle_axe":49.}
 const RAW_STRIKE:={"sword":12.,"spear":14.,"mace":15.,"battle_axe":13.}
 const GUARD_DURATION:=.56
-const ARMOR=["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","helmet","nasal","coif","cap"]
+const ARMOR=["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","bascinet","plumed_bascinet","helmet","nasal","coif","cap"]
 const GENERIC_CLOTHING=["tunic","hood_up","hood_down"]
 
 # Separate stable hash leaves the existing outfit and provision RNG stream

@@ -14,7 +14,8 @@ const HEAD_BASE := HOODS+["cap"]
 const DECORATIVE_HATS := ["bycocket","straw_hat","calotte","pileus_cornutus","skullcap","golden_crown"]
 const DYEABLE_HATS := ["bycocket","calotte","pileus_cornutus","skullcap"]
 const DEFAULT_DECORATIVE_HAT_COLOR:=Color("69503a")
-const HEAD_TOP := ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]+DECORATIVE_HATS
+const BASCINETS := ["bascinet","plumed_bascinet"]
+const HEAD_TOP := ["helmet","reinforced_helm","nasal","bascinet","plumed_bascinet","mitre","beekeeper_hat"]+DECORATIVE_HATS
 const HEAD_LAYERS := ["hood","coif_layer","head"]
 const JewelryArt=preload("res://jewelry_art.gd")
 const BODY_LAYERS := ["under","padding","mail_layer","chest","outer","cape"]
@@ -75,6 +76,8 @@ const ITEMS := {
 	"sword": {"label": "Sword", "slot": "right_arm", "price": 5, "description": "Enables sword attacks."},
 	"plain_shield": {"label": "Plain metal shield", "slot": "left_arm", "price": 5, "description": "Unmarked metal guard."},
 	"shield": {"label": "Heraldic metal shield", "slot": "left_arm", "price": 5, "description": "Enables guard."},
+	"bascinet": {"label":"Bascinet","slot":"head","price":7,"protection":0.24,"durability_scale":1.25,"description":"Forged pointed visor with a houndskull profile."},
+	"plumed_bascinet": {"label":"Plumed Bascinet","slot":"head","price":9,"protection":0.24,"durability_scale":1.25,"description":"A bascinet with a tall plume in the crest field tincture."},
 	"helmet": {"label": "Bucket helmet", "slot": "head", "price": 3, "protection": 0.20, "description": "Protects the head."},
 	"chestplate": {"label": "Plate armor", "slot": "chest", "price": 4, "protection": 0.30, "description": "Protects the chest."},
 	"reinforced_helm": {"label": "Fine Helmet", "slot": "head", "protection": 0.30, "durability_scale":1.6, "price": 5, "description": "Well-crafted bucket helmet with gilt lining and engraved ornament."},
@@ -361,7 +364,7 @@ const LOCKED := ["greatsword"]
 const SHIELDS := ["shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]
 const HANDS := ["","sword","spear","mace","halberd","battle_axe","torch","lantern","shield","wooden_shield","plain_shield","plain_wooden_shield","buckler","round_wooden_shield"]+CEREMONIAL_HANDS
 const RETIRED := ["greatsword","copper_ring","hood_down","cloak_up"]+LEGACY_GARMENTS
-const SHOP_STOCK := ["reinforced_helm", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS+HORSE_ITEMS+DECORATIVE_HATS
+const SHOP_STOCK := ["reinforced_helm","bascinet","plumed_bascinet", "reinforced_cuirass", "sword","shield","helmet","chestplate","tunic","gambeson","mail","surcoat","simple_surcoat","cap","coif","nasal","lantern","spear","mace","halberd","battle_axe","wooden_shield","buckler","plain_shield","plain_wooden_shield","round_wooden_shield","plain_surcoat","mitre","beekeeper_hat"]+GARMENTS+["hood_up","cape","heraldic_cape","cloak_down"]+CEREMONIAL_HANDS+HORSE_ITEMS+DECORATIVE_HATS
 
 var horse_gear:Dictionary[String,String]={"caparison":"","armor":""}
 var body: Dictionary[String, String] = {
@@ -374,9 +377,9 @@ const CONDITION_KIND := {
 	"greatsword":"Sharpness", "halberd":"Sharpness", "battle_axe":"Sharpness", "mace":"Durability", "shield":"Durability", "wooden_shield":"Durability", "plain_shield":"Durability", "plain_wooden_shield":"Durability", "round_wooden_shield":"Durability",
 	"buckler":"Durability", "gambeson":"Durability", "mail":"Durability",
 	"chestplate":"Durability", "reinforced_cuirass":"Durability", "cap":"Durability",
-	"coif":"Durability", "nasal":"Durability", "helmet":"Durability", "reinforced_helm":"Durability"
+	"coif":"Durability", "nasal":"Durability", "helmet":"Durability", "reinforced_helm":"Durability", "bascinet":"Durability", "plumed_bascinet":"Durability"
 }
-const ARMOR_PRIORITY := ["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","helmet","nasal","coif","cap"]
+const ARMOR_PRIORITY := ["reinforced_cuirass","chestplate","mail","gambeson","reinforced_helm","bascinet","plumed_bascinet","helmet","nasal","coif","cap"]
 const SHARP_ITEMS := ["sword","spear","greatsword","halberd","battle_axe"]
 const PROVISIONS := ["food","fuel","potion"]
 const TORCH_SECONDS:=180.

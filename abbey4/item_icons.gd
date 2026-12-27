@@ -40,6 +40,7 @@ const CapeArt=preload("res://cape_art.gd")
 const CloakArt=preload("res://cloak_art.gd")
 const SurcoatArt=preload("res://surcoat_art.gd")
 const Dyes=preload("res://item_dyes.gd")
+const Bascinet=preload("res://bascinet_art.gd")
 const DecorativeHat=preload("res://decorative_hat_art.gd")
 var cape_color:=CapeArt.DEFAULT_DYE
 var cloak_color:=Color("625040")
@@ -64,7 +65,7 @@ func configure(style: Dictionary) -> void:
 	var next_key := 0
 	if not next_crest.is_empty():
 		var record:=Heraldry.design(next_crest)
-		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data(),record.inventory_surcoat_charge.get_data(),record.simple_surcoat_dye])
+		next_key = hash([record.inventory_shield.get_data(),record.inventory_cape.get_data(),record.cape_field.get_data(),record.inventory_surcoat_charge.get_data(),record.simple_surcoat_dye,record.get("base_field_dye",record.simple_surcoat_dye)])
 	if next_crest!=crest or next_cloth!=cloth or next_padding!=padding_color or next_surcoat!=surcoat_color or next_hood!=hood_color or next_cape!=cape_color or next_cloak!=cloak_color or next_horse!=horse_caparison_color or next_hat!=decorative_hat_color or next_habit!=habit_color or next_key!=design_key or not configured:
 		dynamic_icons.clear()
 	crest=next_crest
@@ -126,6 +127,9 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://lute_art.gd").icon_image())
 		return icons[item]
 	if item.is_empty(): return null
+	if item in Bascinet.IDS:
+		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(Bascinet.icon_image(item,crest))
+		return dynamic_icons[item]
 	if item in DecorativeHat.IDS:
 		if not dynamic_icons.has(item):dynamic_icons[item]=ImageTexture.create_from_image(DecorativeHat.icon_image(item,decorative_hat_color))
 		return dynamic_icons[item]

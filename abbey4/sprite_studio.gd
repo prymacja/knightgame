@@ -735,7 +735,9 @@ func _ready() -> void:
 	coat_picker.select(HorseRig.Art.COATS.find(horse_model.look.coat))
 	coat_picker.item_selected.connect(func(i:int):horse_model.look.coat=HorseRig.Art.COATS[i])
 	coat_row.add_child(coat_picker)
-	if reopened_setup.is_empty() and not str(model.look.get("crest","")).is_empty():horse_model.look.crest=model.look.crest
+	if reopened_setup.is_empty() and not str(model.look.get("crest","")).is_empty():
+		horse_model.look.crest=model.look.crest
+		elderly_model.look.crest=model.look.crest
 	var cap_row:=row(horse_figure,"Caparison")
 	cap_row.add_theme_constant_override("separation",10)
 	var cap_picker:=OptionButton.new();cap_picker.name="HorseCaparison";cap_picker.custom_minimum_size.x=170
@@ -864,7 +866,7 @@ func _ready() -> void:
 	mhead.add_group("hood",head_base,_gear_names(head_base),"")
 	mhead.add_dye(self,"Cowl dye","hood_color",Rig.BASIC_SWATCHES.hood_color)
 	mhead.add_group("coif_layer",["","coif"],["None","Mail coif"],"")
-	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+Gear.DECORATIVE_HATS
+	var head_outer=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+Gear.BASCINETS+Gear.DECORATIVE_HATS
 	mhead.add_group("head",head_outer,_gear_names(head_outer),"")
 	mhead.add_dye(self,"Hat dye","decorative_hat_color",preload("res://natural_cloth.gd").SWATCHES)
 	var mbody=_layer_selector(male_clothes,"male_body","Body",model)

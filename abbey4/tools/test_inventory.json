@@ -6,6 +6,11 @@
       "args": [], "expected": ["Floor regeneration audit:", "0 failures"], "timeout_seconds": 180
     },
     {
+      "script": "bascinet_test.gd", "gpu_only": false,
+      "reason": "Native directional hounskull helmet and field-tincture plume, material and hood pairing, real shop / spawn / Equipment / Studio / Test and saved armor wear.",
+      "args": [], "expected": ["Bascinet audit:", "failures 0"], "timeout_seconds": 300
+    },
+    {
       "script": "creator_live_preview_test.gd", "gpu_only": false,
       "reason": "Live Creator identity, exact three-direction plain-tunic appearance, small-window geometry and confirmation data.",
       "args": [], "expected": ["Creator live preview audit:", "0 failures"], "timeout_seconds": 180
@@ -796,7 +801,7 @@
     {
       "script": "decorative_hat_equipment_test.gd", "gpu_only": false,
       "reason": "Actual decorative hat catalogue, spawner, Equipment, physical colors and incompatible layers across all modular human Studio/Test bodies.",
-      "args": ["--preview"], "expected": ["Decorative hat equipment audit: 372 checks, failures 0"], "timeout_seconds": 300
+      "args": ["--preview"], "expected": ["Decorative hat equipment audit: 376 checks, failures 0"], "timeout_seconds": 300
     },
     {
       "script": "cloak_inventory_test.gd", "gpu_only": false,

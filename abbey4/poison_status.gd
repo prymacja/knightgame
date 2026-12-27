@@ -49,7 +49,7 @@ const VENOMOUS:=["giant_snake","two_legged_snake","winged_snake","king_cobra"]
 # permeable whereas plate chiefly leaves gaps at joints; chestplate and
 # bucket helm together yield .08 × .65 = 5.2%. Layering still matters,
 # and a five-percent floor retains rare exposed gaps in a full outfit.
-const BITE_EXPOSURE:={"cap":.93,"gambeson":.80,"mail":.50,"coif":.80,"nasal":.72,"helmet":.65,"reinforced_helm":.55,"chestplate":.08,"reinforced_cuirass":.065}
+const BITE_EXPOSURE:={"cap":.93,"gambeson":.80,"mail":.50,"coif":.80,"nasal":.72,"helmet":.65,"reinforced_helm":.55,"bascinet":.60,"plumed_bascinet":.60,"chestplate":.08,"reinforced_cuirass":.065}
 static func bite_chance(sprite:String,inventory)->float:
 	if sprite not in VENOMOUS:return 0.
 	var chance:=1.

@@ -256,6 +256,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	frame=posmod(frame,int(MOTIONS[clip]))
 	heading=posmod(heading,8)
 	var state:Array=[clip,frame,heading,look.hash()]
+	if look.head=="plumed_bascinet":state.append(Headwear.Bascinet.plume_color(str(look.get("crest",""))))
 	if state==last: return false
 	last=state
 	pixels.fill(Color.TRANSPARENT)

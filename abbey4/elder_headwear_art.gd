@@ -5,12 +5,13 @@ extends RefCounted
 ## without transforming, scaling or modifying the Elder's body or cane.
 const Garments=preload("res://garment_art.gd")
 const Crown=preload("res://female_headwear_art.gd")
+const Bascinet=preload("res://bascinet_art.gd")
 const DecorativeHat=preload("res://decorative_hat_art.gd")
 const Wicker=preload("res://beekeeper_art.gd")
 const Rig=preload("res://wardrobe.gd")
 const FineArmor=preload("res://fine_armor_art.gd")
 const BASES:=["","hood_up","hood_down","cap"]
-const OUTER:=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+DecorativeHat.IDS
+const OUTER:=["","helmet","nasal","reinforced_helm","mitre","beekeeper_hat"]+Bascinet.IDS+DecorativeHat.IDS
 const CROWNS:=["","hennin","embroidered_cap"]
 const MAIL_MATERIAL:=Color(.29,.83,.04,1.)
 const DARK_METAL:=Color(.025,.39,.04,1.)
@@ -21,7 +22,7 @@ static func covers_hair(look:Dictionary)->bool:
 	return str(look.get("hood","")) in ["hood_up","cap"] or str(look.get("coif_layer",""))!="" or str(look.get("head","")) not in [""]+DecorativeHat.IDS or str(look.get("headwear",""))!="" or bool(look.get("veil",false))
 
 static func covers_face(look:Dictionary)->bool:
-	return str(look.get("head","")) in ["helmet","reinforced_helm","beekeeper_hat"]
+	return str(look.get("head","")) in ["helmet","reinforced_helm","beekeeper_hat"]+Bascinet.IDS
 
 # Same precedence as the adult's separate Head base/coif/outer stack.
 # Female crowns are single-piece headwear with their integrated linens.
@@ -73,7 +74,9 @@ static func paint(rig:RefCounted,n:Vector2,shoulder:Vector2,fore:Vector2)->void:
 		Crown.paint(rig,crown,n,shoulder,fore,look.get("headwear_color",Color("793b46")))
 		return
 	if coif:paint_coif(rig,n,fore)
-	if outer in ["helmet","reinforced_helm"]:
+	if outer in Bascinet.IDS:
+		Bascinet.paint(rig.pixels,rig.relief,rig.ANCHOR,n,fore,outer,str(look.get("crest","")))
+	elif outer in ["helmet","reinforced_helm"]:
 		var rows:Array=Rig.BACK if fore.y<-.4 else Rig.PROFILE if absf(fore.x)>.95 else Rig.QUARTER if absf(fore.x)>.35 else Rig.HELM
 		metal_stamp(rig,n,rows,fore)
 		if outer==FineArmor.HELMET:FineArmor.paint_stamp(rig.pixels,rig.relief,rig.ANCHOR,n,rows,1 if fore.x>=0 else -1,1.,"helmet",fore,false,false)

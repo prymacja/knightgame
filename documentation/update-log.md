@@ -7,6 +7,11 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 - expedition/expedition.gd, floor_plan_cache.gd, floor.gd and tuning.gd: regenerate the current procedural floor using a fresh persisted per-floor seed, with a fully reset encounter/prop/loot ledger and safe entry point. The cache isolates seed overrides and drops only changed cached floors when other settings are equal. The run-wide seed, other floors, inventory, health, stamina and authored Boss-1 remain intact.
 - Actual Admin command, on-disk checkpoint, different generated geometry/population, repeat regeneration, other-floor round trip and Boss-1 guard passed 13/13 headless and actual Compatibility. Classified the new regenerate_floor_test.gd in the test inventory.
 
+## 2026-12-27T11:14:00+01:00 — Beaked and plumed bascinets
+
+- Added independently painted native beaked visor helmets to `bascinet_art.gd` with matched material relief and 32px item icons. Registered both ordinary armor items in `equipment_data.gd`, `item_icons.gd`, `wardrobe.gd`, `cloak_art.gd`, `elder_headwear_art.gd`, `elderly_studio_rig.gd`, `devotional_pose.gd`, `sprite_studio.gd`, `bandit_enemy.gd`, and `poison_status.gd`. Plumed version follows the primary crest field tincture defined in `heraldry.gd`; no random wardrobe or loot changes.
+- New focused `tools/bascinet_test.gd` passed 248/248 actual Compatibility checks with native turnaround, live Equipment, Studio, detached Test and four dungeon views inspected. Existing headless decorative hat (376), item icons (1792), equipment layers (392), cloak inventory (31), cloak art (438), Elder headwear (886), Studio hair and beard (24), fine armor (21), and surcoat styles (51) audits passed. CI inventory updated, and equipment/testing guides document the items. Physical Windows GPU not separately tested.
+
 ## 2026-12-27T11:12:14+01:00 — Resize live crest and organ HUD
 
 - `abbey4/hud_art.gd` increases the fixed crest display from 64 to 76 logical pixels, the nearest even dimension to +20%, while retaining the original 128-pixel Creator source. `organ_hud.gd` uses compact 32-native-texel/64-logical-pixel rings and 24-native-texel organ poses, aligned beneath the crest center with the same two-pixel pitch. All reticles are narrower than the crest; native depletion, heartbeat, hover and name/color behavior remain intact.
@@ -220,7 +225,6 @@ abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd abbey4/bandit_enemy.gd abbey4/expedition/follower_party.gd and documentation/game-flow.md. Added six sword swings, three heavy swings and distinct stone, grass and hoof recordings. Each sound cycles through all takes before reshuffling. Step timing follows animated stride and requires actual movement. World paving and bridges use hard footfalls. Bandits and followers trigger their attacks at active frames. Checked seven sword releases, a mace and walking on the arena audio bus.
 
-
 ## 2026-12-26T01:13:00+01:00 — Blend town drains into the paving and animate murky runoff
 
 - Refine native coping and water pigment in `asset_sources/settlements/runtime_maps/drainage.py`, use varied coverage in the linked Town plan and rebuild the five affected ground chunks. Five selective runs and fourteen crossings replace eight runs and twenty-two crossings; West Gate has two drains, South High Street and Copper Lane have one, castle avenue has none. Five compact pre-shaded eight-frame ripple strips draw under actors and bridges in `abbey4/travel_view.gd`; no new lights, blockers or startup loads.
@@ -233,7 +237,6 @@ abbey4/audio, abbey4/soundscape.gd, abbey4/abbey.gd and documentation/game-flow.
 ## 2026-12-26T01:10:19+01:00 — Give specialist merchants and character creation distinct sounds
 
 abbey4/audio, abbey4/soundscape.gd, abbey4/expedition/expedition.gd abbey4/character_creator.gd abbey4/heraldry_studio.gd and documentation/game-flow.md. Shop activity follows the active trade and pauses behind settings and equipment. A purchase of at least ten gold produces a heavier coin sound. Uncorking a potion and signing a character or crest also have distinct cues. Checked all nine merchant types on an isolated Godot campaign and listened to the master capture.
-
 
 ## 2026-12-26T00:34:41+01:00 — Follow world terrain and settlement interiors in the ambient mix
 
@@ -292,35 +295,11 @@ Avoid `shine()` normalization, Fresnel and exponential calculations only when th
 
 Affected: abbey4/lantern.gdshader, abbey4/tools/lighting_zero_lobes_audit.gd and UID, documentation/{lighting,performance-gauntlet,update-log}.md.
 
-## 2026-12-25T21:02:00+01:00 — Exact native incense clip proof
-
-Use actual stage/region containment and nonintersection with walls/voids to prove fully open smoke tiles once, bypassing 144 native-centre probes only when all are known walkable. Ambiguous tiles still use the original exact clipping oracle, preserving thin walls, mesh, persistence and visual output. Four loaded-stage old/new cold mesh medians 28.904→3.777, 27.039→5.352, 30.032→4.593 and 14.639→2.583 ms; all 14,274 tile results exact, mesh/persistence identical, all 12 actual lit/pigment/material buffers byte identical. New regression 8/8 headless, 12/12 graphics; existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless. No shader, lighting or smoke appearance changes.
-
-Affected: abbey4/{abbey,incense_field,incense_runtime}.gd, abbey4/expedition/floor.gd, abbey4/tools/incense_clip_performance_test.gd and UID, abbey4/tools/test_inventory.json, documentation/{lighting,performance-gauntlet,update-log}.md.
-
 ## 2026-12-25T21:04:00+01:00 — Reuse identical local world-map masonry rotations
 
 Identical authored texture-and-angle rotations within a single overview construction now reuse immutable native texture objects (41 rotations reduced to 15 unique source-angle pairs); no cross-run mutable cache or editor state retention. Independent uncached reconstruction compares all prop pixels, origins, depth and dimensions; the complete original/new map, navigation, solid and bridge footprint SHA-256 digests are byte-for-byte identical. The paired median CPU for the 41 authored rotations was 1.700→0.653 ms; the small time win also removes 26 redundant texture allocations/readbacks per construction. All 296 exact checks, world day/night 20/20 and surface travel pass. No lighting or art modifications.
 
 Affected: abbey4/world_region.gd, abbey4/tools/world_rotation_cache_test.gd and UID, documentation/{testing,update-log}.md.
-
-## 2026-12-25T21:02:30+01:00 — Cull unrelated buildings from long settlement approach segments
-
-For long segments fully inside the settlement bounds and without a parked horse, the original sampled collision query now checks only scenery footprints intersecting its conservative bounding rectangle. The exact sample positions and occupied-footprint membership are unchanged, and near-boundary/horse/short paths keep the original monotonic escape checks. In actual Town and Village geometry, paired full vectors over 18,224 segments including exact bounds/building edges and parked-horse scenarios all match across five repetitions (22/22). Median CPU for Town ordinary 4,716 rays 61.55→18.19 ms, Village ordinary 4,396 rays 47.24→13.47 ms; parked cases unchanged in code, timings variable. Settlement contact 32/32, Village D leper approach 19/19, settlement horse 38/38; no visual changes or path replan cadence changes.
-
-Affected: abbey4/settlement_population.gd, abbey4/tools/settlement_segment_audit_test.gd and UID, documentation/{testing,update-log}.md.
-
-## 2026-12-25T21:02:50+01:00 — Reduce repeated work in exact navigation rays
-
-Hoist the invariant segment bounds and rounded wall-cross pads out of each wall/prop loop, and reject rocks only when their conservatively expanded segment bounds cannot contain the center. The precise closest-point, slab/corner, floor-region and collision decisions are unchanged. Tested the original copied predicate directly against actual standalone arena, four campaign floors including Boss-1, and all three wilderness terrains over 34,898 rays (including axis-aligned and exact rock tangent cases), with five paired full-vector runs and every exact wall/sight result. All 48 regression checks pass. Median paired CPU milliseconds per batch: arena 12.675→8.234; F1 12.202→9.115; F5 12.480→9.112; F9 11.057→8.207; Boss-1 18.529→14.187; road 21.054→11.730; plains 14.523→10.249; forest 26.106→16.081. This is diagnostic CPU work, not an FPS guarantee. Existing darkness navigation 14/14, floor performance 49/49, canid leap 87/87, mounted obstacle/charge 16/16 pass. No shader, asset or visual rules changed.
-
-Affected: abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/tools/navigation_path_audit_test.gd and UID, documentation/{testing,update-log}.md.
-
-## 2026-12-25T20:55:00+01:00 — Skip provably redundant Regent collision sweeps
-
-The unchanged three-pass capsule resolver now stops after a complete pass leaves the position exactly unchanged. All unresolved overlaps retain the previous pass limit. This removes redundant static boss collision work in route-grid initialization and actor movement without changing the route, occupancy, geometry, lighting, or persistent state. Copied-original oracle 111,525 exact Vector2 comparisons, zero differences. Dense solver median 131.5 → 71.2 ms; live instrumented Boss-1 warm entry median 485.5 → 264.5 ms (shared CPU, earlier unchanged median 407.4 ms). Existing actual floor-persistence audit 49/49. The current cached eight-floor full checkpoint remains fast (1.56 ms warm); no serialization restructuring.
-
-Affected: abbey4/north.gd, abbey4/tools/north_collision_performance_test.gd and UID, documentation/{floor-performance,testing,update-log}.md.
 
 ## 2026-12-25T21:03:00+01:00 — Audit and close related shield contact bypasses
 
@@ -329,6 +308,30 @@ Reproduced toad and bandit off-axis visible guard hits, Drake lateral extended-j
 Verification: exact prior-main audit 39 checks/8 failures; revised 40/40 headless. Across 389 tracked native/legacy lateral attack fixtures, actual moving contact witness regressions remain guarded; remaining rear directions are not granted immunity. Existing Basilisk 48, bestiary 441, wooden shield 40, bandit runtime 67, toad 38 (solo rerun), bear 57, canid 87, leaper 56, wildlife 75, serpent poison 28, bat 317, bee 354, dragon wings 249 headless; zero failures. Final real Compatibility 44/44, with separate replay captures after the deterministic witness matrix; reviewed all four actual impact scenes.
 
 Affected: abbey4/{abbey,painting,bandit_enemy,toad_tongue,basilisk_guard}.gd, abbey4/tools/{enemy_guard_contact_test,enemy_guard_geometry_fixtures}.gd, abbey4/tools/test_inventory.json, asset_sources/guard_contact_points.py, documentation/{combat,enemies,update-log}.md.
+
+## 2026-12-25T21:02:50+01:00 — Reduce repeated work in exact navigation rays
+
+Hoist the invariant segment bounds and rounded wall-cross pads out of each wall/prop loop, and reject rocks only when their conservatively expanded segment bounds cannot contain the center. The precise closest-point, slab/corner, floor-region and collision decisions are unchanged. Tested the original copied predicate directly against actual standalone arena, four campaign floors including Boss-1, and all three wilderness terrains over 34,898 rays (including axis-aligned and exact rock tangent cases), with five paired full-vector runs and every exact wall/sight result. All 48 regression checks pass. Median paired CPU milliseconds per batch: arena 12.675→8.234; F1 12.202→9.115; F5 12.480→9.112; F9 11.057→8.207; Boss-1 18.529→14.187; road 21.054→11.730; plains 14.523→10.249; forest 26.106→16.081. This is diagnostic CPU work, not an FPS guarantee. Existing darkness navigation 14/14, floor performance 49/49, canid leap 87/87, mounted obstacle/charge 16/16 pass. No shader, asset or visual rules changed.
+
+Affected: abbey4/abbey.gd, abbey4/expedition/floor.gd, abbey4/tools/navigation_path_audit_test.gd and UID, documentation/{testing,update-log}.md.
+
+## 2026-12-25T21:02:30+01:00 — Cull unrelated buildings from long settlement approach segments
+
+For long segments fully inside the settlement bounds and without a parked horse, the original sampled collision query now checks only scenery footprints intersecting its conservative bounding rectangle. The exact sample positions and occupied-footprint membership are unchanged, and near-boundary/horse/short paths keep the original monotonic escape checks. In actual Town and Village geometry, paired full vectors over 18,224 segments including exact bounds/building edges and parked-horse scenarios all match across five repetitions (22/22). Median CPU for Town ordinary 4,716 rays 61.55→18.19 ms, Village ordinary 4,396 rays 47.24→13.47 ms; parked cases unchanged in code, timings variable. Settlement contact 32/32, Village D leper approach 19/19, settlement horse 38/38; no visual changes or path replan cadence changes.
+
+Affected: abbey4/settlement_population.gd, abbey4/tools/settlement_segment_audit_test.gd and UID, documentation/{testing,update-log}.md.
+
+## 2026-12-25T21:02:00+01:00 — Exact native incense clip proof
+
+Use actual stage/region containment and nonintersection with walls/voids to prove fully open smoke tiles once, bypassing 144 native-centre probes only when all are known walkable. Ambiguous tiles still use the original exact clipping oracle, preserving thin walls, mesh, persistence and visual output. Four loaded-stage old/new cold mesh medians 28.904→3.777, 27.039→5.352, 30.032→4.593 and 14.639→2.583 ms; all 14,274 tile results exact, mesh/persistence identical, all 12 actual lit/pigment/material buffers byte identical. New regression 8/8 headless, 12/12 graphics; existing incense field 19/19, runtime 24/24 and wall/pause 15/15 headless. No shader, lighting or smoke appearance changes.
+
+Affected: abbey4/{abbey,incense_field,incense_runtime}.gd, abbey4/expedition/floor.gd, abbey4/tools/incense_clip_performance_test.gd and UID, abbey4/tools/test_inventory.json, documentation/{lighting,performance-gauntlet,update-log}.md.
+
+## 2026-12-25T20:55:00+01:00 — Skip provably redundant Regent collision sweeps
+
+The unchanged three-pass capsule resolver now stops after a complete pass leaves the position exactly unchanged. All unresolved overlaps retain the previous pass limit. This removes redundant static boss collision work in route-grid initialization and actor movement without changing the route, occupancy, geometry, lighting, or persistent state. Copied-original oracle 111,525 exact Vector2 comparisons, zero differences. Dense solver median 131.5 → 71.2 ms; live instrumented Boss-1 warm entry median 485.5 → 264.5 ms (shared CPU, earlier unchanged median 407.4 ms). Existing actual floor-persistence audit 49/49. The current cached eight-floor full checkpoint remains fast (1.56 ms warm); no serialization restructuring.
+
+Affected: abbey4/north.gd, abbey4/tools/north_collision_performance_test.gd and UID, documentation/{floor-performance,testing,update-log}.md.
 
 ## 2026-12-25T20:48:56+01:00 — Defer canid leap corridor probes until an attack is permitted
 
@@ -364,11 +367,23 @@ Verification: 25/25 focused headless, run-store 24/24, snake poison 28/28, burn 
 
 Affected: abbey4/expedition/{expedition,floor,run_store}.gd, abbey4/tools/{expedition,revive_player_test}.gd and new test UID, abbey4/tools/test_inventory.json, documentation/{playable-demo,game-flow,testing,update-log}.md.
 
+## 2026-12-25T20:24:00+01:00 — Native dropdown scrollbar outside the plain close glyph
+
+The scrolling Sprite Studio entity selector and all shared native OptionButtons now show their genuine scrollbar on the right of the unboxed 50%-opacity X, both inside the gilded rim. The outer scrollbar shares the built-in ScrollContainer Range while the original internal bar becomes noninteractive and visually transparent, preserving actual native wheel/track/drag and row selection behavior without reparenting engine-owned controls. The right gutter grows only when scrolling is present; short menus keep their existing compact geometry and no extra top block. Real long entity popup and scrolled captures inspected. Focused test exercises actual track click, native wheel, visible thumb drag, independent X closure without changing selected index, standard popup reopening API and compact short popup. The old full-height embedded popup already failed an immediate synthetic root-click reopen because it covers its own trigger; the regression uses the ordinary popup API for reopening before actual wheel and drag input, rather than silently treating that pre-existing synthetic behavior as a new failure.
+
+Affected: abbey4/menu_theme.gd, abbey4/tools/dropdown_scroll_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
+
 ## 2026-12-25T20:22:00+01:00 — Feather and project dungeon incense above the wall footprint
 
 The lingering cloud still obeys its exact physical wall-blocked concentration, but its visible volume now shares the actual projected dungeon camera eye, with a shallow 34-world-unit airborne slab and real material-height occlusion. Low wall courses can receive a faint visible foreground veil, higher masonry remains untouched, and the final 10–16 world units before physical boundaries feather rather than cut off sharply. A nearby boundary list is rebuilt only on field revisions. Outdoor smoke, animated swirl, persistence, AI costs, lighting and pigment are unchanged. Actual four-direction regression: 15/15 headless, 32/32 Compatibility, projected-edge luma jumps 0–0.0135 (sum of three normalized channels), zero new pixels in black or high masonry, and exact pigment/material/empty frames.
 
 Affected: abbey4/{incense_overlay.gdshader,incense_runtime.gd}, abbey4/tools/incense_wall_pause_test.gd and UID, abbey4/tools/test_inventory.json, documentation/{lighting,update-log}.md.
+
+## 2026-12-25T20:20:00+01:00 — One standard Escape and focus-loss pause
+
+Centralized active-GameFlow application focus-loss handling through the same authoritative expedition Paused panel used by Escape, including town, World Map and dungeon. The retired standalone arena still owns its own ordinary pause when launched without GameFlow; attached floors no longer independently open the arena tuning overlay. Focus changes leave existing menus, creator, camp, loading and outcome states intact; focus regain never resumes a paused run. Tested actual Escape buttons and full-tree focus notification against exact menu controls, font and bounds, same stage, repeated focus and existing merchant/Equipment/Navigation; real X11 desktop focus transfer also opened the same in-town panel. Captured and inspected the paired actual dungeon and town screens.
+
+Affected: abbey4/{game_flow,abbey}.gd, abbey4/expedition/expedition.gd, abbey4/tools/pause_focus_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
 
 ## 2026-12-25T20:19:30+01:00 — Contextual held censer repeats
 
@@ -378,13 +393,11 @@ Verification: standalone 22/22 headless actual gameplay checks, three independen
 
 Affected: abbey4/{abbey,censer_swing,sprite_test_area}.gd, abbey4/tools/censer_repeat_test.gd, abbey4/{Play.ps1,tools/test_inventory.json}, documentation/{combat,equipment,update-log}.md.
 
-## 2026-12-25T20:19:00+01:00 — One-hit ordinary hare hunting
+## 2026-12-25T20:19:00+01:00 — Simplified run choices and Navigation locations
 
-An actual unblocked weapon strike now kills only the ordinary passive hare, including weak worn steel, torch and the physical censer (both hands), through the existing damage/death path. Native hit masks, armor/guard, condition wear, raw meat ledger, non-damaging bashes, status and ram behavior, and the 9.5-HP Killer White Hare are unchanged. Shared ordinary follower strike damage also follows the rule for an eligible manual-spawn hare; incidental wildlife remain excluded from automatic follower targeting.
+Removed visible slot-number prefixes from empty, saved and incompatible expedition choices without changing slot order, saved identity, seed or callbacks. Navigation retains Character Creator, World Map, Town, Village D, Map editor and all dungeon floors/boss; individual specialist shops, Provisioner, Tavern, Cathedral and Hospital are entered at their ordinary settlement markers rather than through visible teleport buttons. Internal destination routing remains valid for existing saves and administration. Actual entry regression verifies all three empty labels, second-slot creation and resume and the complete visible Navigation location partition (7/7 checks).
 
-Verification: 33/33 actual headless native weapon/loot tests including all six weapons, both hands and primary/alternate modes at low condition (24 full-health targets), both censer hands, natural hare loot/save/reload, and rare killer surviving real contact. Existing ambient wildlife and censer strike suites pass. Actual graphical 34/34 including naturally generated hare loot.
-
-Affected: abbey4/{enemy_kind,abbey,censer_swing}.gd, abbey4/tools/hare_one_hit_test.gd, abbey4/{Play.ps1,tools/test_inventory.json}, documentation/{enemies,update-log}.md.
+Affected: abbey4/expedition/expedition.gd, abbey4/tuning.gd, abbey4/tools/slot_navigation_labels_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
 
 ## 2026-12-25T20:19:00+01:00 — Restore pause-menu clicks during censer swings
 
@@ -392,25 +405,13 @@ A committed censer swing previously consumed mouse attack/guard presses even whi
 
 Affected: abbey4/abbey.gd, abbey4/tools/incense_pause_click_test.gd, abbey4/tools/test_inventory.json, documentation/{game-flow,update-log}.md.
 
+## 2026-12-25T20:19:00+01:00 — One-hit ordinary hare hunting
 
+An actual unblocked weapon strike now kills only the ordinary passive hare, including weak worn steel, torch and the physical censer (both hands), through the existing damage/death path. Native hit masks, armor/guard, condition wear, raw meat ledger, non-damaging bashes, status and ram behavior, and the 9.5-HP Killer White Hare are unchanged. Shared ordinary follower strike damage also follows the rule for an eligible manual-spawn hare; incidental wildlife remain excluded from automatic follower targeting.
 
-## 2026-12-25T20:24:00+01:00 — Native dropdown scrollbar outside the plain close glyph
+Verification: 33/33 actual headless native weapon/loot tests including all six weapons, both hands and primary/alternate modes at low condition (24 full-health targets), both censer hands, natural hare loot/save/reload, and rare killer surviving real contact. Existing ambient wildlife and censer strike suites pass. Actual graphical 34/34 including naturally generated hare loot.
 
-The scrolling Sprite Studio entity selector and all shared native OptionButtons now show their genuine scrollbar on the right of the unboxed 50%-opacity X, both inside the gilded rim. The outer scrollbar shares the built-in ScrollContainer Range while the original internal bar becomes noninteractive and visually transparent, preserving actual native wheel/track/drag and row selection behavior without reparenting engine-owned controls. The right gutter grows only when scrolling is present; short menus keep their existing compact geometry and no extra top block. Real long entity popup and scrolled captures inspected. Focused test exercises actual track click, native wheel, visible thumb drag, independent X closure without changing selected index, standard popup reopening API and compact short popup. The old full-height embedded popup already failed an immediate synthetic root-click reopen because it covers its own trigger; the regression uses the ordinary popup API for reopening before actual wheel and drag input, rather than silently treating that pre-existing synthetic behavior as a new failure.
-
-Affected: abbey4/menu_theme.gd, abbey4/tools/dropdown_scroll_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
-
-## 2026-12-25T20:20:00+01:00 — One standard Escape and focus-loss pause
-
-Centralized active-GameFlow application focus-loss handling through the same authoritative expedition Paused panel used by Escape, including town, World Map and dungeon. The retired standalone arena still owns its own ordinary pause when launched without GameFlow; attached floors no longer independently open the arena tuning overlay. Focus changes leave existing menus, creator, camp, loading and outcome states intact; focus regain never resumes a paused run. Tested actual Escape buttons and full-tree focus notification against exact menu controls, font and bounds, same stage, repeated focus and existing merchant/Equipment/Navigation; real X11 desktop focus transfer also opened the same in-town panel. Captured and inspected the paired actual dungeon and town screens.
-
-Affected: abbey4/{game_flow,abbey}.gd, abbey4/expedition/expedition.gd, abbey4/tools/pause_focus_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
-
-## 2026-12-25T20:19:00+01:00 — Simplified run choices and Navigation locations
-
-Removed visible slot-number prefixes from empty, saved and incompatible expedition choices without changing slot order, saved identity, seed or callbacks. Navigation retains Character Creator, World Map, Town, Village D, Map editor and all dungeon floors/boss; individual specialist shops, Provisioner, Tavern, Cathedral and Hospital are entered at their ordinary settlement markers rather than through visible teleport buttons. Internal destination routing remains valid for existing saves and administration. Actual entry regression verifies all three empty labels, second-slot creation and resume and the complete visible Navigation location partition (7/7 checks).
-
-Affected: abbey4/expedition/expedition.gd, abbey4/tuning.gd, abbey4/tools/slot_navigation_labels_test.gd and UID/test_inventory.json, documentation/{game-flow,testing,update-log}.md.
+Affected: abbey4/{enemy_kind,abbey,censer_swing}.gd, abbey4/tools/hare_one_hit_test.gd, abbey4/{Play.ps1,tools/test_inventory.json}, documentation/{enemies,update-log}.md.
 
 ## 2026-12-25T20:18:28+01:00 — Accessory-free Sprite Studio and Test
 
@@ -556,17 +557,17 @@ The near wing was composited before the final arms, shield and held weapon, allo
 
 Affected: abbey4/{angel_art,wardrobe}.gd, abbey4/tools/{angel_equipment_occlusion_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
 
-## 2026-12-25T18:24:00+01:00 — Angel's native white self-light
-
-The detached Angel now illuminates its own actual body, clothing, wings and equipment pixels, in addition to the existing white ground field. A broad neutral-white material-aware fill and bounded highlight shoulder use the original native pigment/reflectivity/gloss plate without modifying the Wardrobe art, alpha, independently luminous flame pixels, or ordinary-body render branches. Native pitch and steady intensity are unchanged across motion, heading and time. The actual Test before/after pair brightened 906/933 occupied opaque native body texels, with mean luminance lift 0.1233; all 14,716 changed display pixels were within the actor, zero outside. Ordinary Studio/Test display pigment stayed byte-identical; illumination stayed identical after 40 seconds. Headless 12/12 and Compatibility 26/26, including 32 native all-heading motion samples. No campaign/global shader changes. Integrated with the profile halo correction: native art 1,891/1,891, halo compositor 113/113, actual Studio/Test 70/70 in both run modes; self-light 12/12 headless and 26/26 Compatibility. Captured 408 actual Test animation frames across wing, ordinary combat and devotional/lute actions, and visually inspected the finished directional sequences with the native grid preserved.
-
-Affected: abbey4/{angel_light,sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_light_test.gd, documentation/{lighting,update-log}.md.
-
 ## 2026-12-25T18:24:00+01:00 — Visible Angel profile halo
 
 In exact east/west profile the solid gold edge of the disc was obscured entirely by the extended near wing (and barely visible when folded). The edge now sits slightly higher and farther toward the occiput and shares the head's compositing plane: behind the head, above projected wing roots. Frontal, diagonal and rear depth rules remain unchanged. Actual native profile renders with and without helmet show the same readable narrow gold edge folded and extended. Added sixteen final composited material-coverage checks for standing, walking, open and flapping wings in the two profiles and two outfits; headless halo audit 113/113, native art 1,891/1,891, detached Studio 70/70.
 
 Affected: abbey4/{angel_art,wardrobe}.gd, abbey4/tools/{angel_halo_layering_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T18:24:00+01:00 — Angel's native white self-light
+
+The detached Angel now illuminates its own actual body, clothing, wings and equipment pixels, in addition to the existing white ground field. A broad neutral-white material-aware fill and bounded highlight shoulder use the original native pigment/reflectivity/gloss plate without modifying the Wardrobe art, alpha, independently luminous flame pixels, or ordinary-body render branches. Native pitch and steady intensity are unchanged across motion, heading and time. The actual Test before/after pair brightened 906/933 occupied opaque native body texels, with mean luminance lift 0.1233; all 14,716 changed display pixels were within the actor, zero outside. Ordinary Studio/Test display pigment stayed byte-identical; illumination stayed identical after 40 seconds. Headless 12/12 and Compatibility 26/26, including 32 native all-heading motion samples. No campaign/global shader changes. Integrated with the profile halo correction: native art 1,891/1,891, halo compositor 113/113, actual Studio/Test 70/70 in both run modes; self-light 12/12 headless and 26/26 Compatibility. Captured 408 actual Test animation frames across wing, ordinary combat and devotional/lute actions, and visually inspected the finished directional sequences with the native grid preserved.
+
+Affected: abbey4/{angel_light,sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_light_test.gd, documentation/{lighting,update-log}.md.
 
 ## 2026-12-25T18:18:00+01:00 — Correct obsolete garment regression fixture
 
@@ -626,31 +627,23 @@ Final integrated headless: settlement 88/88, hiring 287/287, native Angel 1,463/
 
 Affected: abbey4/{wardrobe,sprite_test_area}.gd, abbey4/tools/{angel_studio_test.gd,test_inventory.json}, documentation/{testing,playable-demo,world-travel-camp,update-log}.md.
 
-## 2026-12-25T17:41:10+01:00 — Angel Sprite Studio and playable wing actions
-
-Added Angel as a separately remembered wardrobe type with pale default skin, fixed very-long male hair and named white/yellow/orange swatches. Retains the male equipment, weapon and ordinary motion choices as well as native spread, fold, flap and open-wing previews. The Test area's wing buttons use finite and reversible motion transitions; a folded flap first spreads, the flap holds its open endpoint, and normal movement/guard/strike/jump interrupts the pose cleanly without altering the campaign. Verified actual Navigation → Studio → Test, native material/pose endpoint matches, UI selectors, persistence, animations, and actual rendered preview and Test captures: 63/63 headless and 63/63 Compatibility; neighboring entity Studio 199/199, studio setup 20/20, Cynocephalus Studio 15/15, devotional 1,961/1,961, decorative hat equipment 253/253, hair/beard 24/24 and equipment preview 146/146 headless. Native Angel art is recorded in its separate companion pass.
-
-Affected: abbey4/{sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_studio_test.gd and UID/test_inventory.json, documentation/{equipment,testing,update-log}.md.
-
 ## 2026-12-25T17:42:07+01:00 — Native modular Angel art and rig
 
 Added the five-native-pixel taller male Angel with existing modular male equipment and poses, forced long hair in three approved colours, and articulated directional paired wings/halo. Refined grounded folded feathers and true-profile depth, tapered open primary feathers, rear translucent disc and paired material registration through iterative native scrutiny. Native audit 1,463/1,463 headless and Compatibility, including exact Cynocephalus-height body comparison and all-direction feather/halo/pose checks. Adjacent Cynocephalus height 10/10, Devotional 1,961/1,961, Studio hair/beard 24/24, and Cloak 438/438 headless.
 
 Affected: abbey4/{angel_art,wardrobe}.gd, abbey4/tools/{angel_art_test.gd,test_inventory.json}, documentation/{clothing,update-log}.md.
 
+## 2026-12-25T17:41:10+01:00 — Angel Sprite Studio and playable wing actions
+
+Added Angel as a separately remembered wardrobe type with pale default skin, fixed very-long male hair and named white/yellow/orange swatches. Retains the male equipment, weapon and ordinary motion choices as well as native spread, fold, flap and open-wing previews. The Test area's wing buttons use finite and reversible motion transitions; a folded flap first spreads, the flap holds its open endpoint, and normal movement/guard/strike/jump interrupts the pose cleanly without altering the campaign. Verified actual Navigation → Studio → Test, native material/pose endpoint matches, UI selectors, persistence, animations, and actual rendered preview and Test captures: 63/63 headless and 63/63 Compatibility; neighboring entity Studio 199/199, studio setup 20/20, Cynocephalus Studio 15/15, devotional 1,961/1,961, decorative hat equipment 253/253, hair/beard 24/24 and equipment preview 146/146 headless. Native Angel art is recorded in its separate companion pass.
+
+Affected: abbey4/{sprite_studio,sprite_test_area}.gd, abbey4/tools/angel_studio_test.gd and UID/test_inventory.json, documentation/{equipment,testing,update-log}.md.
+
 ## 2026-12-25T17:41:00+01:00 — Basilisk registration and authored Boss-1 encounter
 
 Integrated the user's exact pushed Basilisk pigment/material/palette atlas (400 unchanged native frames), matching contact mask, 64 Idle preview cells, and 50 source voxel tiles. Every preceding 1,234 shadow tile remained byte-identical. One Basilisk has a separate persistent ID in Boss-1; the existing Amphisbaena and procedural pools are unchanged. Studio and Test use the native 8-heading motion bank; expanded the preview stage for oversized native poses without reducing pixel pitch. Shared attack windup/recovery uses the authored frame 8 bite; no new speculative powers. Verified actual Campaign Navigation, clear spawn site, strike/contact, native shadow, save/death/revisit, and actual Boss-1 captures (32/32 headless, 35/35 Compatibility); original Boss-1 27/27, bestiary integration 423/423, all-entity Studio 188/188 over 19,152 poses headless. No Windows execution was possible on the disconnected desktop.
 
 Affected: abbey4/{enemy_kind,enemy_studio_rig,sprite_studio}.gd, expedition/boss_one_layout.gd, art/{basilisk_turn*,enemy_shadow_voxels.res}, tools/{basilisk_test,bestiary_integration_test}.gd, tools/test_inventory.json, asset_sources/{basilisk/shadow-manifest.json,enemy_shadows/README.md}, documentation/{enemies,dungeon,update-log}.md.
-
-## 2026-12-25T17:40:00+01:00 — Hireable town Bard and camp Music
-
-One of the ten town burghers is now the seventh hireable candidate, a noncombatant male Bard with a historical given name, one of six musician cognomens, Music alone, and fine natural-dyed tunic plus contrasting feathered bycocket. Town remains 35 including five knights (one hireable); Village and Village D counts/rosters unchanged. The Bard's hire entry and wandering actor share the same identity/appearance; successful hiring removes him from the town. Camp uses the native eight-frame seated lute presentation in both surface/dungeon, with union-mask seat reservation and prelit frame cache for surface camps. Music raises saved party morale by 0.1 per successfully completed assigned overnight performance (neutral 0.5, maximum 1), separate from affinity and with no combat statistic modifier yet; failed saves roll back. Restoring legacy hired priests/monks normalizes only the tonsure/beard/hair fields.
-
-Focused evidence with companion native lute renderer: 287/287 headless recruitment/actual field and dungeon camp checks (including legacy clergy migration), 287/287 graphical before the final additional migration assertion, settlement 87/87, camp actions 126/126, cauldron 33/33 headless and 34/34 graphical without screenshot assertions. Full-party eight-frame Bard pose masks clear all seated actors and cauldron rods. Actual Tavern, field and dungeon images inspected; additional preview-mode CI verification is separate.
-
-Affected: abbey4/{settlement_wardrobes,settlement_population,surface_camp}.gd, abbey4/expedition/{follower_roster,follower_party,expedition,run_store,camp_rules}.gd, abbey4/tools/{follower_roster_test,settlement_population_test,camp_actions_test,camp_cauldron_test,mount_formation_test}.gd, abbey4/tools/test_inventory.json, documentation/{followers,world-map,update-log}.md.
 
 ## 2026-12-25T17:40:20+01:00 — Native medieval lute and two playing motions
 
@@ -661,6 +654,14 @@ Verification: dedicated Lute art 155/155 headless and 159/159 actual Compatibili
 Reference: Metropolitan Museum of Art, [The Lute](https://www.metmuseum.org/essays/the-lute).
 
 Affected paths: abbey4/{lute_art,wardrobe,item_icons,sprite_studio,sprite_test_area}.gd, abbey4/tools/{lute_art_test.gd,test_inventory.json}, documentation/{equipment,update-log}.md.
+
+## 2026-12-25T17:40:00+01:00 — Hireable town Bard and camp Music
+
+One of the ten town burghers is now the seventh hireable candidate, a noncombatant male Bard with a historical given name, one of six musician cognomens, Music alone, and fine natural-dyed tunic plus contrasting feathered bycocket. Town remains 35 including five knights (one hireable); Village and Village D counts/rosters unchanged. The Bard's hire entry and wandering actor share the same identity/appearance; successful hiring removes him from the town. Camp uses the native eight-frame seated lute presentation in both surface/dungeon, with union-mask seat reservation and prelit frame cache for surface camps. Music raises saved party morale by 0.1 per successfully completed assigned overnight performance (neutral 0.5, maximum 1), separate from affinity and with no combat statistic modifier yet; failed saves roll back. Restoring legacy hired priests/monks normalizes only the tonsure/beard/hair fields.
+
+Focused evidence with companion native lute renderer: 287/287 headless recruitment/actual field and dungeon camp checks (including legacy clergy migration), 287/287 graphical before the final additional migration assertion, settlement 87/87, camp actions 126/126, cauldron 33/33 headless and 34/34 graphical without screenshot assertions. Full-party eight-frame Bard pose masks clear all seated actors and cauldron rods. Actual Tavern, field and dungeon images inspected; additional preview-mode CI verification is separate.
+
+Affected: abbey4/{settlement_wardrobes,settlement_population,surface_camp}.gd, abbey4/expedition/{follower_roster,follower_party,expedition,run_store,camp_rules}.gd, abbey4/tools/{follower_roster_test,settlement_population_test,camp_actions_test,camp_cauldron_test,mount_formation_test}.gd, abbey4/tools/test_inventory.json, documentation/{followers,world-map,update-log}.md.
 
 ## 2026-12-25T17:37:40+01:00 — Beardless clerical tonsures
 
@@ -696,7 +697,6 @@ Verification with companion native hat rigs/registry: settlement 66/66 headless,
 
 Affected paths: abbey4/{settlement_wardrobes,settlement_population}.gd, abbey4/expedition/follower_roster.gd, abbey4/tools/{settlement_population_test,follower_roster_test,natural_cloth_test,disease_status_hud_test,leper_village_test,stinky_status_test,surface_party_test}.gd, abbey4/tools/test_inventory.json, abbey4/Play.ps1, documentation/{world-map,playable-demo,update-log}.md.
 
-
 ## 2026-12-25T17:08:03+01:00 — Five native historical decorative hats
 
 Authored a feathered bycocket, fixed woven straw hat, low calotte, rounded-brim pointed pileus cornutus and close ear-covering skullcap with eight natural dye options except straw. Separate 32×32 native inventory icons use matching pigment and no enlarged actor pixels. Male/female/Elder/skeleton rigs use their solved head anchors through movement, resting, handed reflection and supported prostration/reassembly. The feather keeps its actual anatomical side and fixed screen-light direction even when a weapon reverses the canonical rig. Visibly exposed lower hair and beards remain beneath fitted headwear; the hood-down cowl remains compatible, and Cynocephalus anatomy is unchanged. Iteration emphasized a round folded brim with compact pointed knob, sculpted icon highlights, and removed a single feather-tip cell that became disconnected during the deep western bow. The pre-existing unhat female rear-quarter deep-bow body separation is unchanged; the audit verifies all hatted components attach to actual underlying body art. Historical sources and native material workflow recorded in clothing guide.
@@ -713,22 +713,11 @@ Verification: 253/253 dedicated headless and actual Compatibility with companion
 
 Affected paths: abbey4/{equipment_data,equipment,item_dyes,item_icons,sprite_studio,studio_layer_dropdown}.gd, abbey4/expedition/expedition.gd; abbey4/tools/{decorative_hat_equipment_test.gd,decorative_hat_equipment_test.gd.uid,test_inventory.json}; documentation/{equipment,testing,update-log}.md.
 
-
 ## 2026-12-25T16:51:37+01:00 — Expanded wilderness arenas and asynchronous encounter picker
 
 New wilderness encounters version their bounds to ~2x ground area (1632 x 1008), reserve 940 x 500 prop-clear middle plus collision margin and preserve old deterministic saved arenas. Move imported texture reads and exact ground-image creation off the picker callback; staged main-thread script warmup avoids known engine leaks, exact terrain worker cache and cooperative cancellation preserve seed/state. Warm tree solar masks incrementally without changing lighting. Actual cold CPU sync load was 1159.6ms; new callback <0.5ms, staged cold peak 196–255ms headless; prepared fresh 52–163ms CPU, 200ms Mesa forest. Cold software shader compilation remains driver dependent (14.44s uncached, 0.94s cached first frame); no claim it is eliminated. Actual regression 26/26 headless and 26/26 Mesa; 240 legacy plans and three untouched terrain pigment buffers exact, central clearance verified over 240 new plans. Updated real picker test waits and bounds checks. Final integrated 23/23 actual graphical and 23/23 headless without reference args; the asynchronous regression waits by elapsed wall time (not fixed-fps headless iteration count) so slow IO cannot falsely time out.
 
 Affected paths: abbey4/expedition/{expedition.gd,wilderness_bounds.gd,wilderness_layout.gd,wilderness_floor.gd,wilderness_art.gd,wilderness_preparation.gd}; abbey4/tools/arena_expansion_test.gd and the shared encounter-picker regressions; documentation/wilderness-encounters.md.
-
-
-## 2026-12-25T16:49:03+01:00 — Correct mounted far polearm and clerical profile depth
-
-West/right-hand spear and halberd, plus their east/left-hand counterparts, now disappear only where the actual horse head occludes their final visible pigment. An additive 128-cell mask uses original horse geometry and each registered tack/barding combination, with the original horse pigment and material verified byte-identical by the bake. The tiny intersection pass copies actual equipped color and material, including visible hood ownership when supplied; unchanged rider/horse poses reuse textures, source cache is separate from the gear atlas cache, all other views and near shields retain their original layering. World/town/village and arena share the same logic. Croziers in west/right-hand or east/left-hand views restore only previously visible upper shaft cells covered by final head/mitre paint. Reproduced 20 missing-shaft mitre poses before the correction; all 60 profile Idle/Walk/AtEase and headwear variants now retain exact upper staff art.
-
-Headless mounted-depth 12/12, native paired 3,184 far polearm overlap cells and 4,801 existing shield overlap cells; final Compatibility mounted-depth 16/16, including paired framebuffer changes confined to 14 ink/material cells west and 16 east, both actual sustained charge headings/cache reuse, and both actual equipped settlement profiles. Clerical hands 723/723 headless and 738/738 graphical; mounted charge 55/55 graphical with all handed headings; horse gear art 21/21 graphical. Actual arena, town, held charge and Studio screenshots visually reviewed. No gameplay or lighting algorithm changes.
-
-Affected: abbey4/{wardrobe,horse_art,painting,travel_view}.gd, abbey4/art/horse_profile_depth.png and import, abbey4/tools/{mounted_shield_foreground_test,clerical_hand_test}.gd and test_inventory.json, asset_sources/horse/{bake,bake_gear,bake_profile_depth}.py, documentation/{equipment,horse,update-log}.md.
-
 
 ## 2026-12-25T16:49:20+01:00 — Full caparison hood and field-only heraldry; horse armor inventory art
 
@@ -738,6 +727,13 @@ Verification: 24/24 headless horse gear checks, all 584 hood/combined cells with
 
 Affected paths: asset_sources/horse/{bake_gear.py,Horse-gear.blend,gear-audit.json}, abbey4/art/horse_gear_{cloth,armor_over_cloth,shadow_cloth,shadow_both}.png, abbey4/horse_gear_art.gd, abbey4/tools/horse_gear_art_test.gd, documentation/horse.md.
 
+## 2026-12-25T16:49:03+01:00 — Correct mounted far polearm and clerical profile depth
+
+West/right-hand spear and halberd, plus their east/left-hand counterparts, now disappear only where the actual horse head occludes their final visible pigment. An additive 128-cell mask uses original horse geometry and each registered tack/barding combination, with the original horse pigment and material verified byte-identical by the bake. The tiny intersection pass copies actual equipped color and material, including visible hood ownership when supplied; unchanged rider/horse poses reuse textures, source cache is separate from the gear atlas cache, all other views and near shields retain their original layering. World/town/village and arena share the same logic. Croziers in west/right-hand or east/left-hand views restore only previously visible upper shaft cells covered by final head/mitre paint. Reproduced 20 missing-shaft mitre poses before the correction; all 60 profile Idle/Walk/AtEase and headwear variants now retain exact upper staff art.
+
+Headless mounted-depth 12/12, native paired 3,184 far polearm overlap cells and 4,801 existing shield overlap cells; final Compatibility mounted-depth 16/16, including paired framebuffer changes confined to 14 ink/material cells west and 16 east, both actual sustained charge headings/cache reuse, and both actual equipped settlement profiles. Clerical hands 723/723 headless and 738/738 graphical; mounted charge 55/55 graphical with all handed headings; horse gear art 21/21 graphical. Actual arena, town, held charge and Studio screenshots visually reviewed. No gameplay or lighting algorithm changes.
+
+Affected: abbey4/{wardrobe,horse_art,painting,travel_view}.gd, abbey4/art/horse_profile_depth.png and import, abbey4/tools/{mounted_shield_foreground_test,clerical_hand_test}.gd and test_inventory.json, asset_sources/horse/{bake,bake_gear,bake_profile_depth}.py, documentation/{equipment,horse,update-log}.md.
 
 ## 2026-12-25T16:47:34+01:00 — Mounted obstacle recovery and held charge profiling
 
@@ -749,7 +745,6 @@ Verification: expanded focused 16/16 headless, expanded 16/16 real Compatibility
 
 Affected paths: abbey4/expedition/wilderness_floor.gd, abbey4/{painting,wardrobe}.gd, abbey4/tools/{mounted_obstacle_perf_test.gd,mounted_obstacle_perf_test.gd.uid,test_inventory.json}, documentation/{horse,update-log}.md.
 
-
 ## 2026-12-25T16:47:20+01:00 — Item Spawner color picker and physical garment dyes
 
 Right-clicking a dyeable catalogue item opens a compact adjacent golden-rimmed color chooser, native 32-pixel preview and Add button. Selecting Add grants one distinct item with the chosen pigment; clicking another item closes the box. Existing normal and Ctrl-stack grants stay unchanged. Natural garments, gambeson and habit use their authored color choices; heraldic items keep their crest-derived patterns. Dyes travel with exact physical items and reserve aliases through equipment, state toggles, quick loadouts, save/restore and dungeon loot recovery, preventing a new colored spare from altering the currently worn item. Native tunic/gambeson recoloring retains belt and metal pixels. The Horse EQ box gains six pixels of internal spacing per side, visible names become Caparison and Barding, and equipment hover omits redundant hand-slot, sharpness, weapon damage, price and resale (actual shop prices and mechanics remain unchanged).
@@ -757,7 +752,6 @@ Right-clicking a dyeable catalogue item opens a compact adjacent golden-rimmed c
 Verification: dedicated 104/104 headless and actual Compatibility, real right-click/preview/Add and dungeon drop/recovery; compact panel and Horse EQ 1280×720 captures inspected. Item Spawner quantity 17/17, inventory/spawner integration 0 failures, right-click 138/138, cloak 31/31, horse EQ 41/41 headless and 42/42 graphical, loadout 159/159, hood 486/486, cape 202/202 and loot/drop 45/45. Existing icon audit fixed obsolete raised-cloak duplicate expectation and explicitly verifies state toggle/distinct icon in live Equipment, 1,754 checks with zero failures.
 
 Affected paths: abbey4/{item_dyes,item_icons,equipment_data,equipment,camp_follower_inventory,quick_loadouts,tuning,sprite_studio}.gd and new item_dyes UID; abbey4/expedition/{expedition,run_store}.gd; abbey4/tools/{spawner_dye_test.gd,spawner_dye_test.gd.uid,item_icons_test.gd,test_inventory.json}; documentation/{equipment,testing,update-log}.md.
-
 
 ## 2026-12-25T16:45:03+01:00 — Fit the cloak hood to the wicker screen and enclose shoulder seams
 
@@ -839,14 +833,6 @@ Headless Cynocephalus 949/949; scheduler 13/13; garment 524/524; Elder headwear 
 
 Affected: abbey4/{ambient_idle,cynocephalus_art,elder_headwear_art,elderly_studio_rig,garment_art}.gd, abbey4/tools/{ambient_idle_test,cynocephalus_idle_test,elder_clergy_test,elder_headwear_test,garment_test}.gd, documentation/{clothing,cynocephalus-studio,update-log}.md.
 
-## 2026-12-25T15:10:27+01:00 — Cloak inventory, attached hood and dye controls
-
-One canonical cloak shop/spawner listing equips in the outer Body layer, using attached hood raised/lowered IDs and a separate natural dye. Equipping either cloak state safely stows cowl and cape, and equipping either incompatible garment reverses that replacement. Raising the hood stows a mitre, while ordinary helmet/coif/cap protection stays equipped. A mitre may be worn with the lowered cloak. Single right-click toggles the hood; Ctrl-right/rapid double right equips or stows without toggling; Shift-right displays the eight native-color swatches. The actual tooltip identifies hood state and dye shortcut. Hoodie state and dye checkpoint with rollback on write failure; separate stored physical copies retain their own hood state; presets resolve the same owned cloak through hood changes.
-
-Verification: dedicated 31/31 headless and actual Compatibility with companion cloak art, blue raised cloak EQ preview and tooltip inspected; existing right-click 138/138, layers 392/392, hood 486/486, cape 202/202 and loadout 159/159 passed headlessly.
-
-Affected paths: abbey4/{equipment_data,equipment,item_icons,quick_loadouts,game_flow}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{cloak_inventory_test.gd,cloak_inventory_test.gd.uid,test_inventory.json}, documentation/{equipment,testing,update-log}.md.
-
 ## 2026-12-25T15:11:31+01:00 — Horse equipment ownership and attached EQ panel
 
 Registered normal and heraldic caparisons (8/12 gold) and horse armor (45 gold) as unique Armorer and spawner stock. The owned horse receives two separate saved slots, shown in a small attached left panel: cloth above, armor below; both squares snap compatible gear to the correct layer. Plain cloth uses the eight natural dye swatches. The existing inventory draft transaction handles swaps, physical reserve copies, stowing and ground/discard transfers. Legacy saves migrate to empty horse slots; explicit modern loadouts atomically include horse equipment, old presets leave it unchanged. The separate armor predicate leaves human damage multipliers untouched.
@@ -855,6 +841,14 @@ Verification: 41/41 focused headless including actual Armorer purchases, real Eq
 
 Affected paths: abbey4/{equipment,equipment_data,game_flow,quick_loadouts}.gd, abbey4/expedition/run_store.gd, abbey4/tools/{horse_equipment_test.gd,horse_equipment_test.gd.uid,test_inventory.json}, documentation/{horse,equipment,update-log}.md.
 
+## 2026-12-25T15:10:27+01:00 — Cloak inventory, attached hood and dye controls
+
+One canonical cloak shop/spawner listing equips in the outer Body layer, using attached hood raised/lowered IDs and a separate natural dye. Equipping either cloak state safely stows cowl and cape, and equipping either incompatible garment reverses that replacement. Raising the hood stows a mitre, while ordinary helmet/coif/cap protection stays equipped. A mitre may be worn with the lowered cloak. Single right-click toggles the hood; Ctrl-right/rapid double right equips or stows without toggling; Shift-right displays the eight native-color swatches. The actual tooltip identifies hood state and dye shortcut. Hoodie state and dye checkpoint with rollback on write failure; separate stored physical copies retain their own hood state; presets resolve the same owned cloak through hood changes.
+
+Verification: dedicated 31/31 headless and actual Compatibility with companion cloak art, blue raised cloak EQ preview and tooltip inspected; existing right-click 138/138, layers 392/392, hood 486/486, cape 202/202 and loadout 159/159 passed headlessly.
+
+Affected paths: abbey4/{equipment_data,equipment,item_icons,quick_loadouts,game_flow}.gd, abbey4/expedition/expedition.gd, abbey4/tools/{cloak_inventory_test.gd,cloak_inventory_test.gd.uid,test_inventory.json}, documentation/{equipment,testing,update-log}.md.
+
 ## 2026-12-25T14:58:00+01:00 — Censer charge runtime and candle-class lighting
 
 Held switched-on censer charges now follow the actual campaign calendar: one charge lasts one full day of use, including accelerated overland travel, normal dungeon/town/encounter time and daylight smoke. Menu pauses, stowed or throwing hands, and camp time skips do not burn fuel. The same charge gate controls particle births and peaceful hive exposure; spent/disabled vessels neither disperse bees nor light the player. A lit censer with no other lit equipment uses the preexisting 94-unit, 0.38-power centered candle falloff plus attenuated local body reflection. A torch or enabled lantern supersedes the censer source, including a mounted lantern, without removing its smoke. Normal lighting remains on the existing shader branch and daylight suppresses artificial arena light as before.
@@ -862,6 +856,12 @@ Held switched-on censer charges now follow the actual campaign calendar: one cha
 Verification: candle runtime 23/23 headless and 26/26 Compatibility; actual normal torch framebuffer comparison changes only 36 local smoke pixels in a 7×7 box, no surrounding lighting difference. Actual candle relative to torch: 4,582 vs 37,585 pixels above minimal intensity threshold. Live hive smoke audit 1,392/1,392 headless, 1,401/1,401 Compatibility; inventory 54/54, ordinary player area lighting 864 poses zero failures, hero self-light 2,818/2,818, ground light 110/110, lantern toggle 1,089/1,089, outdoor night 8/8, clerical art 722/722 and ambient scheduler 11/11 headless. Both natural hive types and dungeon snapshots inspected.
 
 Affected paths: abbey4/{abbey,painting,censer_smoke,enemy_tactics,travel_view}.gd, abbey4/lantern.gdshader, abbey4/expedition/{expedition,floor,wilderness_floor}.gd, abbey4/tools/{censer_light_test,censer_bees_test}.gd and manifest/UID, documentation/{lighting,wilderness-encounters,testing,update-log}.md.
+
+## 2026-12-25T14:56:00+01:00 — Southwest cross pendant projection
+
+Corrected the southwest chest anchor for the gold, silver and bronze worn crosses and the cassock's own cross. One native texel toward the projected front (two for tattered robes) retains both arms of the three-cell crossbar while keeping actual equipment occlusion. Cardinal side and rear rules and inventory art are unchanged. Focused 183/183 headless, 199/199 actual Compatibility dungeon checks, eight SE/SW renders visually reviewed; legacy jewelry 1,832/1,832 and cassock walking 309/309 passed.
+
+Affected paths: abbey4/{wardrobe,garment_art,jewelry_art}.gd, abbey4/tools/{cross_projection_test.gd,cross_projection_test.gd.uid,test_inventory.json}, documentation/{jewelry,clothing,update-log}.md.
 
 ## 2026-12-25T14:54:30+01:00 — Physical censer fuel inventory and controls
 
@@ -884,13 +884,6 @@ Replaced the bulky three-chain vessel with a five-native-texel-wide dark steel b
 Verification: clerical hands 723/723 headless and 736/736 actual Compatibility, including all headings, both hands, connected pigment/material geometry, two-chain aperture, exact lid anchor and actual Equipment, Studio, Test and dungeon captures. Censer bees 1,382/1,382 headless and 1,391/1,391 actual Compatibility, confirming the unchanged smoke and hive behavior. Native pose sheet and subdued dungeon-lit appearance inspected.
 
 Affected paths: abbey4/clerical_hand_art.gd, abbey4/tools/clerical_hand_test.gd, documentation/{equipment,update-log}.md.
-
-## 2026-12-25T14:56:00+01:00 — Southwest cross pendant projection
-
-Corrected the southwest chest anchor for the gold, silver and bronze worn crosses and the cassock's own cross. One native texel toward the projected front (two for tattered robes) retains both arms of the three-cell crossbar while keeping actual equipment occlusion. Cardinal side and rear rules and inventory art are unchanged. Focused 183/183 headless, 199/199 actual Compatibility dungeon checks, eight SE/SW renders visually reviewed; legacy jewelry 1,832/1,832 and cassock walking 309/309 passed.
-
-Affected paths: abbey4/{wardrobe,garment_art,jewelry_art}.gd, abbey4/tools/{cross_projection_test.gd,cross_projection_test.gd.uid,test_inventory.json}, documentation/{jewelry,clothing,update-log}.md.
-
 
 ## 2026-12-25T14:25:00+01:00 — Integrated ambient idle runtime, atlas and regressions
 
@@ -980,6 +973,18 @@ The outdoor encounter displays the same right-hand native date and moon globe at
 
 Affected paths: abbey4/expedition/expedition.gd, abbey4/overlay.gd, abbey4/tools/{encounter_camp_test.gd,encounter_camp_test.gd.uid,seasonal_calendar_test.gd,test_inventory.json}, documentation/{game-flow,world-map,testing,update-log}.md.
 
+## 2026-12-25T13:30:48+01:00 — Independent horse lighting, settlement parking and overland-only time
+
+- `abbey4/travel_view.gd`, `expedition/expedition.gd`, `settlement_population.gd`, `horse_drive.gd`: Q dismount/remount in towns and villages, safe projected near-flank placement and alternate headings with real resident/scenery/horse clearance, locally persistent parked horse and three-second standing delay, grazing and ground shadow. Remapped Shift and legacy owned-horse saves retain their established behavior. Normal time in Town, Village, dungeon and outdoor encounters; only actual World Map displacement advances the calendar tenfold.
+- `abbey4/horse_art.gd`, `painting.gd`, `lantern.gdshader`: separate the horse's native material tag and real ground anchor from the rider's self-wick, preserving physical sunlight, night grade, and local lamp visibility. Standing and grazing solar passes use their correct atlas pages. Five frozen 1280 × 720 before/after no-horse cases (outdoor noon, midnight and lantern; dungeon night and noon lantern) retain byte-identical pigment, material and lit buffers.
+- `abbey4/tools/settlement_horse_test.gd` and UID, `seasonal_calendar_test.gd`; `documentation/horse.md`, `world-map.md`, `lighting.md`: focused settlement/lighting headless 38/38 and actual Compatibility 43/43; calendar 37/37 and 38/38, existing outdoor night 13/13, horse 70/70, settlement contact 32/32, population 28/28, Village D 19/19, surface navigation 22/22, party 25/25, surface travel, horse coat 26/26 and parked art 396/396. Actual town/village near-flank and on-foot screenshots show distinct knight and parked horse. In the actual arena, 530 mounted and 679 parked native material cells visibly dim and blue at midnight, and the distant hero wick changes no parked horse mean color.
+
+## 2026-12-25T13:29:55+01:00 — Pending equipment action identity audit
+
+After flushing a different pending contextual action, resolve the authoritative item in the clicked physical slot again, including legacy pairs of cowls whose state IDs exchange in place. Synchronize both renamed cowl cells so same-frame input remains correct; bind left-drag presses even before their first motion to the refreshed item and defer layout rebuild until release, cancelling stale external mutations. Added actual rapid Ctrl/double/single, alternating-slot and press/refresh/drag regressions. Final 138/138 headless and Compatibility right-click checks, including the coalesced-input cases. Headless gesture, column, gutter, layer, loadout, spawner and lantern regressions remain green.
+
+Affected paths: abbey4/equipment.gd, abbey4/tools/{equipment_right_click_test.gd,test_inventory.json}, documentation/update-log.md.
+
 ## 2026-12-25T13:29:09+01:00 — Deer gallop and defensive stag charge
 
 Reused the horse bake’s proven transverse gallop hoof timing and planar leg IK with deer-specific body, stifle and hock dimensions; calibrated stance sweep against actual travel, preserved every accepted deer Idle pixel and voxel, and drove ordinary running phase from swept distance instead of sliding on blocked geometry. The Stag adds a head-lowering, direction-locked Charge with 18 native frames in all eight headings, matching hit masks and physical shadow poses. Close or wounded Stags can rush and then cool down/flee; hare and doe remain fully passive. Contact respects ordinary body separation, shield, armor, stun and invulnerability, and cannot retarget a sidestep. Studio/Test exposes Charge while keeping nonattackable wildlife’s Idle/Run contract. New shadow frame registrations extend only the old final Stag range; 1,030 unrelated model frames remain byte-identical.
@@ -987,12 +992,6 @@ Reused the horse bake’s proven transverse gallop hoof timing and planar leg IK
 Verification: final wildlife audit 48/48 headless and 60/60 actual Compatibility (game, Studio and Test screenshots); adjacent enemy spawner 97/97, shadow binding 33/33, equipment previews 146/146 and bestiary integration 404/404. Independent art/code review identified healthy charge distance and body separation corrections; both are tested and included.
 
 Affected paths: abbey4/{abbey,painting,enemy_kind,enemy_studio_rig,enemy_spawn_cell,sprite_test_area}.gd, abbey4/art/{doe_turn*,stag_turn*,enemy_shadow_voxels.res}, abbey4/tools/{append_bestiary_shadows,bake_bestiary_previews,bake_passive_wildlife_masks,enemy_shadow_binding_test,enemy_spawner_test,equipment_preview_test,passive_wildlife_test}.gd and test_inventory.json, asset_sources/passive_wildlife, documentation/enemies.md.
-
-## 2026-12-25T13:30:48+01:00 — Independent horse lighting, settlement parking and overland-only time
-
-- `abbey4/travel_view.gd`, `expedition/expedition.gd`, `settlement_population.gd`, `horse_drive.gd`: Q dismount/remount in towns and villages, safe projected near-flank placement and alternate headings with real resident/scenery/horse clearance, locally persistent parked horse and three-second standing delay, grazing and ground shadow. Remapped Shift and legacy owned-horse saves retain their established behavior. Normal time in Town, Village, dungeon and outdoor encounters; only actual World Map displacement advances the calendar tenfold.
-- `abbey4/horse_art.gd`, `painting.gd`, `lantern.gdshader`: separate the horse's native material tag and real ground anchor from the rider's self-wick, preserving physical sunlight, night grade, and local lamp visibility. Standing and grazing solar passes use their correct atlas pages. Five frozen 1280 × 720 before/after no-horse cases (outdoor noon, midnight and lantern; dungeon night and noon lantern) retain byte-identical pigment, material and lit buffers.
-- `abbey4/tools/settlement_horse_test.gd` and UID, `seasonal_calendar_test.gd`; `documentation/horse.md`, `world-map.md`, `lighting.md`: focused settlement/lighting headless 38/38 and actual Compatibility 43/43; calendar 37/37 and 38/38, existing outdoor night 13/13, horse 70/70, settlement contact 32/32, population 28/28, Village D 19/19, surface navigation 22/22, party 25/25, surface travel, horse coat 26/26 and parked art 396/396. Actual town/village near-flank and on-foot screenshots show distinct knight and parked horse. In the actual arena, 530 mounted and 679 parked native material cells visibly dim and blue at midnight, and the distant hero wick changes no parked horse mean color.
 
 ## 2026-12-25T13:28:10+01:00 — Devotional, ceremonial and throwing depth refinement
 
@@ -1005,12 +1004,6 @@ Affected paths: abbey4/{wardrobe,devotional_pose,clerical_hand_art,cape_art,fema
 Raised Beekeeper's Hat now uses a face-plane screen against a closed cowl shell rather than projecting the unhooded cylinder through cloth. The circular face foreshortens on diagonal headings; true profiles show a tapered two-native-pixel rim, and rear headings conceal it. The standalone and lowered-cowl turnaround rows are byte-identical to the previous native sheet. Male, female and Elder all share the new plane, preserving their own neck anchors and materials. The hennin and embroidered cap retain their compact crowns and fixed linen dye, with an integrated forehead band and fitted neck/breast wimple completely covering the exposed neckline. Rear Elder beards reveal collar wisps in north and a progressively longer jaw-side lock in the rear quarters while full-face gear still conceals them. Native sheets and actual Compatibility dungeon/Studio/Test captures inspected, with independent criticism. Beekeeper 205/205 headless and 206/206 graphical, female headwear 242/242 and 248/248, Elder beard 24/24 and 33/33; female wicker 10/10 and 16/16, Elder headwear 886/886 and 901/901, cowl point 50/50 and 68/68.
 
 Affected paths: abbey4/{beekeeper_art,garment_art,wardrobe,female_studio_rig,female_headwear_art,elder_headwear_art,studio_hair_beard_art}.gd, abbey4/tools/{beekeeper_test,female_headwear_test,studio_hair_beard_test}.gd, documentation/{equipment,clothing,update-log}.md.
-
-## 2026-12-25T13:29:55+01:00 — Pending equipment action identity audit
-
-After flushing a different pending contextual action, resolve the authoritative item in the clicked physical slot again, including legacy pairs of cowls whose state IDs exchange in place. Synchronize both renamed cowl cells so same-frame input remains correct; bind left-drag presses even before their first motion to the refreshed item and defer layout rebuild until release, cancelling stale external mutations. Added actual rapid Ctrl/double/single, alternating-slot and press/refresh/drag regressions. Final 138/138 headless and Compatibility right-click checks, including the coalesced-input cases. Headless gesture, column, gutter, layer, loadout, spawner and lantern regressions remain green.
-
-Affected paths: abbey4/equipment.gd, abbey4/tools/{equipment_right_click_test.gd,test_inventory.json}, documentation/update-log.md.
 
 ## 2026-12-25T13:25:46+01:00 — Launcher discovery shortcut
 
@@ -1036,29 +1029,11 @@ Lift Stinky fly orbits by seven native texels. Add noninteractive death traces o
 
 Affected paths: abbey4/{stinky_status,painting}.gd, abbey4/expedition/floor.gd, abbey4/tools/{stinky_status_test.gd,test_inventory.json}, documentation/{world-map,dungeon,update-log}.md.
 
-## 2026-12-25T04:26:10+01:00 — Crozier and censer
-
-Added Bishop’s crozier and censer as two real unique hand objects sold at the Armorer and included in Item Spawner and Sprite Studio, with their own native inventory icons. The wooden crook is planted by the corresponding ground contact; the iron vessel hangs above the floor from three chains held together in a bent-elbow grip. Its low-amplitude five-position pendulum repeats independently of the body animation. Either hand uses native directional occlusion and can hold a distinct companion item. Clerical items alone never attack, guard or emit light; existing weapons and shields retain behavior alongside them. Idle and AtEase use the same relaxed carry, also following normal locomotion. Focused native 703/703; actual full Compatibility 716/716 before final silhouette/ground-contact polish, final Studio/Test/Equipment Compatibility 710/710 after that polish (final ring connectivity corrected and checked headless). A second complete dungeon run was killed by the shared cloud host while other render tasks were active. Equipment layers 392/392, Loadout 159/159, Item Icons 1734/1734, AtEase 1918/1918 and actual Item Spawner all passed. Native and actual screenshots inspected.
-
-Affected paths: abbey4/{clerical_hand_art,wardrobe,equipment_data,item_icons,at_ease,sprite_studio}.gd, abbey4/clerical_hand_art.gd.uid, abbey4/tools/{clerical_hand_test.gd,clerical_hand_test.gd.uid,test_inventory.json}, documentation/{equipment,item-icons,update-log}.md.
-
-## 2026-12-25T04:25:22+01:00 — Devotional and taunt Studio motions
-
-- `abbey4/devotional_pose.gd`, `wardrobe.gd`, `female_studio_rig.gd`: shared anatomical right-hand sign of the cross standing/kneeling, grounded kneeling prostration and return, male taunt with upright held weapon and forearm-strapped shields; native pigment/material and pose-dependent layer registration retained.
-- `sprite_studio.gd`, `sprite_test_area.gd`: corresponding motion choices, scrubber frame counts and detached Test action buttons; no gameplay control binding or inventory mutation.
-- `tools/devotional_test.gd` and existing female pose test expectations, `documentation/equipment.md`: all headings/frames, joint touch sequence, exact kneeling endpoints, layered outfit tests and real menu captures.
-
 ## 2026-12-25T04:29:30+01:00 — Shared snake/passive wildlife shadow atlas integration
 
 Regenerate passive wildlife's 54 appended shadow slots on top of the freshly updated serpent atlas. The scoped append audited all 1,030 existing tiles as byte-identical (including recently rebaked snakes), and yields 1,084 total registered frames. No other caster changed.
 
 Affected paths: abbey4/art/enemy_shadow_voxels.res, documentation/{testing,update-log}.md.
-
-## 2026-12-25T04:24:02+01:00
-
-Refine the four serpents from their original editable physical meshes. Published kingsnake kinematics informed reversing the traveling wave toward the tail and restraining its lateral amplitude; the gait duration increases to 1.58 seconds with gameplay movement/strike stats unchanged. The actual folded wing spars follow the flank; the opened wing membrane fan rotates with the heading in the perpendicular lateral/upright plane, with true thin side profile. Increase King Cobra hood from 17.98 to 23.97 native texels at spread, assign warm red/orange pigment to its inner cervical flap faces. Rebuilt 1,600 directional poses with exact pigment, material, palette, masks and native ground anchors; scoped 200 shadow tile replacements verified the unrelated 830 tiles byte-identical. Direct geometry audit, snake art 115/115, Cobra 23/23, Studio registration 20/20, Motion 12/12 headless and Compatibility, venom 28/28, Animal Tactics 89/89 and Bestiary Integration 404/404. Inspected actual lit dungeon and Studio sprites.
-
-Affected paths: asset_sources/snakes (source/Blender models, native review sheets and audit output), asset_sources/enemy_shadows/creature_tiles/{giant_snake,two_legged_snake,winged_snake,king_cobra}.*, abbey4/art corresponding native snake atlases/masks, enemy_shadow_voxels.res, king_cobra_turn_preview.res; abbey4/enemy_kind.gd, tools/{snake_art_test,snake_motion_test}.gd, test_inventory.json, documentation/enemies.md, update-log.md.
 
 ## 2026-12-25T04:28:10+01:00
 
@@ -1066,23 +1041,41 @@ Add cosmetic Stinky status as a reusable dictionary/object helper: four independ
 
 Affected paths: abbey4/{stinky_status.gd,settlement_population.gd,tools/stinky_status_test.gd,tools/test_inventory.json} and documentation/{world-map,update-log}.md.
 
+## 2026-12-25T04:26:10+01:00 — Crozier and censer
+
+Added Bishop’s crozier and censer as two real unique hand objects sold at the Armorer and included in Item Spawner and Sprite Studio, with their own native inventory icons. The wooden crook is planted by the corresponding ground contact; the iron vessel hangs above the floor from three chains held together in a bent-elbow grip. Its low-amplitude five-position pendulum repeats independently of the body animation. Either hand uses native directional occlusion and can hold a distinct companion item. Clerical items alone never attack, guard or emit light; existing weapons and shields retain behavior alongside them. Idle and AtEase use the same relaxed carry, also following normal locomotion. Focused native 703/703; actual full Compatibility 716/716 before final silhouette/ground-contact polish, final Studio/Test/Equipment Compatibility 710/710 after that polish (final ring connectivity corrected and checked headless). A second complete dungeon run was killed by the shared cloud host while other render tasks were active. Equipment layers 392/392, Loadout 159/159, Item Icons 1734/1734, AtEase 1918/1918 and actual Item Spawner all passed. Native and actual screenshots inspected.
+
+Affected paths: abbey4/{clerical_hand_art,wardrobe,equipment_data,item_icons,at_ease,sprite_studio}.gd, abbey4/clerical_hand_art.gd.uid, abbey4/tools/{clerical_hand_test.gd,clerical_hand_test.gd.uid,test_inventory.json}, documentation/{equipment,item-icons,update-log}.md.
+
 ## 2026-12-25T04:26:00+01:00 — Multi-target impact latency
 
 Optimize the halberd and other head-based contact traces with stable chronological rank ordering, and flying fragment collision by short-lived conservative clear-sector proofs in real dungeon and outdoor encounters. Full native contact, earliest recoil, collider resolution, pigment and physical marks remain exact. Loaded-floor 12-target headless trace median 3.225→1.333 ms, worst debris tick median 10.827→0.249 ms, 45 debris ticks 65.072→8.224 ms; actual Compatibility CPU debris workload 53.545→9.296 ms. Full GPU-fenced rendering not claimed improved. Four paired lit gameplay/pigment/material/lit buffer captures byte-identical, 309/309 headless focused tests, existing combat and loot regressions pass.
 
 Affected paths: abbey4/{abbey,painting}.gd, abbey4/expedition/{floor,wilderness_floor}.gd, abbey4/tools/{multihit_performance_test.gd,test_inventory.json}, documentation/{combat,performance-gauntlet,update-log}.md.
 
-## 2026-12-25T04:23:56+01:00 — Startup resource and Play-list refinement
+## 2026-12-25T04:25:22+01:00 — Devotional and taunt Studio motions
 
-Remove the redundant high-resolution heraldry source atlas from all runtime dependency paths; generate lossless exact metadata snapshot with the offline bake and lazily read it on use. Read lightweight validated slot summaries instead of expanding decorative marks for all saves on Play; real Resume retains the full existing path, formats and Codex safety. Ordinary v2 import attestation validates Godot source/product provenance and SHA from identical bytes when stamping; matching complete byte fingerprints no longer repeat MD5 scans. Old stamps deliberately miss and -Verify still always imports. Interleaved warm graphical first menu median 1.572→1.248 s, Play 2.077→1.661 s, full first dungeon 4.346→3.967 s; independent cold menu 2.425→1.686 s, complete route 16.004→14.624 s. Three heavy slots read 42.937→1.595 ms; native cache hit 1.175→1.087 s. Cold software-renderer first dungeon still 11.258 s (no shader change). Startup 12/12 headless and actual Compatibility; import 18/18 incl. mid-stamp product race, actual native editor/cache HIT; save 24/24; 495 heraldic native plates and 495 rendered historical references passed; Creator and actual Game Flow passed. Reviewed final actual title, town, unlit first floor captures. No shader/pixel, save schema, setting or input changes. Windows wrapper and hardware timing unmeasured.
-
-Affected paths: abbey4/Play.ps1, abbey4/arms_pixel_catalog.gd, abbey4/art/heraldry/catalog_metadata.res, abbey4/art/heraldry/README.md, abbey4/expedition/{expedition,run_store}.gd, abbey4/tools/{bake_arms,heraldry_pixel_test,launcher_import_attestation,launcher_import_cache_test,run_store_latency_test,startup_loading_test}.gd, documentation/{asset-pipeline,game-flow,update-log}.md.
+- `abbey4/devotional_pose.gd`, `wardrobe.gd`, `female_studio_rig.gd`: shared anatomical right-hand sign of the cross standing/kneeling, grounded kneeling prostration and return, male taunt with upright held weapon and forearm-strapped shields; native pigment/material and pose-dependent layer registration retained.
+- `sprite_studio.gd`, `sprite_test_area.gd`: corresponding motion choices, scrubber frame counts and detached Test action buttons; no gameplay control binding or inventory mutation.
+- `tools/devotional_test.gd` and existing female pose test expectations, `documentation/equipment.md`: all headings/frames, joint touch sequence, exact kneeling endpoints, layered outfit tests and real menu captures.
 
 ## 2026-12-25T04:25:00+01:00 — Mounted shield and horse foreground
 
 Protect the final left-shield face in SW-mounted poses and right-shield face in mirrored SE-mounted poses from horse-head occlusion. Repaint only visible native shield pigment and material pixels after the horse foreground, including exact handedness, strike occlusion, and burn/poison tint. Surface and arena share the same compact pose-local layer. Focused native/dungeon audit 4/4 headless and 6/6 real graphical; actual left and right horse-head pixel intersections verified in both pigment and material.
 
 Affected paths: abbey4/{wardrobe,painting,travel_view}.gd, abbey4/tools/{mounted_shield_foreground_test.gd,horse_test.gd,test_inventory.json}, documentation/{horse,update-log}.md.
+
+## 2026-12-25T04:24:02+01:00
+
+Refine the four serpents from their original editable physical meshes. Published kingsnake kinematics informed reversing the traveling wave toward the tail and restraining its lateral amplitude; the gait duration increases to 1.58 seconds with gameplay movement/strike stats unchanged. The actual folded wing spars follow the flank; the opened wing membrane fan rotates with the heading in the perpendicular lateral/upright plane, with true thin side profile. Increase King Cobra hood from 17.98 to 23.97 native texels at spread, assign warm red/orange pigment to its inner cervical flap faces. Rebuilt 1,600 directional poses with exact pigment, material, palette, masks and native ground anchors; scoped 200 shadow tile replacements verified the unrelated 830 tiles byte-identical. Direct geometry audit, snake art 115/115, Cobra 23/23, Studio registration 20/20, Motion 12/12 headless and Compatibility, venom 28/28, Animal Tactics 89/89 and Bestiary Integration 404/404. Inspected actual lit dungeon and Studio sprites.
+
+Affected paths: asset_sources/snakes (source/Blender models, native review sheets and audit output), asset_sources/enemy_shadows/creature_tiles/{giant_snake,two_legged_snake,winged_snake,king_cobra}.*, abbey4/art corresponding native snake atlases/masks, enemy_shadow_voxels.res, king_cobra_turn_preview.res; abbey4/enemy_kind.gd, tools/{snake_art_test,snake_motion_test}.gd, test_inventory.json, documentation/enemies.md, update-log.md.
+
+## 2026-12-25T04:23:56+01:00 — Startup resource and Play-list refinement
+
+Remove the redundant high-resolution heraldry source atlas from all runtime dependency paths; generate lossless exact metadata snapshot with the offline bake and lazily read it on use. Read lightweight validated slot summaries instead of expanding decorative marks for all saves on Play; real Resume retains the full existing path, formats and Codex safety. Ordinary v2 import attestation validates Godot source/product provenance and SHA from identical bytes when stamping; matching complete byte fingerprints no longer repeat MD5 scans. Old stamps deliberately miss and -Verify still always imports. Interleaved warm graphical first menu median 1.572→1.248 s, Play 2.077→1.661 s, full first dungeon 4.346→3.967 s; independent cold menu 2.425→1.686 s, complete route 16.004→14.624 s. Three heavy slots read 42.937→1.595 ms; native cache hit 1.175→1.087 s. Cold software-renderer first dungeon still 11.258 s (no shader change). Startup 12/12 headless and actual Compatibility; import 18/18 incl. mid-stamp product race, actual native editor/cache HIT; save 24/24; 495 heraldic native plates and 495 rendered historical references passed; Creator and actual Game Flow passed. Reviewed final actual title, town, unlit first floor captures. No shader/pixel, save schema, setting or input changes. Windows wrapper and hardware timing unmeasured.
+
+Affected paths: abbey4/Play.ps1, abbey4/arms_pixel_catalog.gd, abbey4/art/heraldry/catalog_metadata.res, abbey4/art/heraldry/README.md, abbey4/expedition/{expedition,run_store}.gd, abbey4/tools/{bake_arms,heraldry_pixel_test,launcher_import_attestation,launcher_import_cache_test,run_store_latency_test,startup_loading_test}.gd, documentation/{asset-pipeline,game-flow,update-log}.md.
 
 ## 2026-12-25T04:23:00+01:00 — Celestial HUD direction, moon tooltip and encounter clock
 
@@ -1101,12 +1094,6 @@ Affected paths: abbey4/female_studio_rig.gd, abbey4/tools/fine_clothing_test.gd,
 - `abbey4/wardrobe.gd`, `fine_cloth_art.gd`, `female_studio_rig.gd`: male belt is a narrow single native row, female sleeve cuff is a slim gold ribbon, male bottom hem gains exactly one connected texel per side; the tunic inventory icon follows the thinner belt and enlarged hem.
 - `tools/fine_clothing_test.gd`, `tools/garment_test.gd`: verify exact intended pixels and retain all other garment coverage, native pigment/material registration and production menu/Studio entry points.
 
-## 2026-12-25T03:49:40+01:00
-
-Detailed heraldic surcoats now sample the complete rectangular cape field on every native cloth texel, including checkered, angled and multiple tincture patterns; the independently projected crest charge stays separate and material registration stays exact. Add simple heraldic surcoat with dominant field-only dye, deterministic crest-specific tie handling, native EQ icon, separate shop/spawner ownership, loadout/save and mutually exclusive Studio choice. Plain starter and historic detailed item IDs are preserved. Focused 51/51 headless and 55/55 actual Compatibility checks, 560 animated pose pairs, eight headings and both handednesses; old divided 320 pairs, heraldic inventory 619, projection 80, cape 202, Studio 53, Equipment 1069 and UI polish 18 pass. Inspected actual Equipment, Studio, and lit dungeon screenshots.
-
-Affected paths: abbey4/{surcoat_art.gd,heraldry.gd,wardrobe.gd,equipment_data.gd,item_icons.gd,sprite_studio.gd,expedition/hire_preview.gd,tools/surcoat_styles_test.gd,tools/test_inventory.json} and documentation/{clothing,equipment,heraldic-inventory,update-log}.md.
-
 ## 2026-12-25T03:52:30+01:00
 
 Integrate the Fine Helmet gold ornament with the newly hatted Elder rig at the same native stamp, while preserving equivalent silhouette and face concealment. Fine garment and armor caches retain separate identity.
@@ -1119,23 +1106,29 @@ Replace the former reinforced armor labels with Fine Helmet and Fine Plate Armor
 
 Affected paths: abbey4/{equipment_data,bandit_enemy,wardrobe,fine_armor_art}.gd, abbey4/art/item_icons/{items.png,manifest.json}, asset_sources/item_icons/bake.py, abbey4/tools/{fine_armor_test,durability_test}.gd, abbey4/tools/test_inventory.json, documentation/{equipment,asset-pipeline,update-log}.md.
 
-## 2026-12-25T03:47:00+01:00 — Fine tunic and Fine dress
-
-- `abbey4/fine_cloth_art.gd`, `wardrobe.gd`, `female_studio_rig.gd`: add gold-woven neckline, cuff, hem and belt on ordinary silhouettes with matching material coverage, preserved dye and pose-dependent edges.
-- `equipment_data.gd`, `item_icons.gd`, `garment_art.gd`, `sprite_studio.gd`: Fine tunic as normal non-protective garment with native dye-aware EQ icon, shop/spawner/reserve/save support; Fine dress in female Studio and Test.
-- `tools/fine_clothing_test.gd` plus existing clothing/habit tests: all directions and supported garment poses, same native silhouette, ordinary garment comparison, actual EQ/dungeon/Studio/Test routes; document in clothing and equipment guides.
-
 ## 2026-12-25T03:49:45+01:00 — Integrated Elder beard and headwear
 
 Ensure open headwear and cowls draw beneath the visible beard while closed masks/helms hide it in every direction; rear views remain unchanged. Preserve both added controls and register both test suites.
 
 Affected paths: abbey4/elderly_studio_rig.gd, abbey4/tools/studio_hair_beard_test.gd, documentation/{testing,update-log}.md.
 
+## 2026-12-25T03:49:40+01:00
+
+Detailed heraldic surcoats now sample the complete rectangular cape field on every native cloth texel, including checkered, angled and multiple tincture patterns; the independently projected crest charge stays separate and material registration stays exact. Add simple heraldic surcoat with dominant field-only dye, deterministic crest-specific tie handling, native EQ icon, separate shop/spawner ownership, loadout/save and mutually exclusive Studio choice. Plain starter and historic detailed item IDs are preserved. Focused 51/51 headless and 55/55 actual Compatibility checks, 560 animated pose pairs, eight headings and both handednesses; old divided 320 pairs, heraldic inventory 619, projection 80, cape 202, Studio 53, Equipment 1069 and UI polish 18 pass. Inspected actual Equipment, Studio, and lit dungeon screenshots.
+
+Affected paths: abbey4/{surcoat_art.gd,heraldry.gd,wardrobe.gd,equipment_data.gd,item_icons.gd,sprite_studio.gd,expedition/hire_preview.gd,tools/surcoat_styles_test.gd,tools/test_inventory.json} and documentation/{clothing,equipment,heraldic-inventory,update-log}.md.
+
 ## 2026-12-25T03:47:45+01:00 — Elder headwear
 
 Expose the elderly Sprite Studio's Head dropdown with the complete existing male headwear stack, the female crowns and veil, and shared wicker Beekeeper's Hat. All hats are registered on the Elder's own moving head/shoulder anchors at the native pitch, with compatible base/coif/outer ordering, natural cowl/veil/crown dyes, hair concealment, no alterations to bare-head pixels or locomotion/cane joints, and exact outfit copies in detached Test. Wicker and raised/lowered cowl can coexist; integrated crowns replace other headwear; rigid helm hides the hood shell. The native contact sheet and actual Compatibility Studio/Test were inspected. Native headwear audit 886/886 headless and 899/899 Compatibility; Elder studio 16/16, front hair 4/4, braid overlap 11/11, natural cloth 10/10, female headwear 240/240, female wicker 10/10.
 
 Affected paths: abbey4/{elderly_studio_rig,elder_headwear_art,sprite_studio}.gd, abbey4/elder_headwear_art.gd.uid, abbey4/tools/{elder_headwear_test.gd,elder_headwear_test.gd.uid,test_inventory.json}, documentation/{clothing,update-log}.md.
+
+## 2026-12-25T03:47:00+01:00 — Fine tunic and Fine dress
+
+- `abbey4/fine_cloth_art.gd`, `wardrobe.gd`, `female_studio_rig.gd`: add gold-woven neckline, cuff, hem and belt on ordinary silhouettes with matching material coverage, preserved dye and pose-dependent edges.
+- `equipment_data.gd`, `item_icons.gd`, `garment_art.gd`, `sprite_studio.gd`: Fine tunic as normal non-protective garment with native dye-aware EQ icon, shop/spawner/reserve/save support; Fine dress in female Studio and Test.
+- `tools/fine_clothing_test.gd` plus existing clothing/habit tests: all directions and supported garment poses, same native silhouette, ordinary garment comparison, actual EQ/dungeon/Studio/Test routes; document in clothing and equipment guides.
 
 ## 2026-12-25T03:46:09+01:00 — Group enemy colour variants in Sprite Studio
 
@@ -1173,16 +1166,16 @@ Per user review, revert only the 32×32 cowl Equipment icon to its exact pre-poi
 
 Affected paths: abbey4/garment_art.gd, documentation/{clothing,update-log}.md.
 
+## 2026-12-25T03:27:00+01:00 — Beekeeper's Hat
+- `abbey4/beekeeper_art.gd`, `wardrobe.gd`, `item_icons.gd`, `sprite_studio.gd`: native horizontal woven wicker mask/cylinder, matching material response, 32×32 inventory illustration and head-slot Studio selection; raised-cowl mesh sits in front of the cloth.
+- `equipment_data.gd`, `abbey.gd`, `bat_swarm.gd`, `expedition/follower_party.gd`: exclusive head item except for the two cowl states, transactional displacement and save normalization, no Bee Swarm damage, guard wear or injury for wearers.
+- `tools/beekeeper_test.gd`, `tools/garment_test.gd`, `documentation/equipment.md`: focused behavior, eight headings and native pigment/material verification.
+
 ## 2026-12-25T03:25:40+01:00 — Short pointed hood refinement
 
 Raised cowls gain a short rearward cloth point descending toward the nape, derived from the medieval hood reference. Pure profiles have the strongest extension; the diagonals foreshorten the point and the back shows a restrained cloth fold. Male and female native geometry follows the moving neck; the female has a narrower point that is concealed by an overlying veil. The shared raised inventory icon gains the same short rear profile (the folded state remains the same separate generated geometry and shares the raised EQ icon). No change to coif/helmet shell concealment, cape width, garment dye, lighting registration or mounted-lantern depth. Native eight-direction Idle and walking frames and actual Studio views audited. Focused cowl point 52/52 headless and 68/68 Compatibility; original hood 486/486 headless and 492/492 Compatibility, female pose refinement 8/8, mounted-lantern depth 5217/5217.
 
 Affected paths: abbey4/{garment_art,female_studio_rig}.gd, abbey4/tools/{cowl_point_test.gd,cowl_point_test.gd.uid,test_inventory.json}, documentation/{clothing,update-log}.md.
-
-## 2026-12-25T03:27:00+01:00 — Beekeeper's Hat
-- `abbey4/beekeeper_art.gd`, `wardrobe.gd`, `item_icons.gd`, `sprite_studio.gd`: native horizontal woven wicker mask/cylinder, matching material response, 32×32 inventory illustration and head-slot Studio selection; raised-cowl mesh sits in front of the cloth.
-- `equipment_data.gd`, `abbey.gd`, `bat_swarm.gd`, `expedition/follower_party.gd`: exclusive head item except for the two cowl states, transactional displacement and save normalization, no Bee Swarm damage, guard wear or injury for wearers.
-- `tools/beekeeper_test.gd`, `tools/garment_test.gd`, `documentation/equipment.md`: focused behavior, eight headings and native pigment/material verification.
 
 ## 2026-12-25T02:58:45+01:00
 
@@ -1285,6 +1278,12 @@ Affected paths: abbey4/{abbey,painting,toad_tongue,enemy_kind,enemy_studio_rig,s
 
 ## 2026-12-24T23:49:00+01:00
 
+Add versioned rare wild beehives attached to standing and fallen tree pigment, with model-native wax shading and solar projection; accurate native weapon trace contact, one hostile bee cloud and one honeycomb reward on a successful break. Hive records preserve host geometry, reserve the enemy cap, and persist the broken flag, spawned actor and loot through the encounter save. Honeycomb participates in normal stackable inventory and item icon rendering. Tests and final captures follow.
+
+Affected paths: abbey4/expedition/{wilderness_hives,wilderness_layout,wilderness_floor,expedition}.gd, abbey4/{equipment_data,item_icons}.gd, documentation/{equipment,playable-demo,update-log}.md, tools/test_inventory.json.
+
+## 2026-12-24T23:49:00+01:00
+
 Add a native hostile bee swarm for wild hive release. Twenty-one individually banded-bodied, fluttering-wing bees are baked to 60 matched frames with real surface-voxel geometry, fixed cloud heading, and fractional shadow opacity. Shared bat pursuit accepts species contact data; bee stings use ordinary armor/guard/path/stun/God Mode and do not produce a fictional blood pool, meat or corpse loot. Register the separate atlas and spawn preview in the actual game and Sprite Studio, retaining bat behavior and excluding bees from ordinary wilderness compositions. 321/321 focused headless, 329/329 actual Compatibility graphical checks, existing bat 317/317 and complete bestiary 341/341 headless (before other agents' added variants).
 
 Affected: abbey4/{abbey,bat_swarm,enemy_kind,enemy_studio_rig,sprite_test_area}.gd, abbey4/expedition/corpse_loot.gd, abbey4/art/{bee_swarm_turn*,enemy_shadow_voxels.res}, abbey4/tools/{bake_bee_swarm,bee_swarm_test,bestiary_integration_test,enemy_shadow_voxel_test}.gd, asset_sources/enemy_shadows/{bestiary_manifest.json,creature_tiles/bee_swarm.*}, documentation/{enemies,update-log}.md.
@@ -1294,12 +1293,6 @@ Affected: abbey4/{abbey,bat_swarm,enemy_kind,enemy_studio_rig,sprite_test_area}.
 Added all 108 native worn gem amulets (27 exact sampled polished stone pigments in each bronze, silver, gold and bare cord mounting) to the existing modular player chest. One core texel and a four-texel shaded setting follow the animated torso; direct profiles narrow to an edge, back poses hide it, and armor, hands and cape/cowl depth follow the established cross rule. Multiple worn renderable necklaces select the highest catalog value independent of accessory order, preserving cross-only results and all inventory art, prices and rules. Cassock decoration is replaced rather than duplicated. Compact fall/throw plates clip to the body, while skeleton assembly keeps its canonical cached part. Headless final 2,843/2,843 checks, original jewelry 1,832/1,832; Mesa Compatibility actual dungeon and noon wilderness 2,853/2,853 before the eight final independent skeleton cache assertions. Reviewed finished actual close gameplay views and matching native poses. No shader or inventory save-format changes.
 
 Affected paths: abbey4/{jewelry_art,wardrobe}.gd, abbey4/tools/gem_pendant_test.gd, documentation/{jewelry,update-log}.md.
-
-## 2026-12-24T23:49:00+01:00
-
-Add versioned rare wild beehives attached to standing and fallen tree pigment, with model-native wax shading and solar projection; accurate native weapon trace contact, one hostile bee cloud and one honeycomb reward on a successful break. Hive records preserve host geometry, reserve the enemy cap, and persist the broken flag, spawned actor and loot through the encounter save. Honeycomb participates in normal stackable inventory and item icon rendering. Tests and final captures follow.
-
-Affected paths: abbey4/expedition/{wilderness_hives,wilderness_layout,wilderness_floor,expedition}.gd, abbey4/{equipment_data,item_icons}.gd, documentation/{equipment,playable-demo,update-log}.md, tools/test_inventory.json.
 
 ## 2026-12-24T23:46:06+01:00
 
@@ -1488,6 +1481,7 @@ Native woodland beast art: editable, procedural brown bear and wild boar with 38
 Generated giant rat and giant toad native eight-heading art: 304 registered frames per beast (Idle, Walk, Strike, Recoil and Fall), editable Blender source, independent pigment/material/palette maps, and canonical geometry shadow tiles. Rat uses a low four-foot gait and articulated scaly tail; toad crouches, hops and lands, with tongue contact at the middle Strike frame. Reviewed directional contact sheets and refined rounded rat ears and muscular toad hind limbs. Every bake frame passed alpha registration and padding assertions; runtime registration and actual scene-lit verification belong to the integrated enemy pass.
 
 Affected paths: asset_sources/beasts/, abbey4/art/giant_rat_turn*, abbey4/art/giant_toad_turn*, documentation/update-log.md.
+
 ## 2026-12-24T17:08:24+01:00
 
 Integrated playtest-feedback gauntlet verified: 18/18 exact SHA-256 normal-light PNGs across day/night, distant and near fires, repeated night, and blood reflection on real Intel Compatibility. New intentional two-tone view 25/25 graphical and 11/11 headless; flask 66/66 graphical and 44/44 headless (late image delta 0.61% of full, final 0); bonfire/C and loot 58/58 graphical and 55/55 headless; field camp 125/125 and cauldron 40/40 graphical, 32/32 headless; skeleton balance 62/62, skeleton expedition 70/70, surface route cache 14/14 and 25/25 surface party. Expedition smoke and fresh-process resume both pass after fixing legacy fixed-strength attack test for current bandit weapons. Previous remote Compatibility passed; Windows had stale 6-enemy thumbnail assertion corrected and retested. Registered all 171 tests, 164 headless-capable / seven graphical-only, 43 production graphical registrations. Final source import exit 0. Major restructuring remains unapproved and unchanged.
@@ -1539,6 +1533,7 @@ Affected paths: abbey4/tools/corpse_loot_test.gd.
 Separated Alert-floor bonfire ignition (Left Ctrl with a working equipped light) from resting (C near a lit hearth only when Calm). A lit hearth cannot block Ctrl loot or conceal a reachable loot preview. No threat warning on ignition, no unlocked anchor until clearance, and no new popup. Actual input, saved fire, no-light rejection, and co-located loot checks pass in the 55-check headless dungeon camp audit. Graphical 56-check initial ignition/camp audit passed; final integrated graphical check follows.
 
 Affected paths: abbey4/expedition/expedition.gd, abbey4/tools/dungeon_camp_test.gd, documentation/playable-demo.md, documentation/world-travel-camp.md.
+
 ## 2026-12-24T16:42:43+01:00
 
 Final integrated Godot import and lighting image gate passed: 18/18 decoded RGBA files, 16,588,800 pixels, zero differences against original e61a03a. Outdoor night 13/13 and real graphical combat latency 40/40; corrected the former recreation-based Equipment regression to require retained cells plus true authoritative armor wear and tooltip, then also passed the headless 40/40. Registered new audit script UIDs. Documented final verification and approval-only architectural candidates.
@@ -1592,6 +1587,7 @@ Affected paths: abbey4/wardrobe.gd, painting.gd, settlement_population.gd, surfa
 Optimized player sword/straight-thrust native contact queries with conservative occupied bounds and packed mask bytes; retained physical pixel centers, body/tip and inner precedence, torch nearest-rank and point, and unchanged head-sweep logic. Exact paired 513/513 audit of 1,050 contacts measured legacy p50 11.344 ms versus optimized 0.880 ms; actual 12-target sword trace+damage median improved 16.110 to 10.670 ms. Existing follower and shared wardrobe caches remain bounded and intact. Actual current follower baseline: warm contact 0.845ms median; synchronized eight-knight actual floor attack p95 19.40ms under shared CPU load.
 
 Affected paths: abbey4/painting.gd, abbey4/tools/player_trace_profile_test.gd, documentation/combat.md.
+
 ## 2026-12-24T16:12:17+01:00
 
 Registered fatigue, modular skeleton expedition and throwable graphical regressions, bringing automatic discovery to 164 scripts (157 headless-capable, 7 graphical-only; 40 graphical registrations). Audited the final integrated application: throwable 38/38 and fatigue 373/373 on actual Intel Compatibility, enemy tier 131/131, skeleton expedition 70/70, camp 94/94. Combined throw and fatigue clip cache keys are distinct; new tier skeleton and canine gear initialization retained together.
@@ -1631,6 +1627,7 @@ Affected paths: abbey4/surface_camp.gd, camp_follower_inventory.gd, equipment.gd
 Renamed the two demon entries to Leaping Demon and Sorcerer Demon in the visual spawner, spawn confirmation and Studio. Warden is no longer selectable in Studio; all archival art and stable internal IDs remain compatible. Widened the Entity selector to fit both full labels. Actual Intel Compatibility Studio audit 66/66 and real spawner flow 31/31; verified the finished labels are untruncated.
 
 Affected paths: abbey4/abbey.gd, enemy_spawn_cell.gd, enemy_studio_rig.gd, sprite_studio.gd, tools/entity_studio_test.gd, tools/enemy_spawner_test.gd; documentation/aesthetics.md, asset-pipeline.md, combustion-and-tactics.md, enemies.md, entity-studio.md, game-flow.md, lighting.md, recovered-enemies.md.
+
 ## 2026-12-24T15:46:58+01:00
 
 Moved Skeleton to the detached humanoid Wardrobe in Sprite Studio. Native bone landmarks and directional skull replace skin while equipment, headwear, attacks, block and clothing dyes use the ordinary modular rig. Fall/Reanimate now assemble the actual chosen equipment from grounded parts, not the fixed enemy atlas. Removed skeleton palette controls and retained existing dungeon enemy, assets and behaviors. Actual Game Flow Studio/Test Compatibility audit 22/22; existing Entity Studio headless 65/65.
@@ -1656,12 +1653,6 @@ Affected paths: abbey4/tools/skeleton_warrior_render_test.gd.uid.
 Expanded combined entity Studio deterministic audit with actual skeleton guard, strike, fall and reanimation flow, skeleton material-specific palette masks, and detached human, Cynocephalus, Bandit, Horse and civilian action checks. Verified 72 headless and 78 graphical checks, no failures. Legacy Cynocephalus, Horse, female, elderly, new-weapon and layered Studio regressions passed.
 
 Affected paths: abbey4/tools/entity_studio_test.gd, documentation/update-log.md.
-
-## 2026-12-24T15:25:46+01:00
-
-Registered current camp, cape, equipment gestures and skeleton rendering in the automatic graphical regression inventory; discovered 159 scripts including 36 graphical runs. Updated the test inventory documentation.
-
-Affected paths: abbey4/tools/test_inventory.json, abbey4/tools/skeleton_warrior_render_test.gd, documentation/testing.md.
 
 ## 2026-12-24T15:31:30+01:00
 
@@ -1692,6 +1683,12 @@ Affected paths: abbey4/equipment.gd, abbey4/tools/equipment_gutter_snap_test.gd,
 Separated follower skill assignments into a persistent left sidebar with a right-hand flat inventory chooser and independently selectable skills. Preserved item identity, follower capacities, transactional sleep processing, player action selectors and modal key priority. Added focused actual camp input regression coverage.
 
 Affected paths: abbey4/surface_camp.gd, camp_follower_inventory.gd, game_flow.gd, tools/camp_actions_test.gd; documentation/world-travel-camp.md.
+
+## 2026-12-24T15:25:46+01:00
+
+Registered current camp, cape, equipment gestures and skeleton rendering in the automatic graphical regression inventory; discovered 159 scripts including 36 graphical runs. Updated the test inventory documentation.
+
+Affected paths: abbey4/tools/test_inventory.json, abbey4/tools/skeleton_warrior_render_test.gd, documentation/testing.md.
 
 ## 2026-12-24T15:25:46+01:00
 
@@ -1891,6 +1888,7 @@ Affected paths: abbey4/expedition/run_calendar.gd, abbey4/surface_camp.gd, abbey
 Prevent horse-followers snapping on a directional reversal: walk toward recomputed surface trail positions with a bounded displacement and a detour around the mount, while preserving ordinary foot formations. Surface party regression passed 25 checks including full-speed reversals and settled clearance.
 
 Affected paths: abbey4/surface_party.gd, abbey4/tools/surface_party_test.gd, documentation/horse.md, documentation/update-log.md.
+
 ## 2026-12-24T14:04:26+01:00
 
 Recovered the earlier audited refinements onto current main 9d96050, preserving the newer arena offscreen-light optimization, Gold alignment/unlimited Gold, stackable-only Ctrl+10 grants, one physical gear copy per normal or Ctrl click, scrollable backpack and saving surface discard. Redrew the compact cauldron and tripod at native pitch (roughly 25% smaller, unchanged bonfire), moved the south-facing cynocephalus eyes one pixel outward each and used vivid red eye ramps in visible headings, and tinted actual burning body/gear pigment orange with a 50–75% smooth cycle and more simultaneous small native fire tongues. Preserved original alpha, material/lighting behavior and the unburned horse. Added click-hold swept looting of fixed source slots and saved ground drops in dungeon and outdoor encounters, retaining exact quantity, independent gear condition, marker contents and partial overflow; World Map/Town/Village continue to discard and checkpoint rather than create markers. Restored exact name-only custom-pointer Item Spawner hover, and repaired canonical/spare cowl transitions when quick loadouts change hood state. Added contextual remappable Q dismount/nearby remount with persistent parked horse, collision-safe bounded grazing/walking moves, native directional grazing and walk atlases, normal on-foot combat and mounted half HP damage including fire. Restored safe dynamic clearance for live actor radii; dismount does not bypass combat recovery. Fixed the separate Codex test isolation bug (unique fixture and byte-identical save/outcome checks on repeated runs; no production Codex changes), and registered the generated item-spawner test UID needed by clean import. Targeted native and actual-renderer checks were rerun, including the other agent's lighting and quantity proofs, and independent visual/inventory/horse criticism was addressed. The preserved stash itself, including unrelated research/font files and tuning, remains untouched.
@@ -2165,7 +2163,6 @@ Verification: patronage 20 actual checks and 10 hair regression; gore 322 headle
 
 Affected paths: abbey4/Play.ps1, abbey4/art/dungeon_props/flame_candidates/camp_flame_flare.png, abbey4/art/dungeon_props/flame_candidates/camp_flame_forked.png, abbey4/art/dungeon_props/flame_candidates/camp_flame_rolling.png, abbey4/camp_flame.gd, abbey4/character_creator.gd, abbey4/equipment_data.gd, abbey4/expedition/corpse_loot.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/expedition/layout.gd, abbey4/expedition/run_store.gd, abbey4/game_pointer.gd, abbey4/item_icons.gd, abbey4/lantern.gdshader, abbey4/painting.gd, abbey4/paving.gd, abbey4/surface_camp.gd, abbey4/tools/bonfire_alternatives_preview.gd, abbey4/tools/dungeon_camp_test.gd, abbey4/tools/dungeon_props_test.gd, abbey4/tools/enemy_gore_test.gd, abbey4/tools/shield_bash_test.gd, abbey4/tools/surface_travel_test.gd, abbey4/tools/world_v4.gd, abbey4/tuning.gd, abbey4/wardrobe.gd, abbey4/world_region.gd, abbey4/world_view.gd, asset_sources/dungeon_props/bake_campfire_alternatives.py, documentation/bonfire-candidates.md, documentation/dungeon-props.md, documentation/equipment.md, documentation/field-camp-preview.png, documentation/game-flow.md, documentation/lighting.md, documentation/playable-demo.md, documentation/world-map-assembly.md, documentation/world-travel-camp.md, abbey4/data/patron_catalog.json, abbey4/round_shield_art.gd, abbey4/round_shield_art.gd.uid, abbey4/tools/creator_patronage_test.gd, abbey4/tools/creator_patronage_test.gd.uid, abbey4/tools/mouse_sensitivity_test.gd, abbey4/tools/mouse_sensitivity_test.gd.uid, abbey4/tools/round_wooden_shield_test.gd, abbey4/tools/round_wooden_shield_test.gd.uid, abbey4/tools/run_store_latency_test.gd, abbey4/tools/run_store_latency_test.gd.uid, documentation/character-patronage.md, documentation/gore-pool.md, generate_patron_catalog.ps1, documentation/update-log.md.
 
-
 ## 2026-12-23T15:12:22+01:00
 
 Selected the requested C: Ragged Flare campfire animation as the production default for both dungeon and surface camps. The shared hearth anchor, pixel pitch, seeded 128-frame playback, spark cadence, material identity and actual physical light are unchanged; all prior and alternate atlases remain available for comparison. Updated the native flame audit to enforce the measured broader, bright-cored and ragged silhouette of the selected fire rather than the obsolete ribbon-specific perimeter limits.
@@ -2173,7 +2170,6 @@ Selected the requested C: Ragged Flare campfire animation as the production defa
 Selected default and preview reset verified in headless Godot, followed by 41 actual Compatibility dungeon camp checks and the complete actual surface travel camp audit; all passed. Updated the field camp renderer preview with the chosen flame.
 
 Affected paths: abbey4/camp_flame.gd, abbey4/tools/bonfire_alternatives_preview.gd, abbey4/tools/dungeon_camp_test.gd, documentation/bonfire-candidates.md, documentation/field-camp-preview.png, documentation/world-travel-camp.md, documentation/update-log.md.
-
 
 ## 2026-12-23T15:09:13+01:00
 
@@ -2191,7 +2187,6 @@ Validation: 117 actual pointer checks, 27 actual world-map checks, 32 oil/refill
 
 Affected paths: abbey4/Play.ps1, abbey4/abbey.gd, abbey4/blade.gd, abbey4/camp_flame.gd, abbey4/equipment.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/game_pointer.gd, abbey4/iron_rig.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/paving.gd, abbey4/roof_fissures.gd, abbey4/surface_camp.gd, abbey4/tools/dungeon_camp_test.gd, abbey4/tools/game_pointer_test.gd, abbey4/tools/loot_marker_test.gd, abbey4/tools/oil_drag_test.gd, abbey4/tools/rest_poses_test.gd, abbey4/tools/roof_fissures_test.gd, abbey4/tools/spear_mace_test.gd, abbey4/tools/surface_travel_test.gd, abbey4/tools/world_v4.gd, abbey4/wardrobe.gd, abbey4/world_region.gd, documentation/aesthetics.md, documentation/asset-pipeline.md, documentation/combat.md, documentation/corpse-loot.md, documentation/equipment.md, documentation/field-camp-preview.png, documentation/game-flow.md, documentation/lighting.md, documentation/world-map-assembly.md, documentation/world-travel-camp.md, abbey4/art/dungeon_props/flame_candidates/camp_flame_flare.png, abbey4/art/dungeon_props/flame_candidates/camp_flame_flare.png.import, abbey4/art/dungeon_props/flame_candidates/camp_flame_forked.png, abbey4/art/dungeon_props/flame_candidates/camp_flame_forked.png.import, abbey4/art/dungeon_props/flame_candidates/camp_flame_rolling.png, abbey4/art/dungeon_props/flame_candidates/camp_flame_rolling.png.import, abbey4/tools/bonfire_alternatives_preview.gd, abbey4/tools/bonfire_alternatives_preview.gd.uid, abbey4/tools/combat_latency_test.gd, abbey4/tools/combat_latency_test.gd.uid, asset_sources/dungeon_props/bake_campfire_alternatives.py, documentation/bonfire-candidates.md, documentation/update-log.md.
 
-
 ## 2026-12-23T14:37:38+01:00
 
 Moved the exposed-loot item preview from a world-attached tooltip into a fixed bottom-left HUD strip. Each stack remains clickable and independently collectible; remaining stacks stay in place, item names appear on hover above the strip, and the existing fade, Ctrl to Loot All, LOS/reach and no-click-through safeguards remain. Exceptional unusually large piles wrap upward. The standing knight's maximum opaque body height was measured over eight headings and four idle frames: 38 native pixels. The shaft reaches that exact height, and all sixteen masks retain their uppermost tip at pulse peak.
@@ -2203,7 +2198,6 @@ Updated the raw layout cache regression to compare the exact live post-loot-poli
 Focused verification: bottom-left selective loot 43 headless and actual, tattered marker 13 headless/15 actual (165/165 expected compositor pixels), existing loot persistence passed; resting rig 2,137 actual Godot checks covering eight directions, eight outfits, native joint/gear masks and reversible motion; dungeon camp 37 headless/38 actual (290/296 seated pixels measurably brightened by the bonfire) and field/surface travel passed. Floor loading 17, major expansion, prop loot, chest loot and nine-floor 4,397 checks passed. Finished actual Sprite Studio/camp captures plus labeled native-pixel comparison sheets. New resting-pose verifier registered. No user save changes.
 
 Affected paths: .github/workflows/dungeon-shader-check.yml, abbey4/Play.ps1, abbey4/expedition/floor.gd, abbey4/garment_art.gd, abbey4/iron_rig.gd, abbey4/overlay.gd, abbey4/painting.gd, abbey4/sprite_studio.gd, abbey4/surface_camp.gd, abbey4/tools/corpse_loot_test.gd, abbey4/tools/dungeon_camp_test.gd, abbey4/tools/floor_loading_test.gd, abbey4/tools/loot_marker_test.gd, abbey4/tools/selective_loot_test.gd, abbey4/tools/surface_travel_test.gd, abbey4/wardrobe.gd, asset_sources/dungeon_props/validate_shadow_shapes.py, documentation/asset-pipeline.md, documentation/corpse-loot.md, documentation/equipment.md, documentation/field-camp-preview.png, documentation/playable-demo.md, documentation/world-travel-camp.md, abbey4/tools/rest_poses_test.gd, abbey4/tools/rest_poses_test.gd.uid, documentation/update-log.md.
-
 
 ## 2026-12-23T14:27:07+01:00
 
@@ -2223,7 +2217,6 @@ Focused checks: marker 11 headless/13 actual GUI and selective loot 42; equipmen
 
 Affected paths: abbey4/Play.ps1, abbey4/abbey.gd, abbey4/dungeon_prop_art.gd, abbey4/equipment.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/expedition/layout.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/paving.gd, abbey4/prop_shadow_data.gd, abbey4/roof_fissures.gd, abbey4/tools/chest_loot_test.gd, abbey4/tools/corpse_loot_test.gd, abbey4/tools/dungeon_progression_test.gd, abbey4/tools/dungeon_prop_expansion_test.gd, abbey4/tools/dungeon_props_test.gd, abbey4/tools/enemy_spawner_test.gd, abbey4/tools/game_pointer_test.gd, abbey4/tools/inventory_spawner_test.gd, abbey4/tools/nine_floor_test.gd, abbey4/tools/puddle_footsteps_test.gd, abbey4/tools/recovered_enemy_test.gd, abbey4/tools/roof_fissures_test.gd, abbey4/tools/selective_loot_test.gd, abbey4/tools/spear_mace_test.gd, abbey4/tuning.gd, abbey4/wardrobe.gd, asset_sources/dungeon_props/validate_shadow_shapes.py, documentation/combat.md, documentation/corpse-loot.md, documentation/dungeon-props.md, documentation/dungeon.md, documentation/enemies.md, documentation/equipment.md, documentation/game-flow.md, documentation/lighting.md, documentation/playable-demo.md, abbey4/art/dungeon_props/chest_locked.png, abbey4/art/dungeon_props/chest_locked.png.import, abbey4/art/dungeon_props/chest_locked_material.png, abbey4/art/dungeon_props/chest_locked_material.png.import, abbey4/tools/enemy_gore_test.gd, abbey4/tools/enemy_gore_test.gd.uid, abbey4/tools/equipment_preview_test.gd, abbey4/tools/equipment_preview_test.gd.uid, abbey4/tools/loot_marker_test.gd, abbey4/tools/loot_marker_test.gd.uid, abbey4/tools/mace_recoil_trail_test.gd, abbey4/tools/mace_recoil_trail_test.gd.uid, abbey4/tools/prop_loot_balance_test.gd, asset_sources/dungeon_props/bake_locked_chest.py, documentation/update-log.md.
 
-
 ## 2026-12-23T14:08:20+01:00
 
 Loot-marker tooltip items are directly clickable: a click takes the displayed stack only, preserves the other rewards and the marker, and removes the marker when empty. Partial selections persist across the floor ledger, fresh process resume and corpse/chest persistence. Ctrl continues to collect the remaining pile; expired, hidden or stale tooltip inputs cannot collect or strike.
@@ -2235,7 +2228,6 @@ Water and pooled blood respond to grounded footfalls from both player and enemie
 Focused checks: selective loot 42 actual GL checks, shield bash 1,149 actual GL checks, roof fissures 118 headless/124 actual GL checks, wet footsteps 18 headless/24 actual GL checks (40 water and 29 blood native wet texels changed, zero dry changes; material buffers byte-identical). The southern shield foreground audit now also runs against the real Compatibility framebuffer in Linux CI; 33/33 actual local graphics checks passed, and deliberately suppressing the seam correction produced the six expected failures. Four new tests are registered in Play.ps1. Captured finished gameplay framebuffers, including dusk/night behavior and actual liquid detail crops. No user saves modified.
 
 Affected paths: .github/workflows/dungeon-shader-check.yml, abbey4/Play.ps1, abbey4/abbey.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/paving.gd, abbey4/roof_fissures.gd, abbey4/wet_motion.gd, abbey4/weathering.gd, abbey4/tools/puddle_footsteps_test.gd, abbey4/tools/roof_fissures_test.gd, abbey4/tools/selective_loot_test.gd, abbey4/tools/shield_bash_test.gd, abbey4/tools/south_shield_depth_test.gd, corresponding Godot UID files, documentation/combat.md, documentation/corpse-loot.md, documentation/dungeon-props.md, documentation/dungeon.md, documentation/lighting.md, documentation/update-log.md.
-
 
 ## 2026-12-23T04:16:00+01:00
 
@@ -2250,7 +2242,6 @@ Enemy Spawner moved to Navigation, including arena access; Navigation and spawne
 Targeted validation: 2,660 actual shield/weapon depth checks plus 8 actual carry checks, existing 16 + 64 right-hand, 160 north-west and 12,936 continuous aim checks; 67 headless/23 GPU loot marker checks (126/126 native pixels matched); 4 headless/11 GPU enemy visual, 372 recovered enemy/save and 20 shadow checks; 547 actual candle checks; 392 equipment model, 1,035 actual equipment column, 28 actual consumption, 667 inventory icons, 486 hood, 87 actual/67 headless pointer checks; 22 God mode, 26 actual spawner, 31 oil drag, 39 durability, 28 camp, full inventory/spawner, prop stack and launcher navigation regressions. Five new regression scripts registered in Play.ps1. Every launch-verifier check passed across the complete initial run and targeted tail reruns; revised the obsolete dual-stock cowl assertion and cleaned off-tree candle-test viewport ownership so strict logs exit cleanly. Nine-floor audit 4,397 checks, combat polish 1,023, heraldic inventory 619. Screenshots captured from actual game rendering; no user saves modified.
 
 Affected paths: abbey4/Play.ps1, abbey4/abbey.gd, abbey4/crest.gdshaderinc, abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/game_flow.gd, abbey4/game_pointer.gd, abbey4/item_icons.gd, abbey4/lantern.gdshader, abbey4/overlay.gd, abbey4/painting.gd, abbey4/travel_view.gd, abbey4/tuning.gd, abbey4/wardrobe.gd, abbey4/tools/boulder_candles_test.gd, abbey4/tools/corpse_loot_test.gd, abbey4/tools/dungeon_camp_test.gd, abbey4/tools/dungeon_prop_expansion_test.gd, abbey4/tools/durability_test.gd, abbey4/tools/enemy_spawner_test.gd, abbey4/tools/enemy_visual_regression.gd, abbey4/tools/equipment_columns_test.gd, abbey4/tools/equipment_consumption_test.gd, abbey4/tools/equipment_layers_test.gd, abbey4/tools/expedition.gd, abbey4/tools/expedition_render.gd, abbey4/tools/game_flow.gd, abbey4/tools/game_pointer_test.gd, abbey4/tools/god_mode_test.gd, abbey4/tools/hood_test.gd, abbey4/tools/item_icons_test.gd, abbey4/tools/recovered_enemy_test.gd, abbey4/tools/south_shield_depth_test.gd, abbey4/tools/starter_recovery_test.gd, documentation/aesthetics.md, documentation/combat.md, documentation/corpse-loot.md, documentation/equipment.md, documentation/game-flow.md, documentation/enemies.md, documentation/lighting.md, documentation/update-log.md.
-
 
 ## 2026-12-23T03:48:00+01:00
 
@@ -2267,7 +2258,6 @@ Corrected the large left-hand dark slab in the original tunic icon and derived r
 Validation: 379 canonical layer, migration and preservation checks (all 120 body and 54 head order permutations), 472 headless and 472 actual framebuffer/drag UI checks, 39 layered Studio checks, 474 actual ordered wardrobe-stack checks, 355 near-arm checks, 588 actual garment and 489 cowl graphical checks, 668 actual inventory-art checks. Existing 39 durability, 31 oil drag, 619 heraldry, live spawner and inventory regressions passed. Actual full, empty and exclusive Equipment UI captures and layered actor renders were inspected. No user save edits. Four new tests integrated into the launch verifier.
 
 Affected paths: abbey4/Play.ps1, abbey4/art/item_icons/items.png, abbey4/art/item_icons/manifest.json, abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/expedition/run_store.gd, abbey4/garment_art.gd, abbey4/sprite_studio.gd, abbey4/tools/equipment_columns_test.gd, abbey4/tools/equipment_columns_test.gd.uid, abbey4/tools/equipment_layers_test.gd, abbey4/tools/equipment_layers_test.gd.uid, abbey4/tools/garment_test.gd, abbey4/tools/hood_test.gd, abbey4/tools/item_icons_test.gd, abbey4/tools/studio_layers_test.gd, abbey4/tools/studio_layers_test.gd.uid, abbey4/tools/studio_save.gd, abbey4/tools/wardrobe_stack_render_test.gd, abbey4/tools/wardrobe_stack_render_test.gd.uid, abbey4/wardrobe.gd, asset_sources/item_icons/bake.py, documentation/clothing.md, documentation/equipment.md, documentation/item-icons-contact.png, documentation/item-icons.md, documentation/update-log.md.
-
 
 ## 2026-12-23T03:27:55+01:00
 
@@ -2288,7 +2278,6 @@ Added six independent Clothing (formerly Tunic) items: black priestly cassock wi
 Focused validation: 63 corpse-loot headless and 18 real GPU checks; 22 enemy spawner headless and GPU each; 38 pointer headless and 56 real graphical checks; 355 native and 365 real rig checks, 10,472 thrust, 160 NW shield and 1,023 combat polish checks; 667 real inventory-art checks; 583 native and 589 actual GPU garment checks; 478 native and 484 actual GPU independent hood checks. Actual finished game framebuffer captures inspected. Added five new regression scripts to the launch verifier, and resolved headless preload timing for the global reticle by binding the already-existing root node at runtime. No user save edits.
 
 Affected paths: abbey4/Play.ps1, abbey4/abbey.gd, abbey4/art/item_icons/items.png, abbey4/art/item_icons/manifest.json, abbey4/equipment.gd, abbey4/equipment_data.gd, abbey4/enemy_spawn_cell.gd, abbey4/enemy_spawn_cell.gd.uid, abbey4/expedition/expedition.gd, abbey4/expedition/floor.gd, abbey4/expedition/run_store.gd, abbey4/game_flow.gd, abbey4/game_pointer.gd, abbey4/game_pointer.gd.uid, abbey4/garment_art.gd, abbey4/garment_art.gd.uid, abbey4/iron_rig.gd, abbey4/item_icons.gd, abbey4/overlay.gd, abbey4/project.godot, abbey4/sprite_studio.gd, abbey4/tools/corpse_loot_test.gd, abbey4/tools/enemy_spawner_test.gd, abbey4/tools/enemy_spawner_test.gd.uid, abbey4/tools/game_pointer_test.gd, abbey4/tools/game_pointer_test.gd.uid, abbey4/tools/garment_test.gd, abbey4/tools/garment_test.gd.uid, abbey4/tools/hood_test.gd, abbey4/tools/hood_test.gd.uid, abbey4/tools/item_icons_test.gd, abbey4/tools/wardrobe_near_arm_test.gd, abbey4/tools/wardrobe_near_arm_test.gd.uid, abbey4/travel_view.gd, abbey4/tuning.gd, abbey4/wardrobe.gd, asset_sources/item_icons/bake.py, documentation/README.md, documentation/asset-pipeline.md, documentation/clothing.md, documentation/corpse-loot.md, documentation/equipment.md, documentation/game-flow.md, documentation/item-icons-contact.png, documentation/item-icons.md, documentation/update-log.md.
-
 
 ## 2026-12-23T02:46:50+01:00
 
@@ -2508,23 +2497,11 @@ Corrected attack-side shield occlusion in the native rig. During moving poses of
 
 Affected paths: abbey4/{abbey.gd,wardrobe.gd,tools/attack_depth_test.gd,tools/attack_depth_test.gd.uid}, documentation/{combat.md,update-log.md}.
 
-## 2026-12-22T14:39:38+00:00
-
-Revisited the original area-light implementation in the Knightgame Main chat and commit f86930f20c448c7153458112553abf587046a24a. Restored its eight equal-weight visibility rays on a six-world-unit disk centered exactly on the player's continuous ground position, with the emitter 39 units high at the body center. The held-light binding now depends on equipment, never its sprite or wick; falloff, physical ray origin and material highlights no longer rotate or swing with the hand. All samples retain the shared power flicker and original normalized attenuation, without spatial translation. A second held emitter shares the body center while independent placed lights and world fixtures keep their locations. Native attack-specific torchheads trail short authored tongues through eight motion directions and six animation ticks (including mirrored/aerial variants), and replace only the visible white slash while retaining the combat contact mask. Every visible torch and lantern flame uses independent pigment-based emission, including wall-mounted torch flames, so physical light power/occlusion can no longer dim the flame. Metal, hands and ordinary armor remain unlit by this subtype. Existing world-space sparks and wall/collision occlusion are retained. The headless player-centered area regression passed 864 equipment/heading/pose cases and nine doorway sweep levels; torch attack regression passed 896 cases with 43,308 registered luminous pixels. Held flame/spark, weapon layers, wardrobe, northwest shield, passage-cap, expedition and game-flow checks also passed. Graphical held and wall flame emission-at-zero-brightness tests added; scripts parse, but a live GPU renderer was unavailable.
-
-Affected paths: abbey4/{abbey.gd,painting.gd,lantern.gdshader,lantern_visibility.gdshaderinc,torch_flame.gd,wardrobe.gd,tools/player_area_light_test.gd,tools/player_area_light_test.gd.uid,tools/torch_attack_test.gd,tools/torch_attack_test.gd.uid,tools/held_torch_test.gd,tools/studio_combat.gd,tools/expedition_render.gd}, documentation/{lighting.md,combat.md,asset-pipeline.md,torch-attack-frames.png,update-log.md}.
-
 ## 2026-12-22T15:31:14+01:00
 
 Reviewed the ideas against the guides, recent changelog entries and commit history. Updated implemented scopes, formatted their notes in muted grey and appended the full original Obsidian draft with trailing whitespace normalized.
 
 Affected paths: documentation/ideas.md and documentation/update-log.md.
-
-## 2026-12-22T14:24:47+00:00
-
-Reauthored the shared 11×16 torch flame as six bright native-pixel cells at 14 FPS, maintaining the stable physical wick and light strength while the tips lean, fork and collapse. Both wall and carried flames emit occasional one-texel embers, with randomized birth/lifetime, slow upward drift, four-step cooling and independent expiry. Carried sparks retain both their own world position and birth ground plane when the player walks, turns or attacks; mounted particles follow the projected sconce and keep the host-wall clipping. Color and material remain registered, with no fractional or oversized texels, damage, or new dynamic lights. At thresholds, selectively cut away only adjacent wall-top caps with a world-aligned ordered native mask in both ink and material passes. This prevents the eightfold projection of a nearby unlit top plane from covering the passage; genuine wall faces, light-ray blockers, collisions and distant caps remain unchanged. The focused torch and passage tests pass, including static/moving spark comparisons, bright core and six unique frames, mirrored poses and 15 generated openings from three seeds; existing weapon layering (zero drift), wardrobe (688 poses), northwest shield (160 poses), game flow and expedition integration checks also pass. Graphical renderer unavailable for live pixel verification.
-
-Affected paths: abbey4/{art/wall_torch_flame.png,art/torch_sparks.png,art/torch_sparks.png.import,torch_flame.gd,wardrobe.gd,painting.gd,travel_view.gd,expedition/floor.gd,ink.gdshader,tools/held_torch_test.gd,tools/expedition_render.gd,tools/passage_cap_test.gd,tools/passage_cap_test.gd.uid}, documentation/{asset-pipeline.md,combat.md,lighting.md,held-torch-frames.png,update-log.md}.
 
 ## 2026-12-22T15:12:39+01:00
 
@@ -2532,17 +2509,35 @@ Separated implemented Abbey4 features from outstanding ideas in the design backl
 
 Affected paths: documentation/ideas.md and documentation/update-log.md.
 
+## 2026-12-22T15:07:39+01:00
+
+Organized the Lord’s Will ideas into thematic sections and marked implemented Abbey4 features. Kept partial features and open design decisions visible alongside the completed work.
+
+Affected paths: documentation/ideas.md, documentation/README.md and documentation/update-log.md.
+
+## 2026-12-22T14:39:38+00:00
+
+Revisited the original area-light implementation in the Knightgame Main chat and commit f86930f20c448c7153458112553abf587046a24a. Restored its eight equal-weight visibility rays on a six-world-unit disk centered exactly on the player's continuous ground position, with the emitter 39 units high at the body center. The held-light binding now depends on equipment, never its sprite or wick; falloff, physical ray origin and material highlights no longer rotate or swing with the hand. All samples retain the shared power flicker and original normalized attenuation, without spatial translation. A second held emitter shares the body center while independent placed lights and world fixtures keep their locations. Native attack-specific torchheads trail short authored tongues through eight motion directions and six animation ticks (including mirrored/aerial variants), and replace only the visible white slash while retaining the combat contact mask. Every visible torch and lantern flame uses independent pigment-based emission, including wall-mounted torch flames, so physical light power/occlusion can no longer dim the flame. Metal, hands and ordinary armor remain unlit by this subtype. Existing world-space sparks and wall/collision occlusion are retained. The headless player-centered area regression passed 864 equipment/heading/pose cases and nine doorway sweep levels; torch attack regression passed 896 cases with 43,308 registered luminous pixels. Held flame/spark, weapon layers, wardrobe, northwest shield, passage-cap, expedition and game-flow checks also passed. Graphical held and wall flame emission-at-zero-brightness tests added; scripts parse, but a live GPU renderer was unavailable.
+
+Affected paths: abbey4/{abbey.gd,painting.gd,lantern.gdshader,lantern_visibility.gdshaderinc,torch_flame.gd,wardrobe.gd,tools/player_area_light_test.gd,tools/player_area_light_test.gd.uid,tools/torch_attack_test.gd,tools/torch_attack_test.gd.uid,tools/held_torch_test.gd,tools/studio_combat.gd,tools/expedition_render.gd}, documentation/{lighting.md,combat.md,asset-pipeline.md,torch-attack-frames.png,update-log.md}.
+
+## 2026-12-22T14:24:47+00:00
+
+Reauthored the shared 11×16 torch flame as six bright native-pixel cells at 14 FPS, maintaining the stable physical wick and light strength while the tips lean, fork and collapse. Both wall and carried flames emit occasional one-texel embers, with randomized birth/lifetime, slow upward drift, four-step cooling and independent expiry. Carried sparks retain both their own world position and birth ground plane when the player walks, turns or attacks; mounted particles follow the projected sconce and keep the host-wall clipping. Color and material remain registered, with no fractional or oversized texels, damage, or new dynamic lights. At thresholds, selectively cut away only adjacent wall-top caps with a world-aligned ordered native mask in both ink and material passes. This prevents the eightfold projection of a nearby unlit top plane from covering the passage; genuine wall faces, light-ray blockers, collisions and distant caps remain unchanged. The focused torch and passage tests pass, including static/moving spark comparisons, bright core and six unique frames, mirrored poses and 15 generated openings from three seeds; existing weapon layering (zero drift), wardrobe (688 poses), northwest shield (160 poses), game flow and expedition integration checks also pass. Graphical renderer unavailable for live pixel verification.
+
+Affected paths: abbey4/{art/wall_torch_flame.png,art/torch_sparks.png,art/torch_sparks.png.import,torch_flame.gd,wardrobe.gd,painting.gd,travel_view.gd,expedition/floor.gd,ink.gdshader,tools/held_torch_test.gd,tools/expedition_render.gd,tools/passage_cap_test.gd,tools/passage_cap_test.gd.uid}, documentation/{asset-pipeline.md,combat.md,lighting.md,held-torch-frames.png,update-log.md}.
+
 ## 2026-12-22T14:08:03.358Z
 
 Refined the northwest heater view in the live wardrobe: both hands move the complete shield and connected grip five native pixels screen-left; the far anatomical right elbow is tucked behind opaque chest pixels in normal and Guard views. Isolated the adjusted NW cache variants so mirrored northeast poses cannot reuse them. Unified mounted and handheld torches around the existing three 11×16 wall-flame cells and 12 FPS clock, preserving native pixel pitch, occlusion, grip/wick placement, the stable attack emitter, and companion material data. Extended the admin R randomizer to roll an editable, rendered heraldic crest as well as existing gear/face choices; hair, beard, tunic, gambeson and plate dyes now sample the exact finite Sprite Studio swatches. Expedition roll checkpoints save the crest in the profile and inventory together, with rollback on failure; arena rolls remain session-local and ordinary Save & Equip preserves the current crest. Reviewed all 25 documentation guides; added focused regression scripts and visuals. Twelve Godot headless regression scripts passed, including 160 northwest poses plus mirrored cache isolation, 3-frame exact native torch samples and stable wick tests, 64 palette rolls and live R/save/reload checks in both demos, 688 wardrobe pose/occlusion cases, zero shield gaps/torch drift/detached weapon tips, all 495 heraldry plates, and existing game navigation and Studio save/reload. Rendered native rig contact sheets for review; full GPU lighting tests were not run.
 
 Affected paths: abbey4/{abbey.gd,wardrobe.gd,painting.gd,torch_flame.gd,torch_flame.gd.uid,sprite_studio.gd,travel_view.gd,expedition/expedition.gd,expedition/floor.gd,tools/shield_views.gd,tools/northwest_shield_test.gd,tools/northwest_shield_test.gd.uid,tools/held_torch_test.gd,tools/held_torch_test.gd.uid,tools/randomizer_test.gd,tools/randomizer_test.gd.uid}, documentation/{game-flow.md,asset-pipeline.md,lighting.md,combat.md,equipment.md,northwest-shield-views.png,held-torch-frames.png,admin-randomizer.png,update-log.md}.
 
-## 2026-12-22T15:07:39+01:00
+## 2026-12-22T14:06:14.753+01:00
 
-Organized the Lord’s Will ideas into thematic sections and marked implemented Abbey4 features. Kept partial features and open design decisions visible alongside the completed work.
+Integrated the V4 region into Game Demo. Added native-scale materials, biome and route fields, open water beyond the territory, directional bridge decks, grounded collision, camera zoom, castle and monastery travel, old save migration and a Navigation map editor with persistent decorative placements. Ran the reference renderer, asset validator, Godot graphical and headless region checks and game flow and expedition regressions.
 
-Affected paths: documentation/ideas.md, documentation/README.md and documentation/update-log.md.
+Affected paths: abbey4/{art/world_map,world_ground.gdshader,world_region.gd,world_view.gd,travel_view.gd,tuning.gd,expedition/expedition.gd,tools/world_v4.gd}, Godot import and UID metadata, asset_sources/world_map/bake_fields.py, documentation/{game-flow.md,world-map.md,world-map-assembly.md,update-log.md}.
 
 ## 2026-12-22T13:51:54.483Z
 
@@ -2550,11 +2545,23 @@ Refined the non-blocking right-hand west-facing heater carry: shifted the shield
 
 Affected paths: abbey4/{wardrobe.gd,tools/right_shield_test.gd,art/heraldry/README.md}, documentation/{asset-pipeline.md,right-hand-shield-views.png,update-log.md}.
 
+## 2026-12-22T13:48:34.456+01:00
+
+Refined the central World Map town: re-exported its original castle artwork at 33×36 native pixels, added a 21×28 Gothic cathedral, doubled the compact two-story house count to 37, and paved the interior with a native cobblestone material derived from the road palette. Added 16 independently drawn directional bridge sprites (eight headings per family), and changed all 38 crossing records to select the closest heading and native module positions without rotating bridge art. Retained the pruned waterways and prior monastery/settlements. Verified all 147 detected wet road centerline pixels are covered, town lot footprints don't overlap, and wall/gate geometry remains continuous. Updated the visual reference and Godot handoff; no gameplay integration yet.
+
+Affected paths: abbey4/art/world_map/{props,materials,repeat_tiles,map.json,manifest.json,README.md}, asset_sources/world_map/{refine_town.py,render_region.py,validate_world_map.py,README.md}, documentation/{world-map.md,world-map-assembly.md,world-map-overview.png,update-log.md}.
+
 ## 2026-12-22T13:47:22.393Z
 
 Removed the overhead heater-shield equipment variant and its misleading preview. The actual blocking action is the existing Guard clip (also AirGuard), not the manual Sprite Studio arm-raise flag. The manual flag no longer moves either metal or wooden heater overhead; the special raised-west grip override was removed and the west painted face is selected only by actual Guard. All other equipment retains its manual raise behavior. Audited 768 Idle/Guard poses across both hands, both heaters, coat/plate and all eight headings before and after: pigment, material relief and crest detail digests were identical. Right-hand rim/face, 64 manual-raise comparisons, crossbar, general shield views, wardrobe, divided surcoat and studio save/reload regressions passed. Corrected the preview to show only Idle and Guard poses.
 
 Affected paths: abbey4/{wardrobe.gd,tools/right_shield_test.gd,tools/heraldry_projection_test.gd,art/heraldry/README.md}, documentation/{asset-pipeline.md,right-hand-shield-views.png,update-log.md}.
+
+## 2026-12-22T13:36:44.506+01:00
+
+Added the editable Łódzkie-inspired World Map art/data pack and offline reproducible assembly tools. Pruned minor waterways, added native miniature castle, town walls, towers, gatehouses, two-story timber house, ruined monastery, three ruins props, stone and plank bridge sprites. Replaced the central village with a fortified town (18 houses, five gates), replaced the southeast village with monastery ruins, upgraded one house per remaining village, and populated all 38 road-water crossings with bridge modules. The indexed terrain, territory and water masks, route/POI/bridge records, reusable native materials, props, preview, source attribution and Godot integration handoff are included. Validated the reviewed map against its offline renderer, all wet road centerline pixels against bridge footprints and town enclosure continuity. No Godot integration or gameplay change yet.
+
+Affected paths: abbey4/art/world_map/, asset_sources/world_map/, documentation/world-map.md, documentation/world-map-assembly.md, documentation/world-map-overview.png and documentation/update-log.md.
 
 ## 2026-12-22T13:36:33.483Z
 
@@ -2574,24 +2581,6 @@ Rebuilt the complete native Heraldry Studio catalog as 495 individual 128×128 p
 
 Affected paths: abbey4/{arms_pixel_art.gd,arms_pixel_catalog.gd,arms_composer.gd,heraldry.gd,heraldry_studio.gd,art/heraldry/,tools/bake_pixel_arms.gd,tools/heraldry_pixel_test.gd,tools/arms_composition_test.gd,tools/studio_bridge.gd}, corresponding Godot UID metadata, heraldry-studio/README.md, documentation/{heraldry-pixel-preview.png,heraldry-knight-preview.png,heraldry-group-fit.png,update-log.md}.
 
-## 2026-12-22T14:06:14.753+01:00
-
-Integrated the V4 region into Game Demo. Added native-scale materials, biome and route fields, open water beyond the territory, directional bridge decks, grounded collision, camera zoom, castle and monastery travel, old save migration and a Navigation map editor with persistent decorative placements. Ran the reference renderer, asset validator, Godot graphical and headless region checks and game flow and expedition regressions.
-
-Affected paths: abbey4/{art/world_map,world_ground.gdshader,world_region.gd,world_view.gd,travel_view.gd,tuning.gd,expedition/expedition.gd,tools/world_v4.gd}, Godot import and UID metadata, asset_sources/world_map/bake_fields.py, documentation/{game-flow.md,world-map.md,world-map-assembly.md,update-log.md}.
-
-## 2026-12-22T13:48:34.456+01:00
-
-Refined the central World Map town: re-exported its original castle artwork at 33×36 native pixels, added a 21×28 Gothic cathedral, doubled the compact two-story house count to 37, and paved the interior with a native cobblestone material derived from the road palette. Added 16 independently drawn directional bridge sprites (eight headings per family), and changed all 38 crossing records to select the closest heading and native module positions without rotating bridge art. Retained the pruned waterways and prior monastery/settlements. Verified all 147 detected wet road centerline pixels are covered, town lot footprints don't overlap, and wall/gate geometry remains continuous. Updated the visual reference and Godot handoff; no gameplay integration yet.
-
-Affected paths: abbey4/art/world_map/{props,materials,repeat_tiles,map.json,manifest.json,README.md}, asset_sources/world_map/{refine_town.py,render_region.py,validate_world_map.py,README.md}, documentation/{world-map.md,world-map-assembly.md,world-map-overview.png,update-log.md}.
-
-## 2026-12-22T13:36:44.506+01:00
-
-Added the editable Łódzkie-inspired World Map art/data pack and offline reproducible assembly tools. Pruned minor waterways, added native miniature castle, town walls, towers, gatehouses, two-story timber house, ruined monastery, three ruins props, stone and plank bridge sprites. Replaced the central village with a fortified town (18 houses, five gates), replaced the southeast village with monastery ruins, upgraded one house per remaining village, and populated all 38 road-water crossings with bridge modules. The indexed terrain, territory and water masks, route/POI/bridge records, reusable native materials, props, preview, source attribution and Godot integration handoff are included. Validated the reviewed map against its offline renderer, all wet road centerline pixels against bridge footprints and town enclosure continuity. No Godot integration or gameplay change yet.
-
-Affected paths: abbey4/art/world_map/, asset_sources/world_map/, documentation/world-map.md, documentation/world-map-assembly.md, documentation/world-map-overview.png and documentation/update-log.md.
-
 ## 2026-12-22T12:45:17.898+01:00
 
 Added the second pack of natural broadleaf tree sprites: oak, linden, horse chestnut, beech and hornbeam. These transparent PNGs use the same native pixel pitch as pack 01, with 92–96-pixel silhouettes, straighter trunks and no fungi. Artwork is not yet wired into runtime scenes.
@@ -2604,6 +2593,10 @@ Added the first pack of five native-scale transparent tree sprites: ancient oak,
 
 Affected paths: abbey4/art/trees/pack_01/ and documentation/update-log.md.
 
+## 2026-12-21T23:11:48+01:00
+
+Restored the right-hand southwest carry offset and narrowed the east profile in `abbey4/wardrobe.gd`. Removed Compose and References from `abbey4/heraldry_studio.gd`, retaining saved artwork. Moved the cycle picker into Admin Commands and renamed Save and quit in `abbey4/tuning.gd` and `abbey4/expedition/expedition.gd`. Updated `abbey4/tools/{shield_views,arms_composition_test,studio_bridge,expedition}.gd` and `documentation/{game-flow,playable-demo}.md`.
+
 ## 2026-12-21T13:44:15+01:00
 
 Corrected the mirrored southwest shield position and rim depth in `abbey4/wardrobe.gd`. Added right-arm metal and wooden shield checks to `abbey4/tools/shield_views.gd`.
@@ -2611,10 +2604,6 @@ Corrected the mirrored southwest shield position and rim depth in `abbey4/wardro
 ## 2026-12-21T13:42:53+01:00
 
 Restored the circular range marker in `abbey4/overlay.gd` and `documentation/combat.md`. Brought the southwest shield rim across the torso and added a contrasting steel edge in `abbey4/{iron_rig,wardrobe}.gd`.
-
-## 2026-12-21T23:11:48+01:00
-
-Restored the right-hand southwest carry offset and narrowed the east profile in `abbey4/wardrobe.gd`. Removed Compose and References from `abbey4/heraldry_studio.gd`, retaining saved artwork. Moved the cycle picker into Admin Commands and renamed Save and quit in `abbey4/tuning.gd` and `abbey4/expedition/expedition.gd`. Updated `abbey4/tools/{shield_views,arms_composition_test,studio_bridge,expedition}.gd` and `documentation/{game-flow,playable-demo}.md`.
 
 ## 2026-12-21T13:39:11+01:00
 

@@ -9,6 +9,7 @@ const Devotion=preload("res://devotional_pose.gd")
 const LuteArt=preload("res://lute_art.gd")
 const CynocephalusArt=preload("res://cynocephalus_art.gd")
 const AngelArt=preload("res://angel_art.gd")
+const BascinetArt=preload("res://bascinet_art.gd")
 const DecorativeHat=preload("res://decorative_hat_art.gd")
 const JewelryArt=preload("res://jewelry_art.gd")
 const NaturalCloth = preload("res://natural_cloth.gd")
@@ -471,7 +472,7 @@ func has_hood_cape() -> bool:
 
 func top_head() -> String:
 	if CloakArt.raised(look) and look.head in ["mitre"]+DecorativeHat.IDS:return ""
-	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]+DecorativeHat.IDS else ""
+	return look.head if not CynocephalusArt.active(look) and look.head in ["helmet","reinforced_helm","nasal","mitre","beekeeper_hat"]+BascinetArt.IDS+DecorativeHat.IDS else ""
 
 func equip(body: Dictionary,accessories: Array = []) -> void:
 	lantern_mounted="lantern" in accessories
@@ -589,6 +590,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 			crest_revision.append(image.get_instance_id())
 		crest_revision.append(record.dye)
 		crest_revision.append(record.simple_surcoat_dye)
+		crest_revision.append(record.get("base_field_dye",record.simple_surcoat_dye))
 	var serialized:=_serialized_pose_state()
 	var appearance:PackedByteArray=serialized[0]
 	var palette:PackedByteArray=serialized[1]
@@ -1593,6 +1595,10 @@ func paint_head_base() -> void:
 			part("beekeeper hood "+look.hood_color.to_html(),func():GarmentArt.hood_head(sheet,surface,origin,j,look.hood_color,true))
 		part("beekeeper wicker "+str(raised_hood),func():preload("res://beekeeper_art.gd").paint(sheet,surface,origin,n,j.fore,raised_hood))
 		return
+	if kind in BascinetArt.IDS:
+		if coif:draw_coif(n,flip,rear,profile)
+		part("bascinet "+kind+str(CloakArt.raised(look)),func():BascinetArt.paint(sheet,surface,origin,n,j.fore,kind,look.crest,mirror,CloakArt.raised(look)))
+		return
 	if kind in ["helmet","reinforced_helm"]:
 		# The mail collar can protrude below the bucket's lower rim.
 		if coif: draw_coif(n,flip,rear,profile)
@@ -1678,7 +1684,7 @@ func neckwear_exposed()->bool:
 	if j.has("bow") and j.bow.bend>.65 and j.fore.y>.3:return false
 	# All exposed base layers accept jewelry. Armor and the surcoat retain
 	# their existing occlusion; headgear uses the established cross rule.
-	return visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"] and j.fore.y>=-.3
+	return visible_chest()=="" and not look.surcoat and not has_coif() and not has_cap() and top_head() not in ["helmet","reinforced_helm","nasal"]+BascinetArt.IDS and j.fore.y>=-.3
 
 func cross_visible()->bool:
 	return not str(look.get("cross_pendant","")).is_empty() and neckwear_exposed()

@@ -133,7 +133,7 @@ static func front(image:Image,mat:Image,o:Vector2i,j:Dictionary,look:Dictionary,
 static func hood(image:Image,mat:Image,o:Vector2i,neck:Vector2,fore:Vector2,look:Dictionary,female:=false,mirror:=false)->void:
 	if not raised(look):return
 	var kind:=str(look.get("head",""))
-	var armoured:=kind in ["helmet","reinforced_helm","nasal"] or str(look.get("coif_layer",""))=="coif"
+	var armoured:=kind in ["helmet","reinforced_helm","nasal","bascinet","plumed_bascinet"] or str(look.get("coif_layer",""))=="coif"
 	var wicker:bool=kind=="beekeeper_hat" or look.get("headwear","")=="beekeeper_hat"
 	var large:bool=armoured or wicker
 	var rear:=fore.y<-.4
