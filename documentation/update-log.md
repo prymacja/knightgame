@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T17:23:57+01:00 — Actual rebuilt Tavern recruitment click regression
+
+- `abbey4/tools/follower_roster_test.gd`: the preceding woman's successful hire recreates the Tavern's VBox. The old test clicked its new Bard row before a layout pass; a real headless diagnostic measured the immediate rect at (0,0) 338×38 and the genuine laid-out rect at (169,431) 486×38. Wait three actual frames, check every real row's nonoverlapping onscreen bounds (including the separate Dog row and Back), and verify the actual Bard hover before clicking its center with the same mouse input. Also check every row at the smaller graphical window size. No production menu or hire behavior changed.
+- Three independent integrated headless runs passed 287/287; actual X11/Mesa Compatibility passed 288/288, including the complete exact hire/payment/appearance transaction, both field and dungeon Bard lute animations, and small-window recruitment layout.
+
 ## 2026-12-27T17:17:10+01:00 — Tavern dog companion
 
 - Town and ordinary Village Taverns now offer a single visit-bound Dog for 6 gold alongside existing human offers. Name confirmation (1–24 characters) is an atomic checkpoint purchase; cancel, invalid name, party capacity and failed save do not charge or remove stock. Five native coats share the exact production dog art; named records have only Combat and no human clothing, gear or roles. In settlements, World Map and camp the companion uses the persistent party, with native eight-direction movement and idle art. Dungeon/wilderness autonomous Strike and Leap follow the actual canine attack profiles and collision-safe ground trajectory, one contact per attack through ordinary foe damage/guard/loot, independent enemy targeting and HP, and no fabricated sword or weapon trails.
