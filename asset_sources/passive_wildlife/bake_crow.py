@@ -78,20 +78,30 @@ def pose(clip,i):
     E('Rump',P(0,-3.3,3.65),(1.6,1.85,1.35),'back')
     # Neck compresses and reaches forward above the planted feet to peck.
     H=P(0,3.0+2.9*peck,8.1-4.9*peck)
+    # The curved bill still pecks the ground: let the head stop just
+    # above its contact plane rather than forcing the hooked tip through
+    # the floor or straightening the bill at full contact.
+    tip_z=-2.95-.24*peck
+    H[2]+=max(0.,.08-(H[2]-.12+tip_z))
     T('Neck',P(0,1.7,5.0),H+V((0,-.52,-.30)),1.54,1.28,'breast')
     E('Head',H,(1.57,1.95,1.63),'head',9,14)
     # Raven's heavy knife-like bill: a substantial root, gently rounded
-    # upper dorsal ridge, a long narrow mandible seam, and a distinct
-    # down-turned point. The bill is longer than the small cranium and
-    # never curves into a raptor hook. Closed upper and lower halves share
-    # exactly the same seam vertices and the same pose/ground anchor.
+    # upper dorsal ridge and a curved distal third which droops into
+    # the pointed tip, like the photographed common raven. The bill
+    # is longer than the small cranium but not a raptor's hooked beak.
+    # Closed upper and lower halves share a common bowed seam, avoiding
+    # any detached one-pixel tip or gap between mandibles.
     base=H+V((0,1.06,-.12))
     length=5.15-.45*peck
-    tip_z=max(.08-base[2],-.70-1.12*peck)
-    rings=[(0.,1.12,.78,.85),(.32,1.02,.76,.66),(.66,.72,.53,.44),(.88,.40,.30,.23)]
+    # Independent height progress bends progressively downward rather
+    # than merely angling one straight bill. Maintain robust native
+    # thickness around the descending upper ridge before the sharp tip.
+    rings=[(0.,1.12,.78,.85,0.),(.30,1.02,.76,.66,.04),
+           (.61,.78,.63,.40,.19),(.80,.58,.52,.33,.46),
+           (.92,.44,.33,.24,.77)]
     verts=[]
-    for t,width,top,bottom in rings:
-        center=base+V((0,length*t,tip_z*t))
+    for t,width,top,bottom,drop in rings:
+        center=base+V((0,length*t,tip_z*drop))
         verts.extend([center+V((-width,0,0)),center+V((0,0,top)),
                       center+V((width,0,0)),center+V((0,0,-bottom))])
     tip=base+V((0,length,tip_z))
@@ -103,8 +113,10 @@ def pose(clip,i):
         lower.extend([(a+2,a+3,b+3,b+2),(a+3,a,b,b+3)])
     # Seal the posterior into the head and bring both jaws to a common
     # single pointed native tip. Opposed faces have a subdued black seam.
-    upper.extend([(0,2,1),(12,13,16),(13,14,16)])
-    lower.extend([(0,3,2),(14,15,16),(15,12,16)])
+    a=(len(rings)-1)*4
+    tip_idx=len(verts)-1
+    upper.extend([(0,2,1),(a,a+1,tip_idx),(a+1,a+2,tip_idx)])
+    lower.extend([(0,3,2),(a+2,a+3,tip_idx),(a+3,a,tip_idx)])
     part('Bill upper',verts,upper,'bill',parts)
     part('Bill lower',verts,lower,'bill_lower',parts)
     # A few long pointed throat hackles distinguish the Raven in profile

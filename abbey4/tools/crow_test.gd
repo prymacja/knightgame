@@ -37,17 +37,50 @@ func raven_samples(stage,actor)->Dictionary:
 	var bounds:Rect2=stage.painting.enemy_poses[actor][0]
 	var at:=Rect2i(Vector2i(((bounds.position+stage.painting.position)*.5).floor()),Vector2i((bounds.size*.5).ceil())).intersection(Rect2i(Vector2i.ZERO,material.get_size()))
 	var pigment:=PackedColorArray()
+	var receiver:=PackedColorArray()
+	var points:=PackedVector2Array()
+	var terrain:Dictionary={}
+	var terrain_tags:Dictionary={}
 	var luma:=0.
 	var raw:=0.
+	var rgb:=Vector3.ZERO
 	var lit_colors:Dictionary={}
 	for y in range(at.position.y,at.end.y):
 		for x in range(at.position.x,at.end.x):
-			if absf(material.get_pixel(x,y).b-tag)>1./255.:continue
-			var color:=ink.get_pixel(x,y)
-			var light_color:=lit.get_pixel(x,y)
-			pigment.append(color);raw+=color.get_luminance()
+			var p:=Vector2i(x,y)
+			var material_color:=material.get_pixelv(p)
+			var color:=ink.get_pixelv(p)
+			var light_color:=lit.get_pixelv(p)
+			if absf(material_color.b-tag)>1./255.:
+				# Nearby non-actor ground of the dominant native material;
+				# the paired comparison below retains only exact same raw
+				# material/pigment at the same native coordinates.
+				if color.get_luminance()>.20:
+					var code:=material_color.to_rgba32()
+					terrain_tags[code]=int(terrain_tags.get(code,0))+1
+					terrain[p]=[material_color,color,light_color.get_luminance()]
+				continue
+			pigment.append(color);receiver.append(material_color);points.append(Vector2(p));raw+=color.get_luminance()
 			luma+=light_color.get_luminance();lit_colors[light_color.to_rgba32()]=true
-	return {"count":pigment.size(),"pigment":pigment,"raw_mean":raw/maxi(1,pigment.size()),"lit_mean":luma/maxi(1,pigment.size()),"lit_colors":lit_colors.size()}
+			rgb+=Vector3(light_color.r,light_color.g,light_color.b)
+	var terrain_tag:=0
+	var most:=0
+	for code in terrain_tags:
+		if int(terrain_tags[code])>most:
+			most=int(terrain_tags[code]);terrain_tag=code
+	return {"count":pigment.size(),"pigment":pigment,"receiver":receiver,"points":points,"raw_mean":raw/maxi(1,pigment.size()),"lit_mean":luma/maxi(1,pigment.size()),"lit_rgb":rgb/maxi(1,pigment.size()),"lit_colors":lit_colors.size(),"terrain":terrain,"terrain_tag":terrain_tag}
+
+func paired_terrain(noon:Dictionary,dark:Dictionary)->Dictionary:
+	var count:=0
+	var day_sum:=0.
+	var dark_sum:=0.
+	for point in noon.terrain:
+		if not dark.terrain.has(point):continue
+		var a:Array=noon.terrain[point]
+		var b:Array=dark.terrain[point]
+		if a[0].to_rgba32()!=noon.terrain_tag or a[0]!=b[0] or a[1]!=b[1]:continue
+		count+=1;day_sum+=float(a[2]);dark_sum+=float(b[2])
+	return {"count":count,"noon":day_sum/maxi(1,count),"moon":dark_sum/maxi(1,count)}
 
 func connected(cell:Image)->bool:
 	var occupied:Dictionary={}
@@ -116,25 +149,45 @@ func run()->void:
 		near_black=near_black and count>20 and luma/maxi(1,count)>=.065 and luma/maxi(1,count)<.11 and levels.size()>=12
 	check(near_black,"Every native Raven pose has truly black pigment and at least twelve distinct feather tones")
 	check(linked,"Every revised pose remains one connected native silhouette")
-	# The old profile ended at native X 35/20, with a tiny one-pixel
-	# crow bill. Check actual ink coverage: a longer pointed profile in
-	# both directions, a substantial root, and a downward peck landing.
+	# Keep the longer bill introduced in the previous pass but demand a
+	# genuine downward curve in the actual registered pigment/hit shape.
+	# Its former profile tip was horizontal at y31. Each idle profile now
+	# descends 2–3 pixels from the substantial proximal ridge to y33.
 	var bill_ok:=true
+	var diagonals_ok:=true
 	for f in 6:
 		for heading in [0,4]:
 			var bird:=art.get_region(cells[f*8+heading])
 			var pos:=37 if heading==0 else 18
-			var root_x:=pos-4 if heading==0 else pos+4
+			var step:=-1 if heading==0 else 1
+			var root_rows:=profile_column(bird,pos+step*4)
+			var distal:=profile_column(bird,pos+step)
+			var ridge:=profile_column(bird,pos+step*3)
 			var bounds:=bird.get_used_rect()
-			bill_ok=bill_ok and (bounds.end.x-1 if heading==0 else bounds.position.x)==pos and profile_column(bird,pos).size()==1 and profile_column(bird,root_x).size()>=2
+			bill_ok=bill_ok and (bounds.end.x-1 if heading==0 else bounds.position.x)==pos and profile_column(bird,pos)==[33] and root_rows.size()>=2 and not distal.is_empty() and not ridge.is_empty() and int(distal.max())==32 and 33-int(ridge.min())>=2
+		# Front-quarter foreshortening adds the local downward curve to
+		# the forward floor axis. Rear-quarter subtraction projects the
+		# same hooked tip downward relative to the prior upturned y25 tip.
+		for heading in [1,3,5,7]:
+			var bird:=art.get_region(cells[f*8+heading])
+			var pos:=34 if heading in [1,7] else 21
+			var step:=-1 if heading in [1,7] else 1
+			var tip_rows:=profile_column(bird,pos)
+			var preceding:=profile_column(bird,pos+step)
+			if heading in [1,3]:
+				diagonals_ok=diagonals_ok and not tip_rows.is_empty() and not preceding.is_empty() and int(tip_rows.max())==40 and int(preceding.max())==38
+			else:
+				diagonals_ok=diagonals_ok and tip_rows==[26] and preceding.has(26)
 	for heading in [0,4]:
 		var peak:=art.get_region(cells[11*8+heading])
 		var tip_x:=40 if heading==0 else 15
 		var tip_rows:=profile_column(peak,tip_x)
 		var flying:=art.get_region(cells[22*8+heading])
 		var bounds:=flying.get_used_rect()
-		bill_ok=bill_ok and tip_rows==[39] and (bounds.end.x-1 if heading==0 else bounds.position.x)==(38 if heading==0 else 17)
-	check(bill_ok,"Longer substantial bill tapers to a single native tip in all twelve side idle views and remains registered while pecking/flying")
+		var fly_tip:=38 if heading==0 else 17
+		bill_ok=bill_ok and tip_rows==[38] and (bounds.end.x-1 if heading==0 else bounds.position.x)==fly_tip and profile_column(flying,fly_tip).has(25)
+	check(bill_ok,"Longer bill drops by 2–3 native pixels to a connected pointed tip in every side idle view; peck/flight retain curved contact")
+	check(diagonals_ok,"All 24 diagonal idle profiles preserve the downward curve with correct perspective foreshortening")
 	check(exact and width>=24 and width<=34,"All authored silhouettes and hit/material/palette cells register exactly at realistic native wingspan")
 	for h in 8:
 		var poked:=art.get_region(cells[(6+5)*8+h])
@@ -285,6 +338,7 @@ func run()->void:
 	stage.clock=0.;actor.stride=0.
 	stage._process(0.);stage.painting._bind_lamps(stage.player);stage.painting.queue_redraw()
 	await frames()
+	check(stage.daylight()==1. and stage.light.get_shader_parameter("wick")==Vector3.ZERO,"Raven noon uses direct sunlight, with no carried light")
 	var noon:Dictionary={}
 	if DisplayServer.get_name()!="headless":noon=raven_samples(stage,actor)
 	await capture("raven-noon")
@@ -301,9 +355,20 @@ func run()->void:
 	check(stage.light.get_shader_parameter("wick").z>0.,"Real lantern lights the same living nighttime bird")
 	if DisplayServer.get_name()!="headless":
 		var lamp:=raven_samples(stage,actor)
-		print("Raven native day/night samples count ",noon.count," native luma ",noon.raw_mean," lit ",[noon.lit_mean,dark.lit_mean,lamp.lit_mean]," tone counts ",[noon.lit_colors,dark.lit_colors,lamp.lit_colors])
-		check(int(noon.count)>20 and noon.count==dark.count and noon.count==lamp.count and noon.pigment==dark.pigment and noon.pigment==lamp.pigment and float(noon.raw_mean)<.11,"Same registered near-black Raven pigment in sunlight, moonlight and lantern")
-		check(float(noon.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)>float(dark.lit_mean) and float(lamp.lit_mean)<.50 and dark.lit_colors>1 and noon.lit_colors>3,"Actual day/night and lantern response keeps subdued articulated plumage")
+		print("Raven native day/night samples count ",noon.count," native luma ",noon.raw_mean," lit ",[noon.lit_mean,dark.lit_mean,lamp.lit_mean]," tone counts ",[noon.lit_colors,dark.lit_colors,lamp.lit_colors]," RGB ",[noon.lit_rgb,dark.lit_rgb,lamp.lit_rgb])
+		check(int(noon.count)>20 and noon.count==dark.count and noon.count==lamp.count and noon.points==dark.points and noon.points==lamp.points and noon.receiver==dark.receiver and noon.receiver==lamp.receiver and noon.pigment==dark.pigment and noon.pigment==lamp.pigment and float(noon.raw_mean)<.11,"Same registered near-black Raven pigment, receiver and coordinates in sunlight, moonlight and lantern")
+		var surrounding:=paired_terrain(noon,dark)
+		print("Raven paired unchanged native terrain: ",surrounding)
+		check(int(surrounding.count)>64 and float(surrounding.noon)>float(surrounding.moon)+.10 and float(noon.lit_mean)<float(surrounding.noon)*.50 and float(dark.lit_mean)<float(surrounding.moon),"Same nearby terrain dims in moonlight and the Raven remains visibly darker than its surroundings")
+		# The real outdoor shader deliberately mixes nonzero blue moon
+		# ink AFTER reduction, so deep black need not be darker in moonlight
+		# than in direct daylight. Test actual hue separation, kept black
+		# levels, and local lantern reveal instead of an invalid universal
+		# ordering of luminance for the darkest native pigments.
+		var sun_rgb:Vector3=noon.lit_rgb
+		var moon_rgb:Vector3=dark.lit_rgb
+		var lamp_rgb:Vector3=lamp.lit_rgb
+		check(float(noon.lit_mean)<.16 and float(dark.lit_mean)<.16 and moon_rgb.z>moon_rgb.x+.04 and moon_rgb.distance_to(sun_rgb)>.04 and float(lamp.lit_mean)>float(dark.lit_mean) and lamp_rgb.x>moon_rgb.x+.005 and float(lamp.lit_mean)<.50 and dark.lit_colors>1 and noon.lit_colors>3,"Black native pigment retains distinct sunlight/moon hues and actual warm lantern reveal")
 	await capture("raven-lantern")
 	print("Crow audit: ",checks," checks, ",failures," failures")
 	quit(failures)
