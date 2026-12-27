@@ -66,7 +66,7 @@ func run()->void:
 			for h:int in 8:
 				var axis:=Vector2.from_angle(h*TAU/8.)
 				prepare(stage,origin,axis,item,left)
-				var kind:="wolf" if h%2==0 else "giant_rat"
+				var kind:="wolf" if h%2==0 else "dog"
 				var profile:Dictionary=stage.EnemyKind.profile(kind)
 				var lateral:float=float(profile.radius)+10.
 				var side:=axis.orthogonal()*(1. if not left else -1.)
@@ -94,7 +94,7 @@ func run()->void:
 	var prior:=Vector2.from_angle(deg_to_rad(-20.))
 	var final:=Vector2.from_angle(deg_to_rad(20.))
 	stage.charge_axis=final
-	var swept=target(stage,"giant_rat",origin+Vector2.RIGHT*107.)
+	var swept=target(stage,"dog",origin+Vector2.RIGHT*107.)
 	check(Floor.charge_gap(swept.pos,origin,origin,prior)>swept.radius+Floor.CHARGE_RADIUS+Floor.CHARGE_SAMPLE_PAD and Floor.charge_gap(swept.pos,origin,origin,final)>swept.radius+Floor.CHARGE_RADIUS+Floor.CHARGE_SAMPLE_PAD,"Both endpoint aimed capsules miss the intermediate-angle target")
 	stage._charge_contacts(origin,origin,prior)
 	check(swept.hp<30. and swept.velocity.x>0.,"Real in-between aim sweep contacts instead of tunneling on fast turn")
@@ -148,12 +148,13 @@ func run()->void:
 	check(foe.hp<30. and foe.velocity==Vector2.ZERO and not foe.charge_push,"Charge respects independent zero thrust-push tuning")
 	stage.settings.stab_push=push_setting
 	click_attack(false)
-	# Stress wounded rather than only lethal targets: the twelve real
+	# Rats now die on any genuine strike, so use dogs with the same radius
+	# to stress wounded rather than only lethal targets: the twelve real
 	# actor impulses share collision and separation without per-foe art.
 	prepare(stage,origin,Vector2.RIGHT,"halberd")
 	click_attack(true);ticks(stage,18)
 	for i in 12:
-		target(stage,"giant_rat",origin+Vector2(45.+float(i%4)*19.,float(i/4-1)*16.))
+		target(stage,"dog",origin+Vector2(45.+float(i%4)*19.,float(i/4-1)*16.))
 	stage._charge_contacts(origin,origin,Vector2.RIGHT)
 	var pushes:int=stage.enemies.filter(func(e):return e.charge_push).size()
 	var timings:Array[float]=[]
