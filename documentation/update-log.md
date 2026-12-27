@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T16:28:54+01:00 — Combined stair and regression verification
+
+- Integrated all art, gate, combat and AI changes and reran exact native and live tests without failures: stairs 824 headless and 122 Compatibility, nine-floor 4,402, regeneration 13, progression 33, both floor loading modes, prop-loot, light furniture 432, overnight 30, Boss-1 78, diagonal walls 25, flight 29, turning 99, wolf pack 28, arena lighting 16. The formerly unrun graphical tail now has verified results including starter recovery, enemy spawner 107, Raven 46, dungeon camp 61 (the two resource-killed processes were rerun successfully in isolation). All nine previously reported suites plus historical Wardrobe passed the combined graphical audit. Actual opposite-face door projection remained byte-identical in the independent 59-check audit; every checked doorway used the registered face. Physical Windows launch probe passed, full Windows verification awaits the newest audited commit.
+- Clarified in `documentation/dungeon.md` and `dungeon-progression.md` that previously visited procedural floors are preserved, whereas new and explicitly regenerated floors opt in to cardinal gates.
+
 ## 2026-12-27T16:22:30+01:00 — Lodged halberd thrust regression witness
 
 - Correct obsolete halberd alternate-thrust multi-target oracle after the intended lodged-stab change. Both hands now prove nearest-target contact against reversed actor ordering, one wear tick, original delayed shove, constant extended pose with no trail, closed contact throughout withdrawal; a real two-enemy atlas witness repeats the case. Primary halberd slash and both axe attacks still require exact multi-target damage. No runtime or weapon art changes. Headless weapon expansion 2,193/2,193, actual Compatibility 2,199/2,199 (held-thrust screenshot inspected); Studio 33, follower native contact 480, pole weapon 4,852, combat refinements 127 and continuous aim 12,936 focused headless checks also passed. Affected: `abbey4/tools/weapon_expansion_test.gd`, combat guide.
