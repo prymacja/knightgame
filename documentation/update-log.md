@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T11:20:00+01:00 — Projected native stone stairways
+
+- Replaced identical progression grilles with separately authored ascending/descending 36×56 native stone arch cells and matched height/receiver relief, using upper monastery, catacomb and cavern pigments. Near descending treads sit on the ground, darken directly into the black passage, and paint beneath projected masonry and actor shadows. Boss-1 retains its separate barred descent until persisted Basilisk defeat; the original paired masonry pages refresh once when the gate unlocks. No interaction points, routes, floor state, original terrain art, fixtures, light/shadow shader, or geometry changed. Affected `abbey4/expedition/floor.gd`, `abbey4/painting.gd`, `abbey4/art/dungeon_props/{stone_stairways,descending_stair_treads}*.png`, `asset_sources/dungeon_stairs/`, and dungeon guides.
+- Native/actual Game Demo audit passed 35/35 headless and 35/35 Compatibility (center, left, and right at each stair across all three themes and Boss-1, plus live gate unlock; reviewed torch-lit actual captures). Actual Boss-1 encounter 78/78 and projected-wall audit 26/26 Compatibility passed. Before/after raw paired masonry pages at seed 42 on Floors 1, 4, 7 and Boss-1 retained identical dimensions and gate regions; all 8,450,560 native texels outside the gate footprints remained byte-identical. Includes repeatable page comparator and registered graphical test. Physical Windows GPU not separately verified.
+
 ## 2026-12-27T11:19:57+01:00 — Native diagonal masonry partitions
 
 - layout.gd / diagonal_masonry.gd and floor/Abbey collision: versioned independent 45-degree partitions fill a free indexed wall slot only in navigable open regions. The true rotated box (not its AABB) drives physics, enemy navigation, projectile and puddle clipping, incense walkability and floor re-entry.

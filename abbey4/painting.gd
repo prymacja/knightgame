@@ -1571,6 +1571,8 @@ func _draw() -> void:
 		for index in mini(game.enemies.size(),12):
 			view_feet[index]=game.enemies[index].pos.snapped(Vector2(2,2))
 
+	if game.has_method("draw_descent_ground"):
+		game.draw_descent_ground(self)
 	game.throwables.draw_ground(self,view)
 	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):

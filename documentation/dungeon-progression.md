@@ -9,6 +9,8 @@ Play expeditions span nine procedural floors arranged in three visual tiers, fol
 | Floors 7–9 | Deep cavern, cool slate natural scree | Sparse mineral outgrowths and silk cocoons, sometimes a long-dead explorer. No ordinary wooden chests. Nine, ten and eleven enemies respectively: black demons, Leaping Demons, Sorcerer Demons and double-headed dragons; rarely a Drake. |
 | Boss-1 (10) | Authored monastery arena and Basilisk ossuary, native masonry | Fixed crates, barrels, chest, urn, sarcophagus, mineral and cocoon with ordinary seeded loot; three Leaping Demons, one Small Demon, one Sorcerer Demon, the Amphisbaena and the single authored Basilisk boss. |
 
+Both floor travel sites now use native weathered stairway assets rather than identical barred gates. Ascending stairs are visible as narrowing stone steps through the projected wall arch; descending stairs recede across the near ground into a black doorway. Existing deterministic gate locations, safe interaction positions, floor-state persistence, and movement routes do not change. Boss-1 alone retains an iron grille across its descent until Basilisk defeat.
+
 Braziers and candles remain functional lighting objects in all themes. The admin destructible spawner remains available on all floors and can add any breakable kind to a themed floor independently of its natural population. New layouts retain player and enemy navigation validation and at least 16 world units of freestanding wall clearance.
 
 ## Encounter progression

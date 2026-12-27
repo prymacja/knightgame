@@ -777,6 +777,7 @@ func _process(dt:float) -> void:
 		camp_visual_clock+=maxf(0.,dt)
 		light.set_shader_parameter("campfire_clock",camp_visual_clock)
 	_update_roof_daylight()
+	_refresh_stair_gate()
 	super._process(0. if boss_intro_active() else dt)
 	_bind_dungeon_eye_shine()
 	if touch_sense!=null:touch_sense.sync(self,not boss_intro_active() and not inventory.has_torch_equipped() and not censer_light_active())
@@ -1732,23 +1733,62 @@ func _fixture_emitter(fixture: Dictionary) -> Vector2:
 func _camp_wick() -> Vector2:
 	return _fire_position()-Vector2(0,4)
 
+const STAIRWAYS_PATH:="res://art/dungeon_props/stone_stairways.png"
+const STAIRWAYS_MATERIAL_PATH:="res://art/dungeon_props/stone_stairways_material.png"
+const DESCENDING_TREADS_PATH:="res://art/dungeon_props/descending_stair_treads.png"
+const DESCENDING_MATERIAL_PATH:="res://art/dungeon_props/descending_stair_treads_material.png"
+var stairways_texture:Texture2D
+var stairways_material:Texture2D
+var stair_treads_texture:Texture2D
+var stair_treads_material:Texture2D
+var stair_gate_state:=-1
+
 func draw_wall_details(canvas: Node2D, wall: int) -> void:
 	for gate: Dictionary in plan.gates:
-		if gate.wall == wall:
-			var foot: Vector2 = gate.sill
-			var scale := Vector2(1.12,wall_face_height()/56.)
-			var arch := PackedVector2Array([Vector2(-28, 0), Vector2(-28, -34), Vector2(-20, -44),
-				Vector2(-10, -50), Vector2(10, -50), Vector2(20, -44), Vector2(28, -34), Vector2(28, 0)])
-			for index in arch.size():
-				arch[index] = foot+arch[index]*scale
-			canvas.draw_colored_polygon(arch, Color("141412"))
-			canvas.gate_surface(arch,foot.y,wall)
-			canvas.draw_polyline(arch, Color("756148"), 6.)
-			if gate.kind=="exit" and is_boss_one() and exit_unlocked():continue
-			for x in [-16, -8, 0, 8, 16]:
-				canvas.draw_line(foot+Vector2(x,-41)*scale, foot+Vector2(x,-2)*scale, Color("464039"), 3.)
-			canvas.draw_line(foot+Vector2(-25,-13)*scale, foot+Vector2(25,-13)*scale, Color("62523d"), 6.)
-			canvas.draw_rect(Rect2(foot+Vector2(-5,-25)*scale,Vector2(10,7)*scale), Color("9b784d"))
+		if gate.wall != wall:continue
+		var foot:Vector2=gate.sill
+		var down:bool=gate.kind=="exit"
+		var theme:=clampi(dungeon_environment_theme(),0,2)
+		if stairways_texture==null:
+			stairways_texture=load(STAIRWAYS_PATH)
+			stairways_material=load(STAIRWAYS_MATERIAL_PATH)
+		# The arch and masonry use the exact same native atlas coordinates
+		# and the projection shader's wall-plane ray. This is not a flat
+		# floating overlay on top of the 3D wall. The barred boss variant
+		# retains the exact same paired receiver and physical gate site.
+		var cell:=0 if not down else (2 if is_boss_one() and not exit_unlocked() else 1)
+		var rect:=Rect2(foot-Vector2(36,112),Vector2(72,112))
+		var src:=Rect2(float(cell)*36.,float(theme)*56.,36.,56.)
+		canvas.draw_texture_rect_region(stairways_texture,rect,src)
+		RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stairways_material.get_rid(),src,Color(1.,(wall+1)/32.,1.))
+		if is_boss_one() and down:stair_gate_state=0 if cell==2 else 1
+
+func _refresh_stair_gate()->void:
+	if not is_boss_one() or stair_gate_state<0:return
+	var opened:=int(exit_unlocked())
+	if opened==stair_gate_state:return
+	stair_gate_state=opened
+	# Static masonry pages are baked once; refresh only on the boss
+	# lock transition, not every frame or for any ordinary staircase.
+	var masonry=painting.masonry
+	masonry.colors.render_target_update_mode=SubViewport.UPDATE_ONCE
+	masonry.relief.render_target_update_mode=SubViewport.UPDATE_ONCE
+	masonry.queue_redraw()
+
+func draw_descent_ground(canvas)->void:
+	var theme:=clampi(dungeon_environment_theme(),0,2)
+	for gate:Dictionary in plan.gates:
+		if gate.kind!="exit" or not exit_unlocked():continue
+		var foot:Vector2=gate.sill
+		if player.y<foot.y or not in_sight(gate.position):continue
+		var rect:=Rect2(foot-Vector2(36,0),Vector2(72,40))
+		if not Rect2(camera,view_size).grow(4.).intersects(rect):continue
+		if stair_treads_texture==null:
+			stair_treads_texture=load(DESCENDING_TREADS_PATH)
+			stair_treads_material=load(DESCENDING_MATERIAL_PATH)
+		var src:=Rect2(0,float(theme)*20.,36.,20.)
+		canvas.draw_texture_rect_region(stair_treads_texture,rect,src)
+		RenderingServer.canvas_item_add_texture_rect_region(canvas.surface_canvas,rect,stair_treads_material.get_rid(),src,Color.WHITE)
 
 func projected_wick(fixture: Dictionary) -> Vector2:
 	var foot := _fixture_foot(fixture)
