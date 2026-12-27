@@ -23,11 +23,12 @@ static func _rng(seed:int,depth:int)->RandomNumberGenerator:
 
 static func _sites(plan:Dictionary,rng:RandomNumberGenerator)->Array[Vector2]:
 	var result:Array[Vector2]=[]
+	var seen:Dictionary={}
 	for p:Vector2 in plan.rooms:
-		result.append(p.snapped(Vector2(2,2)))
+		var centre:=p.snapped(Vector2(2,2));result.append(centre);seen[centre]=true
 		for i in 48:
 			var at:Vector2=(p+Vector2.from_angle(rng.randf()*TAU)*rng.randf_range(24.,212.)).snapped(Vector2(2,2))
-			if not result.has(at):result.append(at)
+			if not seen.has(at):result.append(at);seen[at]=true
 	return result
 
 static func _space_score(at:Vector2,plan:Dictionary)->float:
@@ -39,7 +40,12 @@ static func _space_score(at:Vector2,plan:Dictionary)->float:
 
 static func _ordered_sites(plan:Dictionary,sites:Array[Vector2])->Array[Vector2]:
 	var copy:=sites.duplicate()
-	copy.sort_custom(func(a,b):return _space_score(a,plan)>_space_score(b,plan))
+	# Fixtures cannot change during this sort. Use the same exact score
+	# and comparator (including ties), computed once for each site.
+	var scores:Dictionary={}
+	for at:Vector2 in copy:
+		if not scores.has(at):scores[at]=_space_score(at,plan)
+	copy.sort_custom(func(a,b):return scores[a]>scores[b])
 	return copy
 
 static func _camp_fit(plan:Dictionary,at:Vector2,grid:AStarGrid2D)->bool:
@@ -64,6 +70,10 @@ static func _add_lamp(plan:Dictionary,kind:String,sites:Array[Vector2],rng:Rando
 	if plan.props.size()>=Art.MAX_PROPS:return false
 	var id:="furnace_%02d_%s"%[plan.fixtures.size(),kind]
 	var heading:=rng.randi_range(0,7)
+	# Geometry stays fixed except for the tested lamp rectangle. Reuse
+	# the exact three candidate-independent route grids; undo only newly
+	# blocked cells when a lamp cannot preserve all required paths.
+	var grid:AStarGrid2D;var occupied_grid:AStarGrid2D;var player_grid:AStarGrid2D
 	for at:Vector2 in _ordered_sites(plan,sites):
 		if _space_score(at,plan)<82.:continue
 		var candidate:=Layout._prop(kind,heading,at,"prop_"+id,{},true)
@@ -71,15 +81,23 @@ static func _add_lamp(plan:Dictionary,kind:String,sites:Array[Vector2],rng:Rando
 		if not Layout._prop_clear(plan,candidate):continue
 		candidate.fixture_id=id
 		candidate.interaction_position=at
+		if grid==null:
+			grid=Layout.route_grid(plan)
+			var occupied:=plan.duplicate()
+			occupied.rocks=plan.rocks.duplicate()
+			for foe:Dictionary in plan.enemies:occupied.rocks.append(Vector3(foe.position.x,foe.position.y,EnemyKind.clearance(foe.sprite)))
+			occupied_grid=Layout.route_grid(occupied)
+			player_grid=Layout.player_route_grid(plan)
 		plan.props.append(candidate)
-		var grid:=Layout.route_grid(plan)
-		var occupied:=plan.duplicate()
-		occupied.rocks=plan.rocks.duplicate()
-		for foe:Dictionary in plan.enemies:occupied.rocks.append(Vector3(foe.position.x,foe.position.y,EnemyKind.clearance(foe.sprite)))
-		if Layout._prop_routes_ok(plan,grid,Layout.route_grid(occupied)) and Layout._player_prop_routes_ok(plan,Layout.player_route_grid(plan)):
+		var box:=Layout.prop_bounds(candidate)
+		var changed:=Layout._mark_prop(grid,box,Layout.ROUTE_RADIUS)
+		var blocked:=Layout._mark_prop(occupied_grid,box,Layout.ROUTE_RADIUS)
+		var player_changed:=Layout._mark_prop(player_grid,box,11.)
+		if Layout._prop_routes_ok(plan,grid,occupied_grid) and Layout._player_prop_routes_ok(plan,player_grid):
 			plan.fixtures.append({"id":id,"kind":kind,"wall":-1,"sill":at,"position":at,"heading":heading,"prop_id":candidate.id,"radius":KIND_RADII[kind],"power":KIND_POWER[kind]})
 			return true
 		plan.props.pop_back()
+		Layout._undo_prop(grid,changed);Layout._undo_prop(occupied_grid,blocked);Layout._undo_prop(player_grid,player_changed)
 	return false
 
 static func _camp_actor_sites(plan:Dictionary,center:Vector2,used:Array[Vector2],grid:AStarGrid2D,rng:RandomNumberGenerator)->Vector2:
@@ -164,6 +182,10 @@ static func apply(plan:Dictionary,state:Dictionary,seed:int,depth:int)->void:
 		plan.fixtures.append(lamp)
 	if depth<3:_group_bandits(plan,rng)
 	plan.dungeon_lights_camps_v1=true
+	initialize_prelit(plan,state)
+
+static func initialize_prelit(plan:Dictionary,state:Dictionary)->void:
+	if not plan.get("dungeon_lights_camps_v1",false):return
 	# Initialize prelit camp fixtures only when actually first encountered;
 	# destroying a fixture cannot cause it to reappear on floor reload.
 	var lit:Dictionary=state.get_or_add("lit_fixtures",{})

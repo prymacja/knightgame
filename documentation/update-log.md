@@ -2,6 +2,12 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T18:59:20+01:00 — Predicted immutable floor geometry and exact preparation CPU optimization
+
+- `abbey4/expedition/{floor_plan_cache,expedition,floor}.gd` retain untouched raw layouts across per-floor recipe/seed changes and predict only entrance/last or adjacent actionable floors. After raw readiness on a stationary peaceful surface, one pure CPU worker prepares the actual diagonal masonry and deterministic fixture/camp/bandit layout in a private copy. No scene/GPU/save record is created. Real entry takes the exact matching geometry without waiting, otherwise uses its original authoritative path; cached revisits still bind current loot, corpse and fixture state and initialize prelit lamps only on first actual entry.
+- `layout.gd` uses an exact unique-nearest-cell shortcut, early nonimproving camp rank rejection and reversible enemy-body circle stamping. `dungeon_light_furniture.gd` reuses exact deterministic site scores and three base route grids for candidate lamps; same RNG/IDs/geometry and ledger. Alternating-order 72 baseline/candidate generated plans and 72 paired furniture applications showed zero differences; isolated CPU medians 86.9 → 78.1 and 30.5 → 25.6 ms respectively. The more complex connectivity component experiment showed no consistent total benefit and was discarded.
+- `tools/floor_prefetch_test.gd`: 27 checks including native-grid and half-cell ties, real keyboard World travel/entrance, exact prepared plan consumption without early saves, flag/seed cache isolation, stale jobs, next floor and saved extinguished camp. Updated dungeon guide and strict test inventory. Full-resolution shader compilation remains separately measured.
+
 ## 2026-12-27T18:39:10+01:00 — Exact surface-entry caches and regression registration repair
 
 - `abbey4/world_region.gd` retains only immutable authored data and shader input texture references, copies private image handles and prop/bridge dictionaries, and rereads user extras on each entry. Actual native fields/prop/bridge pigment, independent material uniforms and edits, and pre-CRT World A/B/A are byte-identical. Paired actual Compatibility authored setup median 25.03 → 4.30 ms, not total screen entry time.

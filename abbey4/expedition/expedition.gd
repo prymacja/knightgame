@@ -884,17 +884,41 @@ func _state(index: int) -> Dictionary:
 		run.floors[index]["dungeon_fauna_v1"]=index<3
 	return run.floors[index]
 
-# Keep one predicted floor generating while the current stage remains live.
-# Once all ten are cached, revisits only duplicate immutable layouts.
+# Geometry flags are read without creating a floor record. Unvisited
+# floors predict exactly the defaults _state will commit on real entry.
+func _floor_geometry_flags(index:int)->int:
+	if index<0 or index>=Layout.PROCEDURAL_FLOOR_COUNT:return 0
+	var floors:Dictionary=run.get("floors",{})
+	if not floors.has(index):return PlanCache.GEOMETRY_DIAGONAL|PlanCache.GEOMETRY_LIGHTS
+	var state:Dictionary=floors[index]
+	return (PlanCache.GEOMETRY_DIAGONAL if state.get("diagonal_masonry_v1",false) else 0)|(PlanCache.GEOMETRY_LIGHTS if state.get("dungeon_lights_camps_v1",false) else 0)
+
+func _remember_floor_geometry(index:int,plan:Dictionary)->void:
+	plan_cache.remember_geometry(index,_floor_geometry_flags(index),plan)
+
+# Keep only actionable adjacent floor plans generating while the current
+# stage remains live. The World Map predicts the entrance (and the last
+# visited floor), not all ten. Do not spend the travel/combat frame budget
+# on speculative distant floors that may not be visited in this session.
+# Visited/previously prepared immutable plans remain cached.
 func _prefetch_floor() -> void:
 	if run.is_empty() or loading_floor: return
 	plan_cache.reset(run.seed,_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask())
 	var priorities: Array = [run.depth+1,run.depth-1,run.depth] if run.location=="floor" else [0,run.depth]
-	priorities.append_array(range(Layout.FLOOR_COUNT))
 	for index: int in priorities:
 		if index<0 or index>=Layout.FLOOR_COUNT or plan_cache.ready(index): continue
 		plan_cache.request(index)
-		break
+		return
+	# A second pure CPU stage precomputes the actual immutable masonry
+	# and fixture placements on a private copy. Avoid initiating extra
+	# work while the player is steering or actively fighting; no stage
+	# nodes are instantiated, and no visit or prelit flag is committed.
+	if not stage is Travel or stage.is_walking or not stage._motion().is_zero_approx() or stage.entry_pending or suspended:return
+	for index:int in priorities:
+		var flags:=_floor_geometry_flags(index)
+		if flags!=0 and not plan_cache.geometry_ready(index,flags):
+			plan_cache.request_geometry(index,flags)
+			return
 
 # Interactive entry never waits synchronously for a cold layout job.
 # A brief modal is drawn while the previous stage stays safely paused.
@@ -967,7 +991,9 @@ func _enter_floor(index: int, arrival := "entry") -> void:
 	run.location = "floor"
 	run.depth = index
 	run.max_depth = maxi(run.max_depth, index + 1)
-	dungeon.configure(self, index, plan, _state(index), arrival)
+	var state:=_state(index)
+	var prepared:=plan_cache.obtain_geometry(index,_floor_geometry_flags(index))
+	dungeon.configure(self,index,plan if prepared.is_empty() else prepared,state,arrival,not prepared.is_empty())
 	if dungeon.has_method("configure_followers"):dungeon.configure_followers(run.get("followers",[]),plan.entry)
 	add_child(dungeon)
 	_update_floor_status()

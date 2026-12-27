@@ -167,7 +167,7 @@ func boss_intro_pose(foe)->Dictionary:
 
 
 
-func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String) -> void:
+func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, arrival: String, geometry_prepared:=false) -> void:
 	expedition = host
 	flow = host
 	external_display = true
@@ -175,11 +175,15 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	depth = floor_index
 	plan = layout
 	floor_state = state
-	if floor_state.get("diagonal_masonry_v1",false):Layout.add_diagonal_partition(plan,floor_seed(),floor_index)
+	if not geometry_prepared and floor_state.get("diagonal_masonry_v1",false):Layout.add_diagonal_partition(plan,floor_seed(),floor_index)
 	diagonal_walls=plan.get("diagonal_walls",{})
 	has_regent = plan.get("has_regent",false)
 	dungeon_bounds = Layout.bounds_for(plan)
-	LightFurniture.apply(plan,floor_state,floor_seed(),depth)
+	if geometry_prepared:
+		LightFurniture.initialize_prelit(plan,floor_state)
+	else:
+		LightFurniture.apply(plan,floor_state,floor_seed(),depth)
+		if not is_wilderness() and host.has_method("_remember_floor_geometry"):host._remember_floor_geometry(depth,plan)
 	roof_fissures=RoofFissures.places(plan,floor_seed(),depth,dungeon_bounds)
 	if is_boss_one():
 		# Single authored, persistent ossuary aperture. Use the same

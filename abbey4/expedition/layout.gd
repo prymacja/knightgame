@@ -616,8 +616,10 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 	var start:=cell_at(plan.entry)
 	var player_start:=nearest_cell(plan.entry,player_routes)
 	if not _player_reaches(player_routes,player_start,plan.exit) or not _player_reaches(player_routes,player_start,plan.camp): return false
-	var occupied_plan:=plan.duplicate()
-	occupied_plan.rocks=plan.rocks.duplicate()
+	# The accepted body ledger only adds circles to a fixed geometry.
+	# Reuse one occupied grid, stamping exactly the same new circle and
+	# restoring only newly blocked cells on a rejected candidate.
+	var occupied:=route_grid(plan)
 	var clusters:Array=plan.rooms.filter(func(p):return p.distance_to(plan.entry)>160.)
 	if clusters.is_empty(): return false
 	# Round-robin room preference avoids concentrating every enemy in the
@@ -660,10 +662,9 @@ static func _add_nine_enemies(plan:Dictionary,seed_value:int,depth:int,attempt:i
 			if depth==PROCEDURAL_FLOOR_COUNT-1 and serial==0:
 				kind="dragon"
 				sprite="dragon"
-		occupied_plan.rocks.append(Vector3(p.x,p.y,EnemyKind.clearance(sprite)))
-		var occupied:=route_grid(occupied_plan)
+		var changed:=_mark_circle_delta(occupied,p,EnemyKind.clearance(sprite)+ROUTE_RADIUS)
 		if not _route_reaches(occupied,start,plan.exit) or not _route_reaches(occupied,start,plan.camp):
-			occupied_plan.rocks.pop_back()
+			_undo_prop(occupied,changed)
 			continue
 		var source:Dictionary={"id":"foe_nine_%02d"%serial,"position":p,"kind":kind,"sprite":sprite,"hp_scale":1.+.09*depth}
 		if human_layer:
@@ -737,16 +738,20 @@ static func _select_exit_room(plan:Dictionary,cardinal_rng:RandomNumberGenerator
 				for dx in [0.,-48.,48.,-96.,96.,-144.,144.,-192.,192.]:
 					for dy in [112.,144.,176.,208.,240.]:
 						var p:Vector2=(approach+tangent*dx+normal*dy).snapped(Vector2(2,2))
-						if not bounds.grow(-42.).has_point(p) or p.distance_to(approach)<110. or p.distance_to(approach)>250.:continue
+						var gap:=p.distance_to(approach)
+						if not bounds.grow(-42.).has_point(p) or gap<110. or gap>250.:continue
+						# A non-improving rank can never replace the accepted camp.
+						# Reject it before pure physical/route checks; same strict tie
+						# behavior and candidate/RNG order for old and cardinal floors.
+						var rank:=absf(gap-156.)+.22*p.distance_to(bounds.get_center())
+						if rank>=score:continue
 						if not _clear(p,42.,plan.walls,plan.rocks,plan) or _special_reserved(plan,p,42.):continue
 						var fire:=p-Vector2(0,25)
 						if not bounds.grow(-22.).has_point(fire) or not _clear(fire,22.,plan.walls,plan.rocks,plan):continue
 						if plan.doorways.any(func(door):return p.distance_to(door)<94.):continue
 						if plan.props.any(func(prop):return _box_gap(prop_bounds(prop),p)<70.):continue
-						var rank:=absf(p.distance_to(approach)-156.)+.22*p.distance_to(bounds.get_center())
-						if cardinal_rng!=null and rank>=score:continue
 						if not _route_reaches(routes,cell,p) or not _player_reaches(player_routes,player_cell,p):continue
-						if rank<score:safe=p;score=rank
+						safe=p;score=rank
 				if safe!=Vector2.INF:camp_sites[candidates.size()-1]=safe
 	var chosen_entry:Dictionary={}
 	var chosen_exit:Dictionary={}
@@ -1245,6 +1250,12 @@ static func player_route_grid(plan: Dictionary) -> AStarGrid2D:
 # points can sit on the padding, so direct cell_at is not always legal.
 static func nearest_cell(p: Vector2, routes: AStarGrid2D) -> Vector2i:
 	var cell := Vector2i(((p-routes.offset)/routes.cell_size).round())
+	# A clear, uniquely nearest square-grid centre is already the
+	# winner of the complete row-major search. At exact half-cell ties,
+	# blocked cells and other grid shapes keep the historical oracle.
+	if routes.cell_shape==AStarGrid2D.CELL_SHAPE_SQUARE and routes.is_in_boundsv(cell) and not routes.is_point_solid(cell):
+		var gap:Vector2=(p-routes.get_point_position(cell)).abs()
+		if gap.x<routes.cell_size.x*.5 and gap.y<routes.cell_size.y*.5:return cell
 	var nearest := cell
 	var distance := INF
 	for y in range(cell.y-3,cell.y+4):
@@ -1562,6 +1573,19 @@ static func _mark_circle(grid: AStarGrid2D, center: Vector2, radius: float) -> v
 			var cell := Vector2i(x,y)
 			if grid.get_point_position(cell).distance_to(center)<radius:
 				grid.set_point_solid(cell,true)
+
+# Independent reversible stamp uses the same range and strict distance
+# predicate as route_grid's full occupancy construction.
+static func _mark_circle_delta(grid:AStarGrid2D,center:Vector2,radius:float)->Array[Vector2i]:
+	var changed:Array[Vector2i]=[]
+	if radius<=0.:return changed
+	var area:=_grid_region(grid,Rect2(center-Vector2.ONE*radius,Vector2.ONE*radius*2.))
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var cell:=Vector2i(x,y)
+			if not grid.is_point_solid(cell) and grid.get_point_position(cell).distance_to(center)<radius:
+				grid.set_point_solid(cell,true);changed.append(cell)
+	return changed
 
 static func cell_at(p: Vector2) -> Vector2i:
 	return Vector2i(((p - BOUNDS.position) / CELL).round())

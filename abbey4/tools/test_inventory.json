@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "floor_prefetch_test.gd", "gpu_only": false,
+      "reason": "Actual keyboard World Map travel and gate, exact idle prepared masonry/fixtures, cache recipe isolation, 6,000 nearest-cell witnesses, incremental body grids, adjacent floor, checkpoint and extinguished camp persistence.",
+      "args": [], "expected": ["Floor prefetch audit: 27 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "world_entry_cache_test.gd", "gpu_only": false,
       "reason": "Exact authored world reuse, private image/material state, fresh editor extras and actual frozen A/B/A map entry.",
       "args": [], "expected": ["World entry cache audit:", "0 failures"], "timeout_seconds": 180

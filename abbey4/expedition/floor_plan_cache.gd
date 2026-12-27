@@ -3,6 +3,9 @@ extends RefCounted
 ## resources or save records enter the worker. Never hand a mutable cached
 ## plan directly to Floor.configure (it appends saved admin props).
 const Layout = preload("res://expedition/layout.gd")
+const Furniture=preload("res://expedition/dungeon_light_furniture.gd")
+const GEOMETRY_DIAGONAL:=1
+const GEOMETRY_LIGHTS:=2
 
 class Job extends RefCounted:
 	var seed_value: int
@@ -18,8 +21,18 @@ class Job extends RefCounted:
 	var exit_room:bool
 	var cardinal_gates:bool
 	var result: Dictionary
+	var raw_geometry:Dictionary={}
+	var geometry_flags:=-1
+	var geometry_result:Dictionary={}
 	func generate() -> void:
-		result=Layout.generate(seed_value,floor_index,progression,legacy_coffins,nine_floor,recovered_enemies,irregular,open_cells,bandits,enemy_tiers,exit_room,cardinal_gates)
+		if geometry_flags>=0:
+			# Every input is a private copy; no scene, save ledger, inventory,
+			# texture, GPU or ResourceLoader operation on this worker.
+			geometry_result=raw_geometry
+			if geometry_flags&GEOMETRY_DIAGONAL:Layout.add_diagonal_partition(geometry_result,seed_value,floor_index)
+			if geometry_flags&GEOMETRY_LIGHTS:
+				Furniture.apply(geometry_result,{"dungeon_lights_camps_v1":true,"bandit_fires_initialized":true},seed_value,floor_index)
+		else:result=Layout.generate(seed_value,floor_index,progression,legacy_coffins,nine_floor,recovered_enemies,irregular,open_cells,bandits,enemy_tiers,exit_room,cardinal_gates)
 
 var seed_value: int
 var enabled := false
@@ -35,15 +48,23 @@ var exit_room_mask:=0
 var cardinal_gate_mask:=0
 var seed_overrides:Dictionary={}
 var plans: Dictionary = {}
+var prepared_geometry:Dictionary={}
+var geometry_hits:=0
 var task_id := -1
 var job: Job
 
 func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0, new_nine_floor_mask:=0,new_recovered_enemy_mask:=0,new_irregular_mask:=0,new_open_cells_mask:=(1<<Layout.FLOOR_COUNT)-1,new_bandit_mask:=0,new_enemy_tier_mask:=0,new_exit_room_mask:=0,new_seed_overrides:Dictionary={},new_cardinal_gate_mask:=0) -> void:
 	collect()
-	if not enabled or seed_value!=new_seed or progression_mask!=new_progression_mask or legacy_coffin_mask!=new_legacy_coffin_mask or nine_floor_mask!=new_nine_floor_mask or recovered_enemy_mask!=new_recovered_enemy_mask or irregular_mask!=new_irregular_mask or open_cells_mask!=new_open_cells_mask or bandit_mask!=new_bandit_mask or enemy_tier_mask!=new_enemy_tier_mask or exit_room_mask!=new_exit_room_mask or cardinal_gate_mask!=new_cardinal_gate_mask: plans.clear()
+	if not enabled or seed_value!=new_seed:
+		plans.clear();prepared_geometry.clear()
 	else:
-		for index in Layout.FLOOR_COUNT:
-			if seed_overrides.get(index,new_seed)!=new_seed_overrides.get(index,new_seed):plans.erase(index)
+		# A versioned generation flag belongs to exactly one floor, not
+		# the whole expedition. Retain all unaffected prefetched plans.
+		var changed:=(progression_mask^new_progression_mask)|(legacy_coffin_mask^new_legacy_coffin_mask)|(nine_floor_mask^new_nine_floor_mask)|(recovered_enemy_mask^new_recovered_enemy_mask)|(irregular_mask^new_irregular_mask)|(open_cells_mask^new_open_cells_mask)|(bandit_mask^new_bandit_mask)|(enemy_tier_mask^new_enemy_tier_mask)|(exit_room_mask^new_exit_room_mask)|(cardinal_gate_mask^new_cardinal_gate_mask)
+		if changed!=0 or seed_overrides!=new_seed_overrides:
+			for index in Layout.FLOOR_COUNT:
+				if changed&(1<<index) or seed_overrides.get(index,new_seed)!=new_seed_overrides.get(index,new_seed):
+					plans.erase(index);prepared_geometry.erase(index)
 	seed_value=new_seed
 	progression_mask=new_progression_mask
 	legacy_coffin_mask=new_legacy_coffin_mask
@@ -55,13 +76,13 @@ func reset(new_seed: int, new_progression_mask := 0, new_legacy_coffin_mask := 0
 	enemy_tier_mask=new_enemy_tier_mask
 	exit_room_mask=new_exit_room_mask
 	cardinal_gate_mask=new_cardinal_gate_mask
-	seed_overrides=new_seed_overrides.duplicate()
+	if seed_overrides!=new_seed_overrides:seed_overrides=new_seed_overrides.duplicate()
 	enabled=true
 
 func clear() -> void:
 	collect()
 	enabled=false
-	plans.clear()
+	plans.clear();prepared_geometry.clear()
 
 func collect() -> void:
 	if task_id==-1 or not WorkerThreadPool.is_task_completed(task_id): return
@@ -69,7 +90,10 @@ func collect() -> void:
 
 func _finish() -> void:
 	WorkerThreadPool.wait_for_task_completion(task_id)
-	if enabled and job.seed_value==_seed(job.floor_index) and job.progression==_themed(job.floor_index) and job.legacy_coffins==_legacy_coffins(job.floor_index) and job.nine_floor==_nine_floor(job.floor_index) and job.recovered_enemies==_recovered_enemies(job.floor_index) and job.irregular==_irregular(job.floor_index) and job.open_cells==_open_cells(job.floor_index) and job.bandits==_bandits(job.floor_index) and job.enemy_tiers==_enemy_tiers(job.floor_index) and job.exit_room==_exit_room(job.floor_index) and job.cardinal_gates==_cardinal_gates(job.floor_index): plans[job.floor_index]=job.result
+	if enabled and job.seed_value==_seed(job.floor_index) and job.progression==_themed(job.floor_index) and job.legacy_coffins==_legacy_coffins(job.floor_index) and job.nine_floor==_nine_floor(job.floor_index) and job.recovered_enemies==_recovered_enemies(job.floor_index) and job.irregular==_irregular(job.floor_index) and job.open_cells==_open_cells(job.floor_index) and job.bandits==_bandits(job.floor_index) and job.enemy_tiers==_enemy_tiers(job.floor_index) and job.exit_room==_exit_room(job.floor_index) and job.cardinal_gates==_cardinal_gates(job.floor_index):
+		if job.geometry_flags>=0:
+			if not job.geometry_result.is_empty():prepared_geometry[job.floor_index]={"flags":job.geometry_flags,"plan":job.geometry_result}
+		else:plans[job.floor_index]=job.result
 	task_id=-1
 	job=null
 
@@ -109,7 +133,11 @@ func _cardinal_gates(index:int)->bool:
 func request(index: int) -> void:
 	collect()
 	if not enabled or index<0 or index>=Layout.FLOOR_COUNT or plans.has(index) or task_id!=-1: return
-	job=Job.new()
+	job=_make_job(index)
+	task_id=WorkerThreadPool.add_task(job.generate,false,"Generate dungeon floor %d"%(index+1))
+
+func _make_job(index:int)->Job:
+	var job:=Job.new()
 	job.seed_value=_seed(index)
 	job.floor_index=index
 	job.progression=_themed(index)
@@ -122,7 +150,27 @@ func request(index: int) -> void:
 	job.enemy_tiers=_enemy_tiers(index)
 	job.exit_room=_exit_room(index)
 	job.cardinal_gates=_cardinal_gates(index)
-	task_id=WorkerThreadPool.add_task(job.generate,false,"Generate dungeon floor %d"%(index+1))
+	return job
+
+func geometry_ready(index:int,flags:int)->bool:
+	collect()
+	return flags==0 or (prepared_geometry.has(index) and prepared_geometry[index].flags==flags)
+
+func request_geometry(index:int,flags:int)->void:
+	collect()
+	if not enabled or flags==0 or not plans.has(index) or task_id!=-1 or geometry_ready(index,flags):return
+	job=_make_job(index);job.geometry_flags=flags;job.raw_geometry=plans[index].duplicate(true)
+	task_id=WorkerThreadPool.add_task(job.generate,false,"Prepare dungeon geometry %d"%(index+1))
+
+func obtain_geometry(index:int,flags:int)->Dictionary:
+	collect()
+	if flags==0 or not prepared_geometry.has(index) or prepared_geometry[index].flags!=flags:return {}
+	geometry_hits+=1
+	return prepared_geometry[index].plan.duplicate(true)
+
+func remember_geometry(index:int,flags:int,plan:Dictionary)->void:
+	if flags==0 or not enabled or not plans.has(index):return
+	prepared_geometry[index]={"flags":flags,"plan":plan.duplicate(true)}
 
 func ready(index: int) -> bool:
 	collect()
@@ -130,7 +178,7 @@ func ready(index: int) -> bool:
 
 func obtain(index: int) -> Dictionary:
 	collect()
-	if task_id!=-1 and job.seed_value==_seed(job.floor_index) and job.floor_index==index and job.progression==_themed(index) and job.legacy_coffins==_legacy_coffins(index) and job.nine_floor==_nine_floor(index) and job.recovered_enemies==_recovered_enemies(index) and job.irregular==_irregular(index) and job.open_cells==_open_cells(index) and job.bandits==_bandits(index) and job.enemy_tiers==_enemy_tiers(index) and job.exit_room==_exit_room(index) and job.cardinal_gates==_cardinal_gates(index): _finish()
+	if task_id!=-1 and job.geometry_flags<0 and job.seed_value==_seed(job.floor_index) and job.floor_index==index and job.progression==_themed(index) and job.legacy_coffins==_legacy_coffins(index) and job.nine_floor==_nine_floor(index) and job.recovered_enemies==_recovered_enemies(index) and job.irregular==_irregular(index) and job.open_cells==_open_cells(index) and job.bandits==_bandits(index) and job.enemy_tiers==_enemy_tiers(index) and job.exit_room==_exit_room(index) and job.cardinal_gates==_cardinal_gates(index): _finish()
 	if not plans.has(index): plans[index]=Layout.generate(_seed(index),index,_themed(index),_legacy_coffins(index),_nine_floor(index),_recovered_enemies(index),_irregular(index),_open_cells(index),_bandits(index),_enemy_tiers(index),_exit_room(index),_cardinal_gates(index))
 	return plans[index].duplicate(true)
 
@@ -138,4 +186,4 @@ func close() -> void:
 	# Reap a pending task before the owning expedition is removed.
 	enabled=false
 	if task_id!=-1: _finish()
-	plans.clear()
+	plans.clear();prepared_geometry.clear()
