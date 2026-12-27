@@ -292,6 +292,37 @@ func crest_fingerprints(pop)->Dictionary:
 		if actor.role=="knight": result[actor.look.crest]=hash(Arms.design(actor.look.crest).shield.get_data())
 	return result
 
+# Pedestrians use the conservative grown foot rectangles. Mounted residents
+# use the actual projected horse capsule, with different vertical clearance.
+# Neither the foot rectangle nor the mounted rider centre alone is a valid
+# collision witness for the whole horse at a street/building edge.
+func resident_position_clear(pop,actor:Dictionary)->bool:
+	return pop._resident_clear(actor,actor.position,actor.position,actor.heading) if pop._mounted(actor) else not pop._blocked(actor.position)
+
+func audit_mounted_margin(stage)->void:
+	var pop=stage.inhabitants
+	var riders:Array=pop.actors.filter(func(a):return pop._mounted(a))
+	var witness:=false
+	if not riders.is_empty():
+		var actor:Dictionary=riders[0]
+		# Search the authored Town geometry for a native witness, not a
+		# synthetic or relaxed tolerance: horizontal horses can legally
+		# skirt a top/bottom edge within the old all-axis foot envelope.
+		for box:Rect2 in stage.physical_obstacles:
+			for offset in [-16.,-15.,-14.,-13.,-12.,box.size.y+12.,box.size.y+13.,box.size.y+14.,box.size.y+15.,box.size.y+16.]:
+				for t in [0.,.25,.5,.75,1.]:
+					var p:=box.position+Vector2(box.size.x*t,offset)
+					if not pop._blocked(p) or not stage._scenery_clear(p,p,true,Vector2.RIGHT) or not pop._resident_clear(actor,p,p,0):continue
+					var actual:Dictionary=actor.duplicate();actual.position=p;actual.heading=0
+					var blocked:Dictionary=actual.duplicate();blocked.position=box.get_center()
+					witness=resident_position_clear(pop,actual) and not resident_position_clear(pop,blocked)
+					if witness:
+						print("Mounted clearance witness: ",p," outside physical capsule blocker but inside pedestrian margin; interior position rejected")
+						break
+				if witness:break
+			if witness:break
+	check(witness,"Mounted audit accepts actual clear capsule at a foot-margin edge and rejects real building penetration")
+
 func audit_stage(stage,town:bool)->void:
 	var pop=stage.inhabitants
 	check(pop!=null and pop.actors.size()==(Pop.TOWN_COUNT if town else 20),"Correct actual settlement resident count")
@@ -309,7 +340,7 @@ func audit_stage(stage,town:bool)->void:
 		var head:String=actor.look.get("head",actor.look.get("headwear",""))
 		valid=valid and head!="pileus_cornutus" and (civic_group!="burgher" or head not in ["straw_hat","skullcap"])
 		quarters[Vector2i(int(actor.position.x>=pop.area.get_center().x),int(actor.position.y>=pop.area.get_center().y))]=true
-		valid=valid and actor.look.skin==0 and not pop._blocked(actor.position) and not actor.pose.is_empty()
+		valid=valid and actor.look.skin==0 and resident_position_clear(pop,actor) and not actor.pose.is_empty()
 		for other:Dictionary in pop.actors:
 			if not is_same(actor,other): nearest=minf(nearest,actor.position.distance_to(other.position))
 		if actor.role=="knight":
@@ -340,7 +371,10 @@ func audit_stage(stage,town:bool)->void:
 		worst_usec=maxi(worst_usec,cost)
 		max_builds=maxi(max_builds,pop.last_build_count)
 		for actor:Dictionary in pop.actors:
-			valid_walk=valid_walk and not pop._blocked(actor.position) and actor.cache.size()<=Pop.CACHE_LIMIT
+			var clear:=resident_position_clear(pop,actor)
+			if valid_walk and (not clear or actor.cache.size()>Pop.CACHE_LIMIT):
+				print("Settlement walk failure: seed ",pop.entry_seed," frame ",frame," actor ",actor.role," mounted ",pop._mounted(actor)," position ",actor.position," clearance ",clear," cache ",actor.cache.size())
+			valid_walk=valid_walk and clear and actor.cache.size()<=Pop.CACHE_LIMIT
 	var moved:=0
 	var cache_entries:=0
 	for i in pop.actors.size():
@@ -424,6 +458,7 @@ func run()->void:
 	var original_player:Vector2=town.player
 	var original_profile:Dictionary=demo.run.profile.duplicate(true)
 	audit_stage(town,true)
+	audit_mounted_margin(town)
 	stress_placement(town)
 	check(town.player==original_player and Store.export_inventory(demo.inventory)==before_inventory,"Decorative movement does not modify player or gear")
 	await rendered_cost(town,"Town",false)

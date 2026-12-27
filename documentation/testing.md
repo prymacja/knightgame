@@ -19,6 +19,8 @@ Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
 
+A mounted settlement resident is audited using the full actual scenery/parked/ambient capsule clearance, not the conservative pedestrian-grown rectangle. The real Town edge and building-interior witnesses prevent both false-positive pedestrian margins and missed physical collision. `settlement_population_test.gd` continues to audit every wandering actor, pose-cache and build budget.
+
 ## Execute the regression suite
 
 `Play.ps1 -Verify` imports the project with Godot 4.8+, runs the original
