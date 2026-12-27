@@ -31,6 +31,32 @@ func point_mean(img:Image,game,p:Vector2,radius:int)->float:
 			count+=1
 	return total/maxi(1,count)
 
+# When there are no apertures, the production material intentionally leaves
+# roof_daylight at the shader's declared zero default (the renderer may report
+# an unset Variant). A nonempty registry must set the actual uniform.
+func dark_roof(game)->bool:
+	var value=game.light.get_shader_parameter("roof_daylight")
+	return (value==null and int(game.light.get_shader_parameter("roof_count"))==0) or (value!=null and float(value)==0.)
+
+func check_tier_registry(game,expected:int,label:String)->void:
+	var fissures:Array=game.roof_fissures
+	check(fissures.size()==expected and int(game.light.get_shader_parameter("roof_count"))==expected,label+": exact accepted and shader aperture counts")
+	var geometry:PackedVector4Array=game.light.get_shader_parameter("roof_fissures")
+	var slants:PackedFloat32Array=game.light.get_shader_parameter("roof_slants")
+	var pools:PackedVector4Array=game.light.get_shader_parameter("roof_puddles")
+	var native_pools:=Roof.puddles(fissures)
+	var paired:bool=geometry.size()==Roof.LIMIT and slants.size()==Roof.LIMIT and int(game.light.get_shader_parameter("roof_puddle_count"))==native_pools.size() and game.painting.tiles.roof_fissures==fissures
+	for i in Roof.LIMIT:
+		if i<fissures.size():
+			var f:Dictionary=fissures[i]
+			var offset:=Roof.roof_offset(f)
+			paired=paired and geometry[i].is_equal_approx(Vector4(f.position.x,f.position.y,f.radius,offset.y)) and is_equal_approx(slants[i],offset.x) and Roof._clear(f.position,f.radius+8.,game.plan,game.dungeon_bounds)
+		else:paired=paired and geometry[i]==Vector4.ZERO and slants[i]==0.
+	for i in native_pools.size():
+		var pool:Dictionary=native_pools[i]
+		paired=paired and pools[i].is_equal_approx(Vector4(pool.position.x,pool.position.y,pool.extent.x,pool.extent.y))
+	check(paired,label+": exact position/radius/slant, registered wet pools and zero unused aperture slots")
+
 func run_test()->void:
 	var calendar=preload("res://expedition/run_calendar.gd")
 	var solar=func(minute:float)->float:return calendar.at_solar_minute(0.,minute)
@@ -51,7 +77,7 @@ func run_test()->void:
 		check(fissures.size()>=2 and fissures.size()<=Roof.LIMIT,"Floor one receives multiple spaced fissures, seed %s"%seed_value)
 		check(plan==before and fissures==Roof.places(plan,seed_value,0,Layout.BOUNDS),"No layout mutation; repeatable positions")
 		for depth in range(1,9):
-			check(Roof.places(plan,seed_value,depth,Layout.BOUNDS).is_empty(),"No roof fissures below first floor")
+			check(Roof.places(plan,seed_value,depth,Layout.BOUNDS).is_empty(),"Legacy unversioned plan has no roof fissures below first floor")
 		for f:Dictionary in fissures:
 			var p:Vector2=f.position
 			var r:float=f.radius
@@ -103,7 +129,7 @@ func run_test()->void:
 	game.set_physics_process(false)
 	demo.set_process(false)
 	var saved:Array=game.roof_fissures.duplicate(true)
-	check(saved.size()>=2 and game.painting.tiles.roof_fissures==saved,"Live floor binds static roof puddles")
+	check(game.floor_state.get("dungeon_lights_camps_v1",false) and saved.size()==3 and game.painting.tiles.roof_fissures==saved,"Live new first floor binds all three static roof apertures and puddles")
 	check(game.light.get_shader_parameter("roof_count")==saved.size(),"Production lighting uses real aperture count")
 	check(game.light.get_shader_parameter("roof_puddle_count")==Roof.puddles(saved).size(),"Live shader binds all independent Wear patches")
 	check(float(game.light.get_shader_parameter("roof_light_radius"))==game.FIXTURE_RADII.campfire and float(game.light.get_shader_parameter("roof_light_height"))==game.CAMP_EMITTER_HEIGHT,"Roof uses same real-light radius and emitter height as bonfire")
@@ -255,12 +281,63 @@ func run_test()->void:
 	await settle(game)
 	check(float(game.light.get_shader_parameter("roof_daylight"))==0.,"Live night turns roof light off")
 	demo.checkpoint()
+	# Newly generated procedural floors intentionally phase out daylight
+	# over the upper tier. The previous no-skylight invariant still applies
+	# to saved unversioned floors and to every floor below that tier.
+	var saved_second:Array=[]
+	for floor_index in [1,2,3]:
+		demo._enter_floor(floor_index)
+		game=demo.stage
+		game.set_process(false)
+		game.set_physics_process(false)
+		var expected:=maxi(0,3-floor_index)
+		var label:="New floor "+str(floor_index+1)
+		check(game.floor_state.get("dungeon_lights_camps_v1",false),label+": versioned lighting enabled")
+		check_tier_registry(game,expected,label)
+		if floor_index==1:saved_second=game.roof_fissures.duplicate(true)
+		game.enemies.clear()
+		game.floor_state.lit_fixtures.clear()
+		game._sync_fixtures()
+		game.inventory.body.right_arm=""
+		game.inventory.body.left_arm=""
+		game.settings.global_light=0.
+		game.settings.brightness=1.
+		game.mouse_in_window=false
+		var sample:=Vector2.ZERO
+		if not game.roof_fissures.is_empty():
+			sample=game.roof_fissures[0].position
+			game.player=game._resolve(sample+Vector2(50.,62.),16.)
+			game.direction=Vector2.UP
+		demo.run.minutes=12.*60.
+		await settle(game)
+		var exposure=game.light.get_shader_parameter("roof_daylight")
+		check(exposure!=null and is_equal_approx(float(exposure),1.) if expected>0 else dark_roof(game),label+": correct noon daylight uniform")
+		var noon_luma:=0.
+		if expected>0 and DisplayServer.get_name()!="headless":
+			noon_luma=point_mean(game.lit.get_texture().get_image(),game,sample,8)
+		demo.run.minutes=22.*60.
+		await settle(game)
+		check(dark_roof(game),label+": night extinguishes the roof source")
+		if expected>0 and DisplayServer.get_name()!="headless":
+			var night_luma:=point_mean(game.lit.get_texture().get_image(),game,sample,8)
+			print(label," actual pool luminance noon/night ",noon_luma," / ",night_luma)
+			check(noon_luma>night_luma+.02,label+": real rendered illumination not only a slot count")
 	demo._enter_floor(1)
-	await process_frame
 	game=demo.stage
 	game.set_process(false)
 	game.set_physics_process(false)
-	check(game.roof_fissures.is_empty() and game.light.get_shader_parameter("roof_count")==0,"Deeper floor clean, no skylight")
+	check(game.roof_fissures==saved_second and game.painting.tiles.roof_fissures==saved_second,"Versioned floor two re-entry preserves exact apertures and wet pools")
+	# Model a previously saved upper floor without the new opt-in.
+	demo._state(2).erase("dungeon_lights_camps_v1")
+	demo._enter_floor(2)
+	game=demo.stage
+	game.set_process(false)
+	game.set_physics_process(false)
+	check(not game.floor_state.has("dungeon_lights_camps_v1") and not game.plan.has("dungeon_lights_camps_v1"),"Visited legacy floor retains old unversioned lighting")
+	check_tier_registry(game,0,"Legacy floor three")
+	demo.run.minutes=12.*60.
+	await settle(game)
+	check(dark_roof(game),"Legacy upper floor has no noon skylight")
 	demo._enter_floor(0)
 	await process_frame
 	game=demo.stage
