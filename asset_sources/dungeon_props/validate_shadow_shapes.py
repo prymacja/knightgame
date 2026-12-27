@@ -33,7 +33,9 @@ depth_kinds=json.loads(re.search(r"const DEPTH_KINDS\s*:=\s*(\[[^\n]+\])",art)[1
 locked_index=int(re.search(r"const LOCKED_CHEST_SHAPE\s*:=\s*(\d+)",art)[1])
 special_kinds=json.loads(re.search(r"const SPECIAL_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
 assert special_kinds==["cell_bars","chapel_pew","chapel_altar"]
-assert opened_index==len(kinds) and locked_index==len(kinds)+1+len(depth_kinds) and len(rows)==locked_index+1+len(special_kinds)
+light_kinds=json.loads(re.search(r"const LIGHT_KINDS\s*:=\s*(\[[^\n]+\])",art)[1])
+assert light_kinds==[f"candelabrum_{n}" for n in range(1,6)]+["broken_chandelier","fire_basket"]
+assert opened_index==len(kinds) and locked_index==len(kinds)+1+len(depth_kinds) and len(rows)==locked_index+1+len(special_kinds)+len(light_kinds)
 assert depth_kinds==["mineral_deposit","spider_cocoon","explorer_remains"]
 for row in rows:
  assert len(row)==4+20*int(row[0]) and len(row)<=4*w
@@ -58,6 +60,13 @@ test.extend([(28,(-35,-10,20),(0,20,0),True), # iron bar
              (29,(12,-5,6),(0,10,0),False), # air below seat
              (30,(0,-25,20),(0,50,0),True), # altar body
              (30,(38,-25,20),(0,50,0),False)]) # air beside altar
+test.extend([(31,(-4,0,45),(8,0,0),True),  # candlestick shaft
+             (31,(10,10,45),(2,0,0),False), # empty air
+             (35,(-4,0,45),(8,0,0),True),  # five candle shaft
+             (35,(22,22,45),(2,0,0),False),
+             (36,(0,0,50),(5,0,0),False), # fallen chandelier, no height
+             (37,(0,0,25),(5,0,0),True),  # basket fuel
+             (37,(22,22,25),(2,0,0),False)])
 def v(x):return 'vec3('+','.join(str(float(i)) for i in x)+')'
 body='void main(){ int q=int(gl_FragCoord.x); bool hit=false; bool expected=false;'
 for i,(k,p,r,h) in enumerate(test):body+=f'if(q=={i}){{hit=prop_shape_hit({k},{v(p)},{v(r)});expected={str(h).lower()};}}'

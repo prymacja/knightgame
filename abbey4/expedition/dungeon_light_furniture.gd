@@ -99,29 +99,35 @@ static func _group_bandits(plan:Dictionary,rng:RandomNumberGenerator)->void:
 	var foes:Array=plan.enemies.filter(func(e):return e.sprite=="bandit")
 	if foes.is_empty():return
 	var grid:=Layout.route_grid(plan)
-	var original:Array=plan.enemies.duplicate(true)
-	var used:Array[Vector2]=[]
-	# Keep all other actors exactly where authored.
-	for foe:Dictionary in plan.enemies:
-		if foe.sprite!="bandit":used.append(foe.position)
+	# Validate one relocation at a time: an awkward corner by one hearth
+	# cannot undo the whole band's valid gathering. Preserve all IDs.
+	var assigned:=0
+	var tried:Dictionary={}
 	for i in foes.size():
 		var foe:Dictionary=foes[i]
-		var fire:Dictionary=camps[i%camps.size()]
-		var at:=_camp_actor_sites(plan,fire.position,used,grid,rng)
-		if not at.is_finite():
-			used.append(foe.position)
-			continue
-		used.append(at)
-		foe.position=at
-		foe.camp_site=fire.position
-		foe.camp_id=fire.id
-		foe.camp_pose="SitLute" if i==0 else CAMP_POSES[(i+int(posmod(hash(foe.id),CAMP_POSES.size())))%CAMP_POSES.size()]
-		foe.camp_torchbearer=i<camps.size()
-	var occupied:=plan.duplicate()
-	occupied.rocks=plan.rocks.duplicate()
-	for foe:Dictionary in plan.enemies:occupied.rocks.append(Vector3(foe.position.x,foe.position.y,EnemyKind.clearance(foe.sprite)))
-	if not Layout._prop_routes_ok(plan,grid,Layout.route_grid(occupied)):
-		plan.enemies=original
+		var old:Vector2=foe.position
+		var used:Array[Vector2]=[]
+		for other:Dictionary in plan.enemies:
+			if other.id!=foe.id:used.append(other.position)
+		for attempt in 12:
+			var fire:Dictionary=camps[(i+floori(float(attempt)/6.))%camps.size()]
+			var at:=_camp_actor_sites(plan,fire.position,used,grid,rng)
+			if not at.is_finite():continue
+			foe.position=at
+			var occupied:=plan.duplicate()
+			occupied.rocks=plan.rocks.duplicate()
+			for e:Dictionary in plan.enemies:occupied.rocks.append(Vector3(e.position.x,e.position.y,EnemyKind.clearance(e.sprite)))
+			if not Layout._prop_routes_ok(plan,grid,Layout.route_grid(occupied)):
+				foe.position=old
+				used.append(at)
+				continue
+			foe.camp_site=fire.position
+			foe.camp_id=fire.id
+			foe.camp_pose="SitLute" if assigned==0 else CAMP_POSES[(i+int(posmod(hash(foe.id),CAMP_POSES.size())))%CAMP_POSES.size()]
+			foe.camp_torchbearer=not tried.has(fire.id)
+			tried[fire.id]=true
+			assigned+=1
+			break
 
 static func apply(plan:Dictionary,state:Dictionary,seed:int,depth:int)->void:
 	if not state.get("dungeon_lights_camps_v1",false) or not plan.get("nine_floor_v1",false) or not plan.get("irregular_v1",false) or depth>=Layout.PROCEDURAL_FLOOR_COUNT:return
