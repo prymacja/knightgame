@@ -13,26 +13,45 @@ func frames(n:=3)->void:
 	for i in n:await process_frame
 	if DisplayServer.get_name()!="headless":await RenderingServer.frame_post_draw
 
-# Independent physical plane intersection and finite wall prism.
-# The generated test avoids caps and archways for unequivocal witnesses.
-func occluded(stage,foot:Vector2,point:Vector2)->bool:
+# Independent physical plane intersection and finite wall prism. For a
+# guaranteed witness, a vertical face is unconditionally solid; a cap may
+# intentionally be cut/dithered near an adjoining jamb, so do not claim
+# such a sample should disappear. The oriented local rectangle (rather
+# than its conservative AABB) also matters on newly generated floors.
+# 0 = clear, 1 = certainly behind a wall face, -1 = cap/edge ambiguous.
+func occlusion_class(stage,foot:Vector2,point:Vector2)->int:
 	var eye:Vector2=stage.wall_eye()
 	var delta:=point-eye
 	var anchor:=foot-eye
 	var denom:=anchor.dot(delta)
-	if denom<=.00001:return false
+	if denom<=.00001:return 0
 	var limit:=minf(1.,anchor.length_squared()/denom)
-	var inv:=Vector2(1./(delta.x if absf(delta.x)>.00001 else .00001),1./(delta.y if absf(delta.y)>.00001 else .00001))
-	for wall:Rect2 in stage.walls:
-		var a:Vector2=(wall.position-eye)*inv
-		var b:Vector2=(wall.end-eye)*inv
+	var cap_only:=false
+	for index in stage.walls.size():
+		var wall:Rect2=stage.walls[index]
+		var origin:=eye
+		var ray:=delta
+		if stage.diagonal_walls.has(index):
+			var shape:Vector4=stage.diagonal_walls[index]
+			var axis:=Vector2(shape.x,shape.y)
+			var perpendicular:=Vector2(-axis.y,axis.x)
+			var relative:=eye-wall.get_center()
+			origin=Vector2(relative.dot(axis),relative.dot(perpendicular))
+			ray=Vector2(delta.dot(axis),delta.dot(perpendicular))
+			wall=Rect2(-Vector2(shape.z,shape.w),Vector2(shape.z,shape.w)*2.)
+		var inv:=Vector2(1./(ray.x if absf(ray.x)>.00001 else .00001),1./(ray.y if absf(ray.y)>.00001 else .00001))
+		var a:Vector2=(wall.position-origin)*inv
+		var b:Vector2=(wall.end-origin)*inv
 		var lo:=a.min(b)
 		var hi:=a.max(b)
-		var t:=maxf(.125,maxf(lo.x,lo.y))
-		# Conservatively include the fixed wall cap; a doorway dither cut
-		# may reveal extra pixels but never hides the clear oracle pixels.
-		if t<=minf(limit,minf(hi.x,hi.y)):return true
-	return false
+		var entry:=maxf(lo.x,lo.y)
+		var start:=maxf(.125,entry)
+		var end:=minf(limit,minf(hi.x,hi.y))
+		# Do not adjudicate a shared face/tangency at floating precision.
+		if start>end+.00001:continue
+		if entry>.125+.00001 and start<end-.00001:return 1
+		cap_only=true
+	return -1 if cap_only else 0
 
 func valid_position(stage,pos:Vector2,radius:float)->bool:
 	return Layout.inside_floor(stage.plan,pos) and stage._resolve(pos,radius).distance_to(pos)<1.
@@ -63,8 +82,9 @@ func counts(stage,foot:Vector2,offsets:PackedVector2Array)->Vector2i:
 	if foot.distance_to(stage.player)>245. or foot.distance_to(stage.player)<50.:return result
 	for offset:Vector2 in offsets:
 		if lintel_overlap(stage,foot+offset):continue
-		if occluded(stage,foot,foot+offset):result.x+=1
-		else:result.y+=1
+		var kind:=occlusion_class(stage,foot,foot+offset)
+		if kind==1:result.x+=1
+		elif kind==0:result.y+=1
 	return result
 
 func enemy_witness(stage,d,offsets:PackedVector2Array)->Dictionary:
@@ -92,6 +112,14 @@ func enemy_witness(stage,d,offsets:PackedVector2Array)->Dictionary:
 					if c.x>12 and c.y>20:return {"player":player,"foot":foot,"count":c}
 	return {}
 
+# The arch composite is drawn independently after the prop. Select a
+# camera outside its cutaway influence so a valid real visible ironwork
+# sample cannot already be erased by that independent foreground pass.
+func unambiguous_camera(stage,player:Vector2)->bool:
+	for arch:Rect2 in stage.plan.arches:
+		if player.distance_to(player.clamp(arch.position,arch.end))<100.:return false
+	return true
+
 func brazier_witness(stage,prop:Dictionary,offsets:PackedVector2Array)->Dictionary:
 	var foot:Vector2=prop.position
 	# Look around the nearby wall ends from real reachable positions.
@@ -102,7 +130,7 @@ func brazier_witness(stage,prop:Dictionary,offsets:PackedVector2Array)->Dictiona
 				var axis:=Vector2.from_angle(angle*TAU/48.)
 				for distance:float in [36.,56.,76.,96.,116.,146.,176.]:
 					var at:Vector2=(corner+axis*distance).snapped(Vector2(2,2))
-					if not valid_position(stage,at,11.) or foot.distance_to(at)<50. or foot.distance_to(at)>245.:continue
+					if not unambiguous_camera(stage,at) or not valid_position(stage,at,11.) or foot.distance_to(at)<50. or foot.distance_to(at)>245.:continue
 					stage.player=at
 					if stage.in_sight(foot):continue
 					var c:=counts(stage,foot,offsets)
@@ -130,7 +158,7 @@ func controlled_brazier_witness(stage,prop:Dictionary,offsets:PackedVector2Array
 					feet.append(at)
 				for distance:float in [34.,54.,74.,94.,124.,154.]:
 					var at:Vector2=(corner+axis*distance).snapped(Vector2(2,2))
-					if valid_position(stage,at,11.):players.append(at)
+					if unambiguous_camera(stage,at) and valid_position(stage,at,11.):players.append(at)
 			for foot:Vector2 in feet:
 				for player:Vector2 in players:
 					if foot.distance_to(player)<50. or foot.distance_to(player)>230. or player.y>=foot.y:continue
@@ -139,6 +167,9 @@ func controlled_brazier_witness(stage,prop:Dictionary,offsets:PackedVector2Array
 					var c:=counts(stage,foot,offsets)
 					if c.x>5 and c.y>8:return {"player":player,"foot":foot,"count":c}
 	return {}
+
+func owns_prop(tag:Color,slot:int)->bool:
+	return roundi(tag.b*255.)==20+slot%24 and (roundi(tag.g*255.)>>7)==(slot/24)
 
 func native_buffers(stage)->Array[Image]:
 	return [stage.world_buffer.get_texture().get_image(),stage.surface_buffer.get_texture().get_image()]
@@ -256,10 +287,12 @@ func run()->void:
 					if fixture.id==brazier.fixture_id:
 						fixture.sill=Vector2(fixture.sill)+delta
 						fixture.position=Vector2(fixture.position)+delta
-						stage.floor_state.lit_fixtures[fixture.id]=true
 				stage._register_obstacles()
 				stage._sync_prop_shadows()
 				stage._sync_fixtures()
+		for fixture:Dictionary in stage.plan.fixtures:
+			if fixture.id==brazier.fixture_id:stage.floor_state.lit_fixtures[fixture.id]=true
+		stage._sync_fixtures()
 		check(not bw.is_empty(),"Real generated floor admits the actual brazier in a legal partially visible corner")
 		if not bw.is_empty():
 			print("Brazier witness ",bw," prop slot ",stage.prop_slots[brazier.id])
@@ -268,7 +301,6 @@ func run()->void:
 			check(not stage.in_sight(brazier.position),"Brazier's centre is hidden, the ironwork and flame are submitted for individual depth")
 			if DisplayServer.get_name()!="headless":
 				var slot:int=stage.prop_slots[brazier.id]
-				var code:=20+slot%24
 				depth(stage,false);await frames(3)
 				var whole:=native_buffers(stage)
 				if "--preview" in OS.get_cmdline_user_args():whole[1].save_png(OS.get_temp_dir().path_join("brazier-mat-before.png"))
@@ -279,10 +311,52 @@ func run()->void:
 				capture("brazier-partial")
 				var count:=0
 				var full:=0
+				var hidden:=0
+				var clear:=0
+				var restored:=0
+				var classification_misses:=0
+				var introduced:=0
+				var flame_restored:=0
+				var unrelated_material:=0
+				var fixture_area:=Art.dest(brazier).grow(32.)
+				# Unproject each actual owner texel's center through the
+				# native viewport's 1/2 canvas scale before testing depth.
+				# This avoids confusing an already absent/covered atlas
+				# pixel with a visible solid sprite receiver.
+				var canvas_to_world:Transform2D=stage.surface_buffer.canvas_transform.affine_inverse()
 				for y in visible[1].get_height():
 					for x in visible[1].get_width():
-						if roundi(whole[1].get_pixel(x,y).b*255.)==code:full+=1
-						if roundi(visible[1].get_pixel(x,y).b*255.)==code:count+=1
-				check(count>4 and count<full,"Actual GPU shows partial brazier instead of disappearing or showing through wall (%d/%d texels)"%[count,full])
+						var a:Color=whole[1].get_pixel(x,y)
+						var b:Color=visible[1].get_pixel(x,y)
+						var before_owned:=owns_prop(a,slot)
+						var after_owned:=owns_prop(b,slot)
+						if after_owned:count+=1
+						if not before_owned:
+							if after_owned:introduced+=1
+							if a!=b:
+								var point:Vector2=canvas_to_world*(Vector2(x,y)+Vector2(.5,.5))-stage.painting.position
+								# The lit flame is separately submitted but uses
+								# this same ground plane; only its own occluded
+								# luminous texels may also restore masonry.
+								if absf(a.b-.27)<.005 and fixture_area.has_point(point) and occlusion_class(stage,brazier.position,point)==1 and (b.b>.93 or absf(b.b-.18)<.01):flame_restored+=1
+								else:unrelated_material+=1
+							continue
+						full+=1
+						if after_owned and a!=b:classification_misses+=1
+						var point:Vector2=canvas_to_world*(Vector2(x,y)+Vector2(.5,.5))-stage.painting.position
+						var kind:=occlusion_class(stage,brazier.position,point)
+						if kind==1:
+							hidden+=1
+							if after_owned:classification_misses+=1
+						elif kind==0:
+							clear+=1
+							if not after_owned:classification_misses+=1
+						if not after_owned and (b.b>.93 or absf(b.b-.18)<.01):restored+=1
+				var pigment_residuals:=0
+				for y in visible[0].get_height():
+					for x in visible[0].get_width():
+						if whole[1].get_pixel(x,y)==visible[1].get_pixel(x,y) and whole[0].get_pixel(x,y)!=visible[0].get_pixel(x,y):pigment_residuals+=1
+				print("Independent solid-face/clear witnesses ",hidden,"/",clear,"; restored masonry ",restored,"; classification misses ",classification_misses,"; introduced ",introduced,"; restored flame ",flame_restored,"; unrelated material ",unrelated_material,"; pigment residuals ",pigment_residuals)
+				check(count>4 and count<full and hidden>4 and clear>6 and classification_misses==0 and introduced==0 and restored==full-count and flame_restored>0 and unrelated_material==0 and pigment_residuals==0,"Actual GPU shows partial brazier instead of disappearing or showing through wall (%d/%d texels)"%[count,full])
 	print("Projected actor occlusion audit: ",checks," checks, failures ",failures)
 	quit(failures)
