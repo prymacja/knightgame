@@ -9,16 +9,58 @@ const Floor=preload("res://expedition/floor.gd")
 const Wild=preload("res://expedition/wilderness_floor.gd")
 var checks:=0
 var failures:=0
+var oriented_witnesses:=0
 func _initialize()->void:run.call_deferred()
 func check(ok:bool,label:String)->void:
 	checks+=1
 	if not ok:failures+=1;push_error(label)
+# Independently reconstruct the four physical world corners. Do not call
+# the implementation's local-box, transform or intersection helpers: an
+# enclosing AABB is only a conservative broad phase, never the barrier.
+func diagonal_corners(box:Rect2,form:Vector4)->PackedVector2Array:
+	var angle:=atan2(form.y,form.x)
+	var points:=PackedVector2Array()
+	for local in [Vector2(-form.z,-form.w),Vector2(form.z,-form.w),Vector2(form.z,form.w),Vector2(-form.z,form.w)]:
+		points.append(box.get_center()+local.rotated(angle))
+	return points
+
+func diagonal_blocked(a:Vector2,b:Vector2,margin:float,points:PackedVector2Array)->bool:
+	# Positive winding half-plane clipping in world coordinates determines
+	# whether any interior part of the finite ray crosses the prism.
+	var lo:=0.
+	var hi:=1.
+	var interior:=true
+	for i in points.size():
+		var p:=points[i]
+		var q:=points[(i+1)%points.size()]
+		var edge:=q-p
+		var distance:=edge.cross(a-p)
+		var slope:=edge.cross(b-a)
+		if absf(slope)<.00001:
+			if distance<=0.:interior=false
+		else:
+			var at:=-distance/slope
+			if slope>0.:lo=maxf(lo,at)
+			else:hi=minf(hi,at)
+	if interior and lo<hi:return true
+	if margin<=0.:return false
+	# Positive-radius rays also collide with the Euclidean nearest edge
+	# or corner, without the false square corners of a grown rectangle.
+	for i in points.size():
+		var pair:=Geometry2D.get_closest_points_between_segments(a,b,points[i],points[(i+1)%points.size()])
+		if pair[0].distance_to(pair[1])<margin:return true
+	return false
+
 func old_walls(stage,a:Vector2,b:Vector2,margin:=0.)->bool:
 	var axis:=b-a
 	if absf(axis.x)<.0001:axis.x=.0001
 	if absf(axis.y)<.0001:axis.y=.0001
-	for wall in stage.walls+stage.voids:
-		var box:Rect2=wall
+	var blockers:Array=stage.walls+stage.voids
+	for index in blockers.size():
+		var box:Rect2=blockers[index]
+		if index<stage.walls.size() and stage.diagonal_walls.has(index):
+			if diagonal_blocked(a,b,margin,diagonal_corners(box,stage.diagonal_walls[index])):return false
+			continue
 		if not box.grow(margin+.01).intersects(Rect2(a,b-a).abs().grow(.01)):continue
 		for pad in [Vector2(margin,0),Vector2(0,margin)]:
 			var start:Vector2=(box.position-pad-a)/axis
@@ -81,12 +123,45 @@ func compare(stage,label:String)->void:
 				var edge:float=rock.z+margin+epsilon
 				queries.append([center+Vector2(edge,-120.),center+Vector2(edge,120.),margin])
 				queries.append([center+Vector2(-120.,edge),center+Vector2(120.,edge),margin])
+	# Near-face, end and rounded-corner probes use deliberate offsets on
+	# either side of the real bounds. All axes, sides, and four margins
+	# remain covered even when random rays miss a thin angled wall.
+	for i:int in stage.diagonal_walls:
+		var form:Vector4=stage.diagonal_walls[i]
+		var box:Rect2=stage.walls[i]
+		var angle:=atan2(form.y,form.x)
+		oriented_witnesses+=1
+		var half:=box.size*.5
+		var false_corner:=box.get_center()+Vector2(half.x-4.,-(half.y-4.)*signf(form.y))
+		var start:=false_corner-Vector2(0.,1.)
+		var finish:=false_corner+Vector2(0.,1.)
+		check(box.has_point(start) and box.has_point(finish) and not diagonal_blocked(start,finish,0.,diagonal_corners(box,form)) and stage._walls_clear(start,finish),label+" diagonal AABB-only corner stays genuinely open")
+		var normal:=Vector2(-form.y,form.x)
+		start=box.get_center()-normal*(form.w+2.)
+		finish=box.get_center()+normal*(form.w+2.)
+		check(diagonal_blocked(start,finish,0.,diagonal_corners(box,form)) and not stage._walls_clear(start,finish),label+" ray across the actual masonry face is blocked")
+		for margin:float in [0.,2.,11.,30.]:
+			for side:float in [-1.,1.]:
+				for eps:float in [-.1,.1]:
+					var y:=side*(form.w+margin+eps)
+					var x:=side*(form.z+margin+eps)
+					queries.append([box.get_center()+Vector2(-form.z-50.,y).rotated(angle),box.get_center()+Vector2(form.z+50.,y).rotated(angle),margin])
+					queries.append([box.get_center()+Vector2(x,-form.w-50.).rotated(angle),box.get_center()+Vector2(x,form.w+50.).rotated(angle),margin])
+					if margin>0.:
+						for corner_side:float in [-1.,1.]:
+							var outward:=Vector2(side,corner_side).normalized()
+							var along:=Vector2(-outward.y,outward.x)
+							var center:=Vector2(side*form.z,corner_side*form.w)+outward*(margin+eps)
+							queries.append([box.get_center()+(center-along).rotated(angle),box.get_center()+(center+along).rotated(angle),margin])
 	var old:=PackedByteArray();old.resize(queries.size())
 	var newer:=PackedByteArray();newer.resize(queries.size())
 	var wall_equal:=true
 	for i in queries.size():
 		var q:Array=queries[i]
-		wall_equal=wall_equal and old_walls(stage,q[0],q[1],q[2])==stage._walls_clear(q[0],q[1],q[2])
+		var expected:=old_walls(stage,q[0],q[1],q[2])
+		var actual:bool=stage._walls_clear(q[0],q[1],q[2])
+		if wall_equal and expected!=actual:print(label," first sight mismatch ",q," expected ",expected," actual ",actual)
+		wall_equal=wall_equal and expected==actual
 	check(wall_equal,label+" exact sight/wall ray results")
 	var old_ms:Array[float]=[];var new_ms:Array[float]=[]
 	for repetition in 5:
@@ -118,5 +193,6 @@ func run()->void:
 		var data:Dictionary={"seed":seed_value,"terrain":terrain,"approach":Vector2.RIGHT,"wildlife_pool_v2":true,"wildlife_coats_v3":true,"regional_encounter_v5":true,"regional_props_v6":true,"regional_theme":Pool.regional_theme(seed_value,terrain),"outdoor_props_v3":true,"outdoor_props_v4":true,"outdoor_hives_v1":true,"state":Land.state(),"return_position":Vector2.ZERO,"return_zoom":1}
 		demo._enter_wilderness(data,"entry");await process_frame;await process_frame
 		compare(demo.stage,"Wilderness "+terrain)
+	check(oriented_witnesses>=3,"Actual generated diagonal witnesses present on all three themes")
 	print("Navigation path audit: ",checks," checks, ",failures," failures")
 	quit(failures)

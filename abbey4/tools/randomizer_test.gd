@@ -12,6 +12,12 @@ func basic_appearance(look:Dictionary)->bool:
 	if look.get("skin",-1) not in [0,1,2]: return false
 	if not look.get("hair") is bool or not look.get("beard") is bool: return false
 	for field in Rig.BASIC_SWATCHES:
+		# The randomizer intentionally leaves its optional unworn cloak and
+		# cape at their exact defaults to preserve the established RNG draw
+		# order. Do not silently accept arbitrary out-of-palette pigments.
+		if field in ["cape_color","cloak_color"]:
+			if look.get(field)!=Rig.DEFAULT[field]:return false
+			continue
 		var choices:Array=Rig.BASIC_SWATCHES[field].map(func(value):return Color(value))
 		if look.get(field) not in choices: return false
 	return true

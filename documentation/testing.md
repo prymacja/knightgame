@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 283 discovered test scripts, 276 headless-capable and seven graphical-only.
+has 313 discovered test scripts, 306 headless-capable and seven graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -72,6 +72,24 @@ unchanged crest detail before using the exact post-rim native hashes.
 ## Exact arena-lighting regression
 
 `tools/lighting_render_test.gd` measures the actual Compatibility arena (fixed 60 fps). The light trials freeze the arena and the independently animated HUD clock, leaving the organ HUD visible rather than masking any pixels. All off-screen light counts (1, 3 and 8) must preserve the complete unresized pre-CRT framebuffer, native lit image, pigment and material buffers byte-for-byte. The positive in-range light control must change native lighting without touching pigment/material, increase visible light without darkening the scene, and restore every compared byte on removal. The remaining probes still verify the CRT black level, walls, actor occlusion, slash and cutaway rendering. This is a more stringent test than the previous downsampled framebuffer comparison; no lighting effect or gameplay presentation is changed by the fixture.
+
+## Exact oriented navigation and randomizer regression
+
+`tools/navigation_path_audit_test.gd` keeps the original unoptimized cardinal
+wall/rock/prop/wilderness route oracle. Generated diagonal masonry is instead
+checked by an independent world-space four-corner polygon clip plus closest
+segment-to-edge distance for swept circles. The 35,066 paired rays include
+three actual diagonal floor themes, direct crossings, AABB-only corner
+clearances, and near-face/end/rounded-corner margins on either side of the
+physical boundary. All compared sight and full route booleans must match
+across five repetitions. Timings remain diagnostic, not FPS promises.
+
+`tools/randomizer_test.gd` still checks all randomized colors against the
+exact finite basic Studio swatches. The optional unworn cape and cloak are
+deliberately not randomized; require their exact existing defaults rather
+than an arbitrary palette color or extra seeded draws. The remainder of the
+test retains the actual Admin randomizer, changed crest and identity,
+checkpoint/reload, invalid-project rollback and standalone arena witnesses.
 
 ## Extensive native combat raster audits
 
