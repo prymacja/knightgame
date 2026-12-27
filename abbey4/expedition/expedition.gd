@@ -528,7 +528,7 @@ func _start_surface_camp() -> void:
 	var camp:=FieldCamp.new()
 	# Seed the same field clearing from this location. This overlay has no
 	# dungeon anchors and keeps the authoritative encounter record intact.
-	var camp_seed:int=run.encounter.seed if _in_encounter() else stage.floor_seed()
+	var camp_seed:int=run.encounter.seed if _in_encounter() else (stage.floor_seed() if _in_floor() else run.seed)
 	camp.configure(inventory,hash(Vector3i(camp_seed,roundi(stage.player.x),roundi(stage.player.y))),run.minutes,run.get("followers",[]))
 	camp.dungeon_host=self
 	camp.rest_requested.connect(_rest_surface_camp)

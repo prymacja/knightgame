@@ -80,8 +80,14 @@ func run()->void:
 	var original:=Layout.generate(42,0,true,false,true,true,true,true,true,true,true)
 	var live_original:Dictionary=stage.plan.duplicate(true)
 	var expected_live:Dictionary=original.duplicate(true)
-	Layout.apply_loot_rules(expected_live,stage.floor_state.duplicate(true),42,0)
-	check(live_original==expected_live,"Cold entry matches the exact deterministic post-layout loot policy without modifying the worker plan")
+	var expected_state:Dictionary=stage.floor_state.duplicate(true)
+	if expected_state.get("diagonal_masonry_v1",false):Layout.add_diagonal_partition(expected_live,42,0)
+	preload("res://expedition/dungeon_light_furniture.gd").apply(expected_live,expected_state,42,0)
+	for source:Dictionary in expected_state.get("dungeon_fauna",[]):
+		expected_live.enemies.append(source.duplicate(true))
+	Layout.apply_loot_rules(expected_live,expected_state,42,0)
+	preload("res://expedition/chest_keys.gd").prepare(expected_live,expected_state,42,0)
+	check(live_original==expected_live,"Cold entry matches the exact deterministic post-layout geometry, fixtures, fauna and loot policy without modifying the worker plan")
 	var route:=Layout.route_grid(original,original.doorways[0])
 	var route_ok:=true
 	var boxes:=Layout.prop_boxes(original.props)

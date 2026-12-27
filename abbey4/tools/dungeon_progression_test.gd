@@ -155,6 +155,7 @@ func run()->void:
 	# Exercise the saved pre-nine-floor themed variant independently.
 	demo._state(2).erase("nine_floor_v1")
 	demo._state(2).erase("irregular_v1")
+	for flag in ["dungeon_fauna_v1","diagonal_masonry_v1","dungeon_lights_camps_v1"]:demo._state(2).erase(flag)
 	demo._enter_floor(2)
 	await process_frame
 	stage=demo.stage
@@ -167,6 +168,8 @@ func run()->void:
 	# Model an earlier themed saved floor to prove cache invalidation and
 	# floor ID compatibility even when revisiting it from a new deeper plan.
 	stage.floor_state.erase("coffin_pool_v2")
+	stage.floor_state.erase("diagonal_masonry_v1")
+	stage.floor_state.erase("dungeon_lights_camps_v1")
 	demo._state(3).erase("nine_floor_v1")
 	demo._state(3).erase("irregular_v1")
 	demo._enter_floor(3)

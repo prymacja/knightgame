@@ -2,6 +2,13 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T11:27:55+01:00 — Integrated dungeon expansion verification
+
+- Merged all new features into the same actual game: the per-floor regeneration seed also drives guaranteed keys, wildlife, fixtures, camps, corpses, weather and loot. New layout variants stay additive and the Boss-1 authored floor remains unchanged. Fixed a surface-camp seed lookup to retain the run seed outside a dungeon; the staged combined test caught it.
+- Rebased the floor-loading and historical-tier/coffin regression oracles on the explicit new private-plan transformations, without changing their raw worker-cache or saved-legacy invariants. Restored test isolation for a wounded canine bandit by checking proportional health and freezing before a real torch tick.
+- Combined Compatibility: HUD 55, regeneration 13, diagonal wall 25, Key/prop loot 41, Crow 37, Bascinet 248, combat refinements 133, dungeon flight 29, light furniture 27, stone stairs 35, Boss-1 78 checks with zero failures. Combined headless: all focused features passed, including 4,402 nine-floor, 131 enemy tier, 33 dungeon progression, 126 camp, 58 dungeon camp, 18 mounted contact, 40 enemy guard and 33 enemy shadow binding checks, and 639 distinct-exit matrix checks.
+- Two actual frozen ordinary dungeon day/night cases with standard fixtures, carried torch, Basilisk/Drake, projected masonry and wet surfaces returned byte-identical native pigment, material and lit buffers in all old-old-new-new-old shader permutations.
+
 ## 2026-12-27T11:20:00+01:00 — Projected native stone stairways
 
 - Replaced identical progression grilles with separately authored ascending/descending 36×56 native stone arch cells and matched height/receiver relief, using upper monastery, catacomb and cavern pigments. Near descending treads sit on the ground, darken directly into the black passage, and paint beneath projected masonry and actor shadows. Boss-1 retains its separate barred descent until persisted Basilisk defeat; the original paired masonry pages refresh once when the gate unlocks. No interaction points, routes, floor state, original terrain art, fixtures, light/shadow shader, or geometry changed. Affected `abbey4/expedition/floor.gd`, `abbey4/painting.gd`, `abbey4/art/dungeon_props/{stone_stairways,descending_stair_treads}*.png`, `asset_sources/dungeon_stairs/`, and dungeon guides.

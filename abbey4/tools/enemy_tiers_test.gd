@@ -103,6 +103,7 @@ func run()->void:
 	var canine_id:=""
 	var canine_data:Dictionary={}
 	var first_sources:Array=[]
+	var canine_hp:=0.
 	for depth in 10:
 		demo._enter_floor(depth)
 		var stage=demo.stage;freeze(stage)
@@ -119,7 +120,8 @@ func run()->void:
 				all_spawned=all_spawned and bool(actor.bandit_data.look.get("cynocephalus",false))==canine
 				if canine and depth==0 and canine_id=="":
 					canine_id=source.id
-					actor.hp=63.
+					actor.hp=actor.max_hp*.63
+					canine_hp=actor.hp
 					actor.bandit_data.condition[actor.bandit_data.weapon]=.071
 					canine_data=actor.bandit_data.duplicate(true)
 					var native=Bandits.render(actor,1.)
@@ -132,17 +134,16 @@ func run()->void:
 	demo._enter_floor(0,"resume")
 	var stage=demo.stage;freeze(stage)
 	var restored=stage.actor_by_id.get(canine_id)
-	check(restored!=null and restored.hp==63. and restored.bandit_data.look==canine_data.look and restored.bandit_data.gear==canine_data.gear and restored.bandit_data.condition==canine_data.condition and stage.plan.enemies==first_sources,"Floor revisit preserves exact canine outfit, condition, HP and roster")
+	check(restored!=null and is_equal_approx(restored.hp,canine_hp) and restored.bandit_data.look==canine_data.look and restored.bandit_data.gear==canine_data.gear and restored.bandit_data.condition==canine_data.condition and stage.plan.enemies==first_sources,"Floor revisit preserves exact canine outfit, condition, HP and roster")
 	var slot:int=demo.run.slot
 	demo._resume_slot(slot)
-	await process_frame
 	stage=demo.stage;freeze(stage);restored=stage.actor_by_id.get(canine_id)
 	check(restored!=null and restored.bandit_data.look==canine_data.look and restored.bandit_data.condition==canine_data.condition,"Fresh disk load retains actual canine variant without reroll")
 	# Simulate a genuinely historical visited upper and middle floor state in
 	# another run, with only the old version flags and no current tier bit.
 	demo.selected_slot=2;demo.seed_text="42";demo._start_run()
 	for depth:int in [0,3,6]:
-		var old_state:Dictionary=demo._state(depth);old_state.erase("enemy_tiers_v2");old_state.erase("exit_room_v1")
+		var old_state:Dictionary=demo._state(depth);old_state.erase("enemy_tiers_v2");old_state.erase("exit_room_v1");old_state.erase("diagonal_masonry_v1");old_state.erase("dungeon_lights_camps_v1");old_state.erase("dungeon_fauna_v1")
 		var expected:=Layout.generate(42,depth,true,false,true,true,true,true,depth<3,false)
 		demo._enter_floor(depth)
 		stage=demo.stage;freeze(stage)
