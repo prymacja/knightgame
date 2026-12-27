@@ -289,6 +289,7 @@ const ITEMS := {
 # Collectibles and future consumables are stackable backpack materials,
 # separate from unique equipment. They currently have no active use effect.
 const MATERIALS := {
+	"key": {"label":"Key", "description":"An ornate warded key for locked chests."},
 	"honeycomb": {"label":"Honeycomb", "description":"Wax cells filled with honey."},
 	"toadstool": {"label":"Red toadstools", "description":"A harvested bunch of bright red mushrooms."},
 	"chanterelle": {"label":"Chanterelles", "description":"A bunch of golden woodland mushrooms."},

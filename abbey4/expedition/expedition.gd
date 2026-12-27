@@ -4,6 +4,7 @@ const Bindings=preload("res://input_bindings.gd")
 signal exit_requested
 
 const Layout = preload("res://expedition/layout.gd")
+const ChestKeys=preload("res://expedition/chest_keys.gd")
 const WildlifePool = preload("res://expedition/wildlife_pool.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
@@ -1382,11 +1383,11 @@ func _nearby(loot_only:=false) -> Array:
 	if not loot_only and not _in_encounter() and not stage.floor_state.fire:
 		choices.append([stage._fire_position(),"camp",{}])
 	for cache: Dictionary in stage.plan.containers:
-		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not cache.get("locked",false)):
+		if not stage.floor_state.opened.has(cache.id) and (not loot_only or not ChestKeys.locked(stage.floor_state,cache,stage.prop_for_id(cache.id))):
 			choices.append([cache.position, "loot", cache])
 	# Admin-spawned chests can be searched directly just like the originals.
 	for prop:Dictionary in stage.plan.get("props",[]):
-		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop) and (not loot_only or not prop.get("locked",false)):
+		if prop.kind in ["chest","explorer_remains"] and not prop.has("cache_id") and not stage.floor_state.opened.has(prop.id) and stage.prop_active(prop) and (not loot_only or not ChestKeys.locked(stage.floor_state,prop)):
 			choices.append([prop.position,"loot",prop])
 	for drop:Dictionary in stage.dropped_loot():
 		# A broken original cache is already listed above; other smashed
@@ -1670,7 +1671,34 @@ func _take_generated_torches(cache:Dictionary,amount:int,claims:Dictionary)->int
 	if grant>0 and condition<1.:claims["__torch_partial_taken"]=not partial_left
 	return grant
 
+func _unlock_cache(cache:Dictionary)->bool:
+	var id:String=cache.get("id","")
+	if id.is_empty() or _in_encounter() or inventory.material_count(ChestKeys.ITEM)<=0:return false
+	var prop:Dictionary=stage.prop_for_id(id)
+	if prop.is_empty() or prop.kind!="chest" or not stage.prop_active(prop) or not ChestKeys.locked(stage.floor_state,cache,prop):return false
+	if stage.player.distance_to(prop.position)>=62. or not stage.interaction_clear(prop.position,id):return false
+	var before:=Store.export_inventory(inventory)
+	var prior:Dictionary=stage.floor_state.get("unlocked_chests",{}).duplicate(true)
+	var unlocked:Dictionary=stage.floor_state.get_or_add("unlocked_chests",{})
+	unlocked[id]=true
+	inventory.materials[ChestKeys.ITEM]=inventory.material_count(ChestKeys.ITEM)-1
+	inventory.sync_materials()
+	if not checkpoint():
+		stage.floor_state.unlocked_chests=prior
+		Store.restore_inventory(inventory,before)
+		run.inventory=before
+		inventory.changed.emit()
+		return false
+	# Open-chest native pose and corresponding caster appear only after
+	# the committed key use; existing reward and inventory remain untouched.
+	stage._sync_prop_shadows()
+	inventory.changed.emit()
+	_cue("latch")
+	return true
+
 func open_cache(cache:Dictionary,selected:String="")->bool:
+	if ChestKeys.locked(stage.floor_state,cache,stage.prop_for_id(cache.get("id",""))):
+		return selected.is_empty() and _unlock_cache(cache)
 	return not _take_cache(cache,[] if selected.is_empty() else [selected]).is_empty()
 
 func _take_cache(cache:Dictionary,requested:Array)->Array:
@@ -1682,7 +1710,7 @@ func _take_cache(cache:Dictionary,requested:Array)->Array:
 		cache=stage.floor_state.corpses.get(id,cache if drops.has(id) else {})
 		if cache.is_empty():return []
 	var prop:Dictionary=stage.prop_for_id(id)
-	if cache.get("locked",false) or prop.get("locked",false):return []
+	if ChestKeys.locked(stage.floor_state,cache,prop):return []
 	if not prop.is_empty() and prop.kind not in ["chest","explorer_remains"] and stage.prop_active(prop):return []
 	var base:=_base_cache_rewards(cache)
 	var rewards:=cache_rewards(cache)
@@ -2157,7 +2185,8 @@ func interaction_prompt() -> Dictionary:
 	var text := Bindings.hint("interact")+" to "+action if action!="Equip a torch" else action
 	if spot[1]=="camp":
 		text=Bindings.hint("camp")+" to camp" if stage.floor_state.fire else (Bindings.hint("interact")+" to light campfire" if inventory.has_torch_equipped() else "Equip a torch")
-	if spot[1]=="loot" and spot[2].get("locked",false): text="Locked chest"
+	if spot[1]=="loot" and ChestKeys.locked(stage.floor_state,spot[2],stage.prop_for_id(spot[2].id)):
+		text=Bindings.hint("interact")+" to unlock chest" if inventory.material_count(ChestKeys.ITEM)>0 else "Locked chest"
 	var prompt:Dictionary={"text":text,"position":spot[0] + Vector2(0,28),"kind":spot[1],"bottom_right":true}
 	# Preview reachable exposed loot across nearly the full pickup radius. A
 	# closed chest offers an interaction but does not reveal contents.

@@ -979,7 +979,7 @@ static func apply_loot_rules(plan:Dictionary,state:Dictionary,seed_value:int,dep
 		var primary:Dictionary=candidates.pop_at(rng.randi_range(0,candidates.size()-1))
 		var keep:Dictionary={primary.id:true}
 		# Leave one guaranteed accessible chest and occasionally one extra,
-		# explicitly locked iron chest (lock-opening mechanics are deferred).
+		# explicitly locked iron chest, opened with a reusable-type key stack.
 		if not candidates.is_empty() and rng.randf()<.33:
 			var extra:Dictionary=candidates[rng.randi_range(0,candidates.size()-1)]
 			keep[extra.id]=true

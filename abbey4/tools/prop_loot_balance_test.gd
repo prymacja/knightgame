@@ -5,6 +5,8 @@ const Layout=preload("res://expedition/layout.gd")
 const Inventory=preload("res://equipment_data.gd")
 const Expedition=preload("res://expedition/expedition.gd")
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
+const ChestKeys=preload("res://expedition/chest_keys.gd")
+const Icons=preload("res://item_icons.gd")
 var failures:=0
 func check(ok:bool,word:String)->void:
 	print("PASS " if ok else "FAIL ",word)
@@ -272,7 +274,7 @@ func run()->void:
 	var empty:Dictionary={}
 	var with_loot:Dictionary={}
 	for p:Dictionary in stage.plan.props:
-		if p.kind=="chest" or not p.breakable: continue
+		if p.kind=="chest" or not p.breakable or p.loot.has("key"): continue
 		if p.loot.is_empty() and empty.is_empty(): empty=p
 		elif not p.loot.is_empty() and with_loot.is_empty(): with_loot=p
 	check(not empty.is_empty() and stage.break_prop(empty) and not stage.dropped_loot().any(func(p):return p.id==empty.id) and not demo.open_cache(empty),"Empty breakable creates no pickup or marker")
@@ -286,5 +288,87 @@ func run()->void:
 	var saved_locked:Dictionary=stage.prop_for_id(locked.id)
 	check(saved_locked.get("locked",false) and saved_locked.position==locked_prop.position and saved_locked.heading==locked_prop.heading and not demo.open_cache(locked),"Reload preserves locked chest location, orientation and inaccessible reward")
 	check(stage.floor_state.opened.has(unlocked.id) and stage.floor_state.opened.has(with_loot.id) and stage.dropped_loot().all(func(p):return p.id not in [empty.id,with_loot.id]),"Collected and empty drops do not reappear")
+	# Key is a genuine ordinary backpack material, including native art.
+	var key_icon:=Icons.new().icon("key")
+	var pixels:=key_icon.get_image()
+	var b:=pixels.get_used_rect()
+	var shades:Dictionary={}
+	for y in 32:
+		for x in 32:
+			var c:=pixels.get_pixel(x,y)
+			if c.a>0.:shades[c.to_rgba32()]=true
+	check(Inventory.stackable("key") and Inventory.MATERIALS.has("key") and not Inventory.ITEMS.has("key") and key_icon.get_size()==Vector2(32,32) and b.position.x>=2 and b.position.y>=2 and b.end.x<=30 and b.end.y<=30 and shades.size()>=6,"Registered stackable Key has an ornate, padded native inventory cell")
+	var holder_record:Dictionary=stage.floor_state.get(ChestKeys.RECORD,{})
+	var holder:Dictionary=stage.prop_for_id(holder_record.get("holder",""))
+	var route:=Layout.prop_approach(stage.player_grid(),stage._cell(stage.plan.entry,stage.player_grid()),holder,stage.plan) if not holder.is_empty() else Vector2.INF
+	check(not holder.is_empty() and holder.breakable and holder.loot.get("key",0)==1 and route.is_finite(),"One actual reachable breakable storage object carries the guaranteed Key")
+	if holder.is_empty() or not route.is_finite():quit(failures+1);return
+	var repeat_plan:Dictionary=stage.plan.duplicate(true)
+	var repeat_state:Dictionary=stage.floor_state.duplicate(true)
+	var before_holder:Dictionary=holder.duplicate(true)
+	ChestKeys.prepare(repeat_plan,repeat_state,seed_value,stage.depth)
+	check(repeat_state[ChestKeys.RECORD]==holder_record and repeat_plan.props.filter(func(p):return p.id==holder.id)[0]==before_holder,"Reapplying the deterministic key assignment cannot multiply its quantity")
+	stage.player=route
+	check(stage.break_prop(holder) and stage.dropped_loot().any(func(p):return p.id==holder.id and p.loot.get("key",0)==1),"Breaking the actual key-bearing prop reveals a persistent loot marker")
+	check(demo.open_cache(holder,"key") and not demo.open_cache(holder,"key") and demo.inventory.material_count("key")==1,"Selective Key pickup grants one unit and can't duplicate it")
+	demo.inventory.add_to_backpack("key",2)
+	check(demo.inventory.material_count("key")==3 and demo.inventory.backpack.count("key")==1,"Extra universal keys stack in one backpack cell")
+	# Production direct interaction and persistence, with a forced atomic
+	# save failure before the successful action.
+	stage.player=stage.plan.entry
+	check(not demo.open_cache(saved_locked) and demo.inventory.material_count("key")==3,"A key cannot unlock the chest remotely")
+	var locked_approach:=Layout.prop_approach(stage.player_grid(),stage._cell(stage.player,stage.player_grid()),saved_locked,stage.plan)
+	stage.player=locked_approach
+	var unlock_prompt:Dictionary=demo.interaction_prompt()
+	check(locked_approach.is_finite() and unlock_prompt.get("text","").ends_with("to unlock chest") and not unlock_prompt.has("loot"),"Reachable closed iron chest offers only the existing unlock interaction with a Key")
+	var save_dir:String=demo.store.directory
+	var blocker:="user://blocked-key-save-"+str(Time.get_ticks_usec())
+	var blocked:=FileAccess.open(blocker,FileAccess.WRITE)
+	blocked.store_string("fixture");blocked.close()
+	demo.store.directory=blocker
+	check(not demo.open_cache(saved_locked) and demo.inventory.material_count("key")==3 and ChestKeys.locked(stage.floor_state,saved_locked),"Failed unlock checkpoint rolls back both the key and lock")
+	demo.store.directory=save_dir
+	# _interact() is the actual action dispatched by Ctrl in the live demo.
+	demo._interact()
+	# Saving on unlock must precede the visual/shadow state and retain
+	# every unopened generated reward; no silent or forced item pickup.
+	check(demo.inventory.material_count("key")==2 and not ChestKeys.locked(stage.floor_state,saved_locked) and not stage.floor_state.opened.has(saved_locked.id) and demo.cache_rewards(saved_locked).size()>=3,"Actual unlock interaction consumes exactly one key and exposes the original intact premium rewards")
+	var original_reward:Dictionary=demo.cache_rewards(saved_locked)
+	check(Art.is_open_chest(stage.prop_visual(saved_locked)) and stage.light.get_shader_parameter("solid_prop_kinds")[stage.prop_slots[saved_locked.id]]==Art.OPEN_CHEST_SHAPE and stage.loot_marker_records().any(func(p):return p.id==saved_locked.id),"Unlocked chest has an open lid, matching shadow shape and real selectable loot marker")
+	if DisplayServer.get_name()!="headless":
+		stage._process(0.)
+		for i in 4:await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("key-unlocked-chest.png"))
+	flow.equipment.open(demo.inventory,false,demo.supplies())
+	for i in 3:await process_frame
+	var eq_cells:Array=flow.equipment.grid_cells.filter(func(cell):return cell.item_id=="key")
+	check(eq_cells.size()==1 and eq_cells[0].quantity==2 and eq_cells[0].icon!=null and eq_cells[0].icon.get_size()==Vector2(32,32) and "Key" in eq_cells[0].details,"Actual Equipment shows the remaining two Keys in one native icon cell")
+	if DisplayServer.get_name()!="headless":
+		if not eq_cells.is_empty():eq_cells[0].get_parent().get_parent().ensure_control_visible(eq_cells[0])
+		for i in 3:await process_frame
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("key-inventory.png"))
+	flow.equipment.hide()
+	check(demo.checkpoint(),"Unlocked chest and remaining key stack checkpoint")
+	demo._resume_slot(demo.run.slot)
+	await process_frame
+	stage=demo.stage
+	stage.set_physics_process(false)
+	stage.set_process(false)
+	var resumed:Dictionary=stage.prop_for_id(saved_locked.id)
+	check(not ChestKeys.locked(stage.floor_state,resumed) and demo.inventory.material_count("key")==2 and demo.cache_rewards(resumed)==original_reward and stage.floor_state[ChestKeys.RECORD]==holder_record,"Unlock, exact rewards, holder identity and spare keys survive a real save/resume")
+	check(demo.open_cache(resumed) and not demo.open_cache(resumed) and demo.inventory.material_count("key")==2,"Collecting an already unlocked chest never spends another key or duplicates rewards")
+	# Migration: only a fully destroyed/claimed legacy storage object is
+	# left. The recovered key gets a distinct marker and does not rewrite
+	# any already-opened or partially claimed original record.
+	var old_prop:Dictionary={"id":"old_box","kind":"crate","position":Vector2(12,40),"breakable":true,"loot":{"gold":3}}
+	var old_plan:Dictionary={"entry":Vector2.ZERO,"props":[old_prop],"containers":[{"id":"old_locked","locked":true}]}
+	var old_state_keys:Dictionary={"broken":{"old_box":true},"opened":{"old_box":true},"loot_taken":{}}
+	ChestKeys.prepare(old_plan,old_state_keys,42,0)
+	var recovery:=ChestKeys.recovery_drop(old_state_keys)
+	check(not recovery.is_empty() and recovery.loot=={"key":1} and recovery.position==old_prop.position and old_prop.loot=={"gold":3} and old_state_keys.opened.has(old_prop.id),"Legacy exhausted breakables expose one separate recovery key without reopening old rewards")
+	old_state_keys.opened[recovery.id]=true
+	check(ChestKeys.recovery_drop(old_state_keys).is_empty(),"Legacy recovery marker remains claimed")
 	print("Prop loot balance audit failures ",failures)
 	quit(failures)

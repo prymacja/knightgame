@@ -146,8 +146,8 @@ func icon(item: String,lantern_lit:=true) -> Texture2D:
 	if item=="beekeeper_hat":
 		if not icons.has(item):icons[item]=ImageTexture.create_from_image(preload("res://beekeeper_art.gd").icon_image())
 		return icons[item]
-	if item=="honeycomb":
-		if not icons.has(item):icons[item]=load("res://art/item_icons/honeycomb.png")
+	if item in ["honeycomb","key"]:
+		if not icons.has(item):icons[item]=load("res://art/item_icons/"+item+".png")
 		return icons[item]
 	if item in ["cloak_up","cloak_down"]:
 		if not dynamic_icons.has(item):

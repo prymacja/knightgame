@@ -7,6 +7,12 @@ Record each change here before committing and pushing. Use an ISO 8601 timestamp
 - layout.gd / diagonal_masonry.gd and floor/Abbey collision: versioned independent 45-degree partitions fill a free indexed wall slot only in navigable open regions. The true rotated box (not its AABB) drives physics, enemy navigation, projectile and puddle clipping, incense walkability and floor re-entry.
 - Oriented wall projection/shading shares the same native themed masonry texture strip, relief, material IDs, occlusion and finite physical rays; ordinary branch is preserved. Extended smoke feathering and darkness probe. Seeded matrix 187/187 across 108 plans (69 real partitions); real Compatibility 25/25, including 44 exact projected face receiver samples and actual views from both sides. Regenerate-floor regression remained 13/13.
 
+## 2026-12-27T11:15:00+01:00 — Universal keys for iron-braced dungeon chests
+
+- Added diagonal native 32px ornate brass Key inventory art (`asset_sources/item_icons/bake_key.py` reproduces it); Keys stack as ordinary materials and preserve the original icon atlas. `expedition/chest_keys.gd` deterministically assigns sufficient keys to a reachable breakable storage prop, with a reachable ordinary chest fallback and separate persisted recovery marker for exhausted legacy floors.
+- The existing Ctrl interaction consumes one Key and atomically checkpoints the universal unlock and inventory; on save failure both roll back. The open lid and matching physical shadow reveal original chest rewards through the ordinary loot marker, without forced collection or repeated key consumption. No existing loot RNG or opened/claimed ledgers changed.
+- Expanded `prop_loot_balance_test.gd`: real Compatibility 41/41, including deterministic route-safe holder, actual destruction and pickup, live Equipment icon/stack, no-key hint, remote/failed unlock rejection, save/resume, original rewards, and late legacy migration. Updated dungeon props guide.
+
 ## 2026-12-27T11:14:45+01:00 — Admin procedural floor regeneration
 
 - expedition/expedition.gd, floor_plan_cache.gd, floor.gd and tuning.gd: regenerate the current procedural floor using a fresh persisted per-floor seed, with a fully reset encounter/prop/loot ledger and safe entry point. The cache isolates seed overrides and drops only changed cached floors when other settings are equal. The run-wide seed, other floors, inventory, health, stamina and authored Boss-1 remain intact.

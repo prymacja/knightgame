@@ -8,6 +8,7 @@ const BossOne=preload("res://expedition/boss_one_layout.gd")
 const BossOneBar=preload("res://expedition/boss_one_bar.gd")
 const FollowerParty=preload("res://expedition/follower_party.gd")
 const CorpseLoot = preload("res://expedition/corpse_loot.gd")
+const ChestKeys=preload("res://expedition/chest_keys.gd")
 const Stinky=preload("res://stinky_status.gd")
 const RoofFissures=preload("res://roof_fissures.gd")
 const DungeonProps=preload("res://dungeon_prop_art.gd")
@@ -220,6 +221,7 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 			_remember_corpse(source,old.get("pos",source.position),axis,true)
 	plan.props.append_array(floor_state.spawned_props)
 	Layout.apply_loot_rules(plan,floor_state,floor_seed(),depth,not is_wilderness())
+	if not is_wilderness():ChestKeys.prepare(plan,floor_state,floor_seed(),depth)
 	match arrival:
 		"exit": player = plan.exit
 		"camp": player = plan.camp
@@ -776,7 +778,7 @@ func prop_active(prop:Dictionary)->bool:
 	return not floor_state.broken.has(prop.id) and (prop.kind in ["chest","explorer_remains"] or not floor_state.opened.has(prop.id))
 
 func prop_visual(prop:Dictionary)->Dictionary:
-	if prop.kind=="chest" and floor_state.opened.has(prop.id) and not floor_state.broken.has(prop.id):
+	if prop.kind=="chest" and (floor_state.opened.has(prop.id) or ChestKeys.unlocked(floor_state,prop)) and not floor_state.broken.has(prop.id):
 		var opened:=prop.duplicate()
 		opened.lid_open=true
 		return opened
@@ -1000,6 +1002,10 @@ func loot_marker_records()->Array:
 	for prop:Dictionary in plan.get("props",[]):
 		if prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append(prop)
+		elif ChestKeys.unlocked(floor_state,prop) and prop_active(prop) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
+			# Unlocking swings the lid open, exposing ordinary loot-preview
+			# cells. Partial or full pickup uses the existing claim ledger.
+			result.append(prop)
 	return result
 
 func loot_markers(view:Rect2)->Array:
@@ -1019,6 +1025,8 @@ func loot_markers(view:Rect2)->Array:
 
 func dropped_loot()->Array:
 	var result:=[]
+	var recovered:=ChestKeys.recovery_drop(floor_state)
+	if not recovered.is_empty():result.append(recovered)
 	for prop:Dictionary in plan.get("props",[]):
 		if floor_state.broken.has(prop.id) and not floor_state.opened.has(prop.id) and not prop.loot.is_empty():
 			result.append(prop)
@@ -1032,7 +1040,7 @@ func dropped_loot()->Array:
 		if drop.get("items",{}).is_empty():continue
 		if result.any(func(record):return record.id==id):continue
 		var prop:=prop_for_id(id)
-		if not prop.is_empty() and prop.kind=="explorer_remains" and prop_active(prop) and not floor_state.opened.has(id) and not prop.loot.is_empty():continue
+		if not prop.is_empty() and (prop.kind=="explorer_remains" or ChestKeys.unlocked(floor_state,prop)) and prop_active(prop) and not floor_state.opened.has(id) and not prop.loot.is_empty():continue
 		result.append({"id":id,"kind":"player_drop","position":drop.position,"loot":{},"loot_v2":true})
 	return result
 
