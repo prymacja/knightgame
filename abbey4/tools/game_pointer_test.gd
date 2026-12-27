@@ -30,10 +30,11 @@ func _initialize()->void:
 	click(starter.get_global_rect().get_center())
 	await process_frame
 	await process_frame
-	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Hidden OS pointer still clicks real Play button")
-	if flow.destination!="expedition":
+	check(is_instance_valid(flow.play_slots) and flow.active==null,"Hidden OS pointer still clicks real Play button")
+	if not is_instance_valid(flow.play_slots):
 		quit(failures)
 		return
+	await probe(flow.play_slots.choices[0].get_global_rect().get_center(),"play-slots")
 	flow.open_destination("dungeon") # Internal test arena, not a launcher destination.
 	await process_frame
 	await process_frame

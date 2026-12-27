@@ -102,9 +102,9 @@ func run_test()->void:
 	await frames()
 	click_native(launch.get_global_rect().get_center())
 	await frames()
-	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Real Play click remains native at 2x setting")
+	check(is_instance_valid(flow.play_slots) and flow.active==null and not cursor._wants_relative(),"Real Play click remains native at 2x setting")
 	check(hovered[0],"Native reticle and menu hover agree")
-	if flow.destination!="expedition": quit(1);return
+	if not is_instance_valid(flow.play_slots): quit(1);return
 	flow.open_destination("dungeon") # Internal test fixture.
 	await frames()
 	var dungeon=flow.active

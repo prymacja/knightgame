@@ -8,6 +8,7 @@ const ChestKeys=preload("res://expedition/chest_keys.gd")
 const WildlifePool = preload("res://expedition/wildlife_pool.gd")
 const PlanCache = preload("res://expedition/floor_plan_cache.gd")
 const Store = preload("res://expedition/run_store.gd")
+const SlotPanel=preload("res://expedition/slot_panel.gd")
 const TownShops=preload("res://expedition/town_shop_catalog.gd")
 const CampRules=preload("res://expedition/camp_rules.gd")
 const Roster=preload("res://expedition/follower_roster.gd")
@@ -52,6 +53,8 @@ var tuning
 var run: Dictionary = {}
 var selected_profile: Dictionary
 var selected_slot := 1
+# Only an explicitly chosen title slot skips the now-redundant list build.
+var initial_slot_action:=""
 var seed_text := ""
 var stage: Node
 var map_editor: World
@@ -169,9 +172,15 @@ func _ready() -> void:
 	notice.add_theme_color_override("font_shadow_color", Color.BLACK)
 	notice.add_theme_constant_override("shadow_offset_y", 2)
 	ui.add_child(notice)
-	_show_slots()
+	var initial:=initial_slot_action
+	initial_slot_action=""
+	if not initial.is_empty():_show_slots(false)
+	match initial:
+		"new":_choose_knight(selected_slot)
+		"resume":_resume_slot(selected_slot,true)
+		_:_show_slots()
 
-func _show_slots() -> void:
+func _show_slots(show_menu:=true) -> void:
 	suspended = false
 	status = ""
 	_clear_stage()
@@ -186,17 +195,9 @@ func _show_slots() -> void:
 	day_night_dial.hide()
 	hint.hide()
 	notice.hide()
+	if not show_menu:return
 	_panel("Play")
-	var summaries:Array[Dictionary]=store.slot_summaries()
-	for slot in range(1, Store.SLOTS + 1):
-		var saved := summaries[slot-1]
-		if saved.is_empty():
-			_button("New expedition", _choose_knight.bind(slot))
-		elif store.supported(saved):
-			_button("Resume %s   |   Seed %s" % [_identity(saved.profile), saved.seed], _resume_slot.bind(slot,true))
-		else:
-			_label("Requires its original generation version")
-	_button("Main Menu", func(): exit_requested.emit())
+	SlotPanel.rows(content,store,_choose_knight,func(slot:int):_resume_slot(slot,true),func():exit_requested.emit())
 
 func _choose_knight(slot: int) -> void:
 	selected_slot = slot
@@ -2816,36 +2817,13 @@ func _hide_panel() -> void:
 
 func _panel(title: String) -> void:
 	_hide_panel()
-	dialog = CenterContainer.new()
-	ui.add_child(dialog)
-	dialog.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	var background:=MenuTheme.window()
-	background.content_margin_left = 22
-	background.content_margin_right = 22
-	background.content_margin_top = 18
-	background.content_margin_bottom = 18
-	panel.add_theme_stylebox_override("panel", background)
-	panel.custom_minimum_size.x = 620
-	panel.theme=MenuTheme.make(18)
-	dialog.add_child(panel)
-	MenuTheme.attach(panel)
-	content = VBoxContainer.new()
-	content.add_theme_constant_override("separation", 9)
-	panel.add_child(content)
-	var heading := _label(title)
-	MenuTheme.heading(heading,30)
-	error_label = _label("")
-	error_label.modulate = Color("dfaa76")
-	error_label.hide()
+	var panel:=SlotPanel.make(ui,title)
+	dialog=panel.dialog
+	content=panel.content
+	error_label=panel.error_label
 
 func _label(words: String) -> Label:
-	var label := Label.new()
-	_style_label(label)
-	label.add_theme_font_override("font",MenuTheme.FONT)
-	label.text = words
-	content.add_child(label)
-	return label
+	return SlotPanel.label(content,words)
 
 func _style_label(label: Label) -> void:
 	label.add_theme_font_override("font", face)
@@ -2854,16 +2832,7 @@ func _style_label(label: Label) -> void:
 	label.add_theme_color_override("font_color", PARCHMENT)
 
 func _button(words: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = words
-	button.add_theme_font_override("font", MenuTheme.FONT)
-	button.custom_minimum_size.y = 38
-	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	button.pressed.connect(action)
-	content.add_child(button)
-	if not is_instance_valid(get_viewport().gui_get_focus_owner()):
-		button.grab_focus()
-	return button
+	return SlotPanel.button(content,words,action)
 
 func _message(words: String) -> void:
 	status = words

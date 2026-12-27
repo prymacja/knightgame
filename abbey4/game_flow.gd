@@ -30,6 +30,9 @@ var screen_display := preload("res://screen_display.gd").new()
 var active: Node
 var destination := ""
 var shared_weather: SubViewport
+# Only the title Play action gets this read-only shell. Direct internal
+# developer launches retain their established synchronous expedition API.
+var play_slots:CanvasLayer
 
 func _ready() -> void:
 	_soundscape=preload("res://soundscape.gd").new()
@@ -74,7 +77,41 @@ func prepare_dungeon_rendering()->void:
 		await RenderingServer.frame_post_draw
 
 func _queue_launch(target: String) -> void:
-	open_destination.call_deferred(target)
+	if target=="expedition" and destination.is_empty() and not is_instance_valid(active):
+		_open_play_slots.call_deferred()
+	else:open_destination.call_deferred(target)
+
+func _open_play_slots()->void:
+	if is_instance_valid(play_slots) or is_instance_valid(active) or not destination.is_empty():return
+	tuning.hide()
+	play_slots=load("res://expedition/play_slots.gd").new()
+	play_slots.store.directory=tuning.codex_store.directory
+	play_slots.menu_requested.connect(func():open_destination.call_deferred(""))
+	play_slots.slot_requested.connect(_launch_selected_slot.bind(play_slots))
+	add_child(play_slots)
+
+func _close_play_slots()->void:
+	if not is_instance_valid(play_slots):return
+	var shell:=play_slots
+	play_slots=null
+	shell.close()
+	remove_child(shell)
+	shell.queue_free()
+
+func _launch_selected_slot(action:String,slot:int,shell:CanvasLayer)->void:
+	if shell!=play_slots or shell.closed or not shell.submitted or shell.expedition_script==null:return
+	var expedition=shell.expedition_script.new()
+	expedition.store=shell.store
+	expedition.initial_slot_action=action
+	expedition.selected_slot=slot
+	expedition.tuning=tuning
+	expedition.exit_requested.connect(_queue_launch.bind(""))
+	_close_play_slots()
+	destination="expedition"
+	active=expedition
+	_soundscape.prepare_gameplay_audio()
+	add_child(expedition)
+
 
 func _queue_teleport(target: String) -> void:
 	if destination == "expedition":
@@ -85,6 +122,7 @@ func open_destination(target: String, duel := false, endless := false) -> void:
 		return
 	if destination == "expedition" and is_instance_valid(active) and not active.checkpoint():
 		return
+	_close_play_slots()
 	if target == "dungeon" and destination != "dungeon":
 		inventory = Inventory.new()
 	tuning.game = null
@@ -138,6 +176,10 @@ func _input(event: InputEvent) -> void:
 	if not event.is_pressed() or event.is_echo():
 		return
 	var action:=Bindings.action_for(event,["debug","pause","inventory","fullscreen"])
+	if is_instance_valid(play_slots) and (action=="pause" or (event is InputEventKey and Bindings.token(event)==[KEY_ESCAPE,0])):
+		play_slots.escape()
+		get_viewport().set_input_as_handled()
+		return
 	# The camp's transient EQ selector is not the global equipment instance.
 	# Keep physical Escape as an unambiguous menu-back even with remapped pause.
 	var camp_open:bool=destination=="expedition" and is_instance_valid(active) and is_instance_valid(active.surface_camp)
@@ -205,6 +247,8 @@ func _process(_delta: float) -> void:
 	screen_display.present(crt,tuning.values,menu)
 
 func _notification(what: int) -> void:
+	if is_instance_valid(play_slots) and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_APPLICATION_FOCUS_IN]:
+		play_slots.focus_changed(what==NOTIFICATION_APPLICATION_FOCUS_IN)
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and is_instance_valid(active):
 		# Never toggle an open modal or resume on focus regain. Embedded
 		# dropdowns retain their own ordinary focus behavior.

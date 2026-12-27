@@ -53,14 +53,17 @@ func run()->void:
 	var sound:Node=flow._soundscape
 	check(sound.samples.keys().all(func(cue):return cue in ["click","dice"]) and sound.beds.keys().all(func(key):return key=="fire" or sound.beds[key].stream==null),"Title retains menu cues and ambience without loading unrelated combat audio")
 	capture("menu")
+	flow.tuning.codex_store.directory="user://startup-loading-audit-"+str(Time.get_ticks_usec())
 	click(flow.tuning.main_button.get_global_rect().get_center())
 	await frame()
 	await frame()
 	mark("Play slots")
-	check(flow.destination=="expedition" and is_instance_valid(flow.active),"Immediate real pointer click on Play opens the actual expedition slots")
-	if not is_instance_valid(flow.active):
+	check(is_instance_valid(flow.play_slots) and flow.active==null and not ResourceLoader.has_cached("res://expedition/expedition.gd"),"Immediate real pointer Play shows the actual read-only slots without expedition graph")
+	if not is_instance_valid(flow.play_slots):
 		quit(failures+1)
 		return
+	check(flow.play_slots.choices.size()==3 and flow.play_slots.choices.all(func(b):return b.text=="New expedition"),"All three empty slots are immediately usable")
+	check(sound.samples.keys().all(func(cue):return cue in ["click","dice"]),"Read-only slot shell retains title-only audio until an actual selection")
 	check(not ResourceLoader.has_cached("res://surface_camp.gd") and not ResourceLoader.has_cached("res://expedition/hire_preview.gd"),"Play slots do not compile unopened camp and hiring preview graphs")
 	# Dummy output does not play audio, but this explicitly validates the
 	# same first-Play preparation routine without starting native voices.
@@ -74,11 +77,14 @@ func run()->void:
 		audio_complete=audio_complete and takes.size()==sound.sample_paths[cue].size() and takes.all(func(take):return take is AudioStream)
 	for key:String in sound.beds:
 		audio_complete=audio_complete and sound.beds[key].stream is AudioStreamOggVorbis and sound.beds[key].stream.loop
-	check(audio_complete and sound.gameplay_audio_prepared,"Play prepares all actual recorded cue banks and loop streams before gameplay")
-	var demo=flow.active
-	demo.store.directory="user://startup-loading-audit-"+str(Time.get_ticks_usec())
-	demo._choose_knight(1)
+	check(audio_complete and sound.gameplay_audio_prepared,"Actual cue-bank preparation still covers all recorded streams before gameplay")
+	var shell=flow.play_slots
+	click(shell.choices[0].get_global_rect().get_center())
+	var creator_deadline:=Time.get_ticks_msec()+60000
+	while not is_instance_valid(flow.active) and Time.get_ticks_msec()<creator_deadline:await frame()
 	await frame()
+	var demo=flow.active
+	if not is_instance_valid(demo):quit(failures+1);return
 	mark("Creator")
 	check(is_instance_valid(demo.stage) and demo.stage.expedition_setup and flow.shared_weather==null,"Creator opens with no dungeon rendering")
 	check(not ResourceLoader.has_cached("res://arms_catalog.res"),"Actual Character Creator never needs the historical high-resolution crest pixels")

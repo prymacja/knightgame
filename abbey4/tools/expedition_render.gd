@@ -1070,6 +1070,7 @@ func _test() -> void:
 	await _test_equipment_grid(flow)
 	var launcher: Image = root.get_texture().get_image()
 	launcher.save_png(OS.get_environment("TEMP").path_join("knight-main-menu.png"))
+	flow.tuning.codex_store.directory="user://expedition-render-check-"+str(Time.get_ticks_usec())
 	var option: Button = flow.tuning.main_page.get_child(0)
 	for pressed in [true, false]:
 		var click := InputEventMouseButton.new()
@@ -1080,12 +1081,13 @@ func _test() -> void:
 		root.push_input(click)
 	await process_frame
 	await process_frame
-	check(flow.destination == "expedition", "clicking Game Demo still works through the CRT pass")
-	if flow.destination != "expedition":
-		quit(1)
-		return
-	var demo = flow.active
-	demo.store.directory = "user://expedition-render-check"
+	check(is_instance_valid(flow.play_slots) and flow.active==null,"clicking Game Demo still works through the CRT pass")
+	if not is_instance_valid(flow.play_slots):quit(1);return
+	flow.play_slots.choices[0].pressed.emit()
+	var play_deadline:=Time.get_ticks_msec()+60000
+	while not is_instance_valid(flow.active) and Time.get_ticks_msec()<play_deadline:await process_frame
+	var demo=flow.active
+	if not is_instance_valid(demo):quit(1);return
 	demo.seed_text = "42"
 	demo._start_run()
 	# The original fixture/topology oracle intentionally exercises a visited legacy floor.

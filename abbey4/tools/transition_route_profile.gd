@@ -33,10 +33,12 @@ func route_floor(index:int,arrival:="entry")->bool:
 func run()->void:
 	change_scene_to_file("res://game_flow.tscn");await frame();await frame();flow=current_scene
 	var start:=Time.get_ticks_usec();click(flow.tuning.main_button.get_global_rect().get_center());var handler:=Time.get_ticks_usec()-start
-	if not await wait_for("Play",start,handler,func():return flow.destination=="expedition" and is_instance_valid(flow.active)):quit(1);return
-	demo=flow.active;demo.store.directory="user://transition-route-profile-"+str(Time.get_ticks_usec())
-	start=Time.get_ticks_usec();demo._choose_knight(1);handler=Time.get_ticks_usec()-start
-	if not await wait_for("Creator",start,handler,func():return is_instance_valid(demo.stage)):quit(1);return
+	if not await wait_for("Play",start,handler,func():return is_instance_valid(flow.play_slots)):quit(1);return
+	var shell=flow.play_slots
+	shell.store.directory="user://transition-route-profile-"+str(Time.get_ticks_usec());shell.refresh();await frame()
+	start=Time.get_ticks_usec();click(shell.choices[0].get_global_rect().get_center());handler=Time.get_ticks_usec()-start
+	if not await wait_for("Creator",start,handler,func():return is_instance_valid(flow.active) and is_instance_valid(flow.active.stage)):quit(1);return
+	demo=flow.active
 	demo.stage.seed_override="42";demo.stage._name_edit.text="Martin";start=Time.get_ticks_usec();demo.stage._confirm({});handler=Time.get_ticks_usec()-start
 	if not await wait_for("Town",start,handler,func():return demo.run.get("location","")=="town"):quit(1);return
 	if not await route_floor(0):quit(1);return

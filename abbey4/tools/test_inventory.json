@@ -1097,6 +1097,11 @@
       "timeout_seconds": 420
     },
     {
+      "script": "play_slot_shell_test.gd", "gpu_only": false,
+      "reason": "Actual pointer Play before heavy dependencies, exact shared slot framebuffer, empty/incompatible/legacy/resume/Codex filtering, keyboard/configured controller, focus/cancellation, stale identities, new Creator and save/quit handoff.",
+      "args": [], "expected": ["Play slot shell audit:", "failures 0"], "timeout_seconds": 180
+    },
+    {
       "script": "startup_loading_test.gd",
       "gpu_only": false,
       "reason": "Real cold-launch action sequence, lazy resources and actual floor weather rendering.",

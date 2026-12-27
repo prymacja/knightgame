@@ -80,15 +80,18 @@ func run()->void:
 	await frame()
 	check(tuning.main_page.visible and store.load_slot(1)==before and store.codex()==outcomes_before and FileAccess.get_file_as_bytes(fixture_directory.path_join("run_1.cfg"))==save_bytes and FileAccess.get_file_as_bytes(fixture_directory.path_join("codex.cfg"))==codex_bytes,"Escape returns directly and Codex never mutates active save/outcomes")
 	click(find_button(tuning.main_page,"Play"))
+	await frame();await frame()
+	var shell=flow.play_slots
+	check(is_instance_valid(shell) and flow.active==null and find_button(shell.content,"Codex")==null and find_button(shell.content,"Main Menu")!=null,"Game Demo slots preserve Main Menu but contain no Codex")
+	await capture("slots")
+	# The fixture's first slot is occupied. Select the second (new) slot
+	# through the real shell rather than replacing an unrelated save.
+	click(shell.choices[1])
+	var deadline:=Time.get_ticks_msec()+60000
+	while not is_instance_valid(flow.active) and Time.get_ticks_msec()<deadline:await frame()
 	await frame()
 	var demo=flow.active
-	demo.store.directory=fixture_directory
-	demo._show_slots()
-	await frame()
-	check(find_button(demo.content,"Codex")==null and find_button(demo.content,"Main Menu")!=null,"Game Demo slots preserve Main Menu but contain no Codex")
-	await capture("slots")
-	demo._choose_knight(1)
-	await frame()
+	if not is_instance_valid(demo):quit(failures+1);return
 	var creator=demo.stage
 	var hair:=find_label(creator,"Hair color")
 	var skin:=find_label(creator,"Skin tone")

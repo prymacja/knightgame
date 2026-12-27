@@ -65,8 +65,15 @@ func run()->void:
 	var flow=current_scene
 	var play:=button_for(flow.tuning.main_page,"Play")
 	check(play!=null,"Actual Play entry")
-	play.pressed.emit();await frames()
-	var demo=flow.active;demo.store.directory="user://dungeon-flight-"+str(Time.get_ticks_usec());demo.seed_text="42";demo._start_run();await frames()
+	flow.tuning.codex_store.directory="user://dungeon-flight-"+str(Time.get_ticks_usec())
+	play.pressed.emit();await process_frame;await process_frame
+	if not is_instance_valid(flow.play_slots):quit(failures+1);return
+	flow.play_slots.choices[0].pressed.emit()
+	var play_deadline:=Time.get_ticks_msec()+60000
+	while not is_instance_valid(flow.active) and Time.get_ticks_msec()<play_deadline:await process_frame
+	var demo=flow.active
+	if not is_instance_valid(demo):quit(failures+1);return
+	demo.seed_text="42";demo._start_run();await frames()
 	demo._enter_floor(0)
 	await frames()
 	var stage=demo.stage;freeze(stage);clear_bandits(stage)

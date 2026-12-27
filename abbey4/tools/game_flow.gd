@@ -101,13 +101,19 @@ func _initialize() -> void:
 	await process_frame
 	check(flow.active == null and flow.tuning.main_page.visible, "Dungeon Demo returns to the launcher")
 
+	flow.tuning.codex_store.directory="user://launcher-regression-"+str(Time.get_ticks_usec())
 	launcher[0].pressed.emit()
 	await process_frame
 	await process_frame
-	var demo = flow.active
+	var shell=flow.play_slots
+	check(is_instance_valid(shell) and flow.active==null,"Game Demo opens the saved run slots")
+	if not is_instance_valid(shell):quit(failures+1);return
+	shell.choices[0].pressed.emit()
+	var deadline:=Time.get_ticks_msec()+60000
+	while not is_instance_valid(flow.active) and Time.get_ticks_msec()<deadline:await process_frame
+	var demo=flow.active
+	if not is_instance_valid(demo):quit(failures+1);return
 	flow.tuning.values.godmode=false
-	check(flow.destination == "expedition" and demo.run.is_empty(), "Game Demo opens the saved run slots")
-	demo.store.directory = "user://launcher-regression"
 	demo.seed_text = "42"
 	demo._start_run()
 	var run_id: String = demo.run.id
