@@ -675,6 +675,7 @@ func _mount_motion(from:Vector2,delta:Vector2,dt:float,contact_from:=-1.,contact
 			player=result
 			_bash_contacts()
 	horse_drive.resolved(from,result,dt)
+	painting.horse_braking_dust(from,result,horse_drive.heading,horse_drive.braking and dodge<=0. and horse_drive.actual_speed>12.)
 	velocity=(result-from)/maxf(dt,.00001)
 	_ram_contacts(from,result)
 	return result

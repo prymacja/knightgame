@@ -134,8 +134,13 @@ static func advance_leap(game,d,target:Vector2,profile:Dictionary,previous:float
 	var available:=maxf(0.,(target-d.pos).dot(bearing)-d.radius-11.)
 	var travel:=minf(available,float(profile.leap_distance)*maxf(0.,flight_progress(next)-flight_progress(previous)))
 	if travel<=.0001:return
-	var count:=maxi(1,ceili(travel/SWEEP_STEP))
-	var step:=bearing*(travel/float(count))
+	sweep_body(game,d,bearing*travel)
+
+# Shared by airborne canids and bounded planted landing slip. Keep the
+# original exact terrain and solid-body witnesses, without new contacts.
+static func sweep_body(game,d,delta:Vector2)->void:
+	var count:=maxi(1,ceili(delta.length()/SWEEP_STEP))
+	var step:=delta/float(count)
 	for i in count:
 		var candidate:Vector2=d.pos+step
 		if not game._actor_position_clear(candidate,d.radius) or not game._clear_path(d.pos,candidate,maxf(0.,d.radius-.5)):break

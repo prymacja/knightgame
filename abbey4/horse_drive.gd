@@ -48,6 +48,9 @@ var heading:=Vector2.DOWN
 var speed:=0.
 var actual_speed:=0.
 var gait_phase:=0.
+# Visual braking is derived from real accepted previous momentum, never a
+# second accelerator or a new source of charge damage.
+var braking:=false
 var rammed:Dictionary={}
 
 func reset(axis:=Vector2.DOWN)->void:
@@ -55,6 +58,7 @@ func reset(axis:=Vector2.DOWN)->void:
 	speed=0.
 	actual_speed=0.
 	gait_phase=0.
+	braking=false
 	rammed.clear()
 
 func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false,armored:=false)->Vector2:
@@ -63,10 +67,12 @@ func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false,armored:=false
 	var tuning_scale:=clampf(tuning,.15,4.)
 	var maximum:=TOP_SPEED*tuning_scale*(ARMOR_SPEED_FACTOR if armored else 1.)
 	if strength<.001:
+		braking=(braking or speed>=maximum*.58) and speed>28.*tuning_scale
 		speed=move_toward(speed,0.,COAST_DECEL*tuning_scale*dt)
 		return heading*speed
 	var target:=movement.normalized()
 	var angle:=absf(angle_difference(heading.angle(),target.angle()))
+	braking=angle>1.18 and (braking or speed>=maximum*.58) and speed>28.*tuning_scale
 	# A U-turn cannot teleport momentum to the opposite direction. At
 	# charge speed, brake through a larger turning arc. At low speed the
 	# mounted actor can reposition normally with a tighter steering arc.
@@ -85,6 +91,7 @@ func advance(movement:Vector2,dt:float,tuning:=1.,guarding:=false,armored:=false
 func stop()->void:
 	speed=0.
 	actual_speed=0.
+	braking=false
 
 func resolved(before:Vector2,after:Vector2,dt:float)->void:
 	var delta:=after-before

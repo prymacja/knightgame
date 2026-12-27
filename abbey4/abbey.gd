@@ -66,6 +66,11 @@ class Devil:
 	var max_hp := 3.
 	var landing_phase := -1.
 	var landing_time := 0.
+	# Measured flight speed and a finite post-touchdown impulse are saved
+	# independently of ordinary damage knockback and contact timers.
+	var leap_speed:=0.
+	var landing_slide:=Vector2.ZERO
+	var dust_distance:=18. # transient ground-effect cadence
 	var hit_stun := 0.
 	var elite := false
 	var dragon := false
@@ -2446,9 +2451,37 @@ func claim_tactical_plan()->bool:
 	tactical_plan_budget-=1
 	return true
 
+const GroundDust=preload("res://ground_dust.gd")
+
+func _leap_airborne(d:Devil)->bool:
+	if CanidTactics.is_canid(d) and d.canid_leap:
+		var phase:=CanidTactics.interrupted_phase(d)
+		return phase>=CanidTactics.LAUNCH_PHASE and phase<CanidTactics.LAND_PHASE
+	if not EnemyTactics.penitent(d):return false
+	if d.mode=="lunge":return d.leap_pose()>=.40
+	if d.mode in ["recover","stagger"] and d.landing_phase>=0.:
+		return d.landing_phase>=.40 and d.landing_time>0. and d.landing_pose()<.86
+	if d.mode=="recover":
+		# A whiff uses the original uninterrupted recovery pose.
+		return lerpf(.76,1.,1.-d.timer/.47)<.86
+	return false
+
+func _observe_leap_speed(d:Devil,from:Vector2,dt:float)->void:
+	var speed:=maxf(0.,(d.pos-from).dot(d.strike.normalized())/maxf(dt,.00001))
+	d.leap_speed=maxf(maxf(0.,d.leap_speed-dt*GroundDust.LEAP_MEMORY_DECEL),speed)
+
 func _devil(d: Devil, dt: float) -> void:
+	var airborne:=_leap_airborne(d)
 	_devil_step(d,dt)
-	if d.hp>0.:EnemyFacing.advance(d,dt,_enemy_target_point(d)-d.pos)
+	if d.hp>0.:
+		if airborne and not _leap_airborne(d):
+			painting.landing_dust(d)
+			# A real guard or bash rebound never introduces a new forward
+			# push. Unblocked creatures keep only a little earned momentum.
+			if d.mode=="recover" and d.hit_stun<=0. and d.velocity.dot(d.strike)>=-.01:
+				d.landing_slide=d.strike.normalized()*minf(GroundDust.SLIDE_CAP,d.leap_speed*.26)
+			d.leap_speed=0.
+		EnemyFacing.advance(d,dt,_enemy_target_point(d)-d.pos)
 
 func _devil_step(d: Devil, dt: float) -> void:
 	if BeeSwarm.untouchable(d):BeeSwarm.normalize_tactics(d)
@@ -2588,6 +2621,8 @@ func _devil_step(d: Devil, dt: float) -> void:
 				d.timer = float(profile.get("wind",BITE_WIND if d.dragon else .30))
 				pace=settings.enemy_attack*EnemyTactics.attack_rate(d)
 				d.landing_phase=-1.
+				d.leap_speed=0.
+				d.landing_slide=Vector2.ZERO
 				d.strike = to_player.normalized()
 				if d.creature=="giant_toad":
 					d.tongue_aim=ToadTongue.committed_target(d.pos,target)
@@ -2635,7 +2670,9 @@ func _devil_step(d: Devil, dt: float) -> void:
 				# Real body flight starts on authored takeoff, not the planted
 				# warning/crouch. Resolve the final fraction before testing the
 				# bite, including a tick crossing the frame boundary.
+				var before_leap:=d.pos
 				CanidTactics.advance_leap(self,d,target,profile,CanidTactics.wind_phase(profile,previous_timer),CanidTactics.wind_phase(profile,d.timer))
+				_observe_leap_speed(d,before_leap,dt)
 				if d.timer<=0.:
 					d.mode="recover";d.timer=profile.recover;d.cooldown=profile.cooldown
 					d.landing_time=CanidTactics.landing_remaining(profile,d.timer,EnemyTactics.recovery_rate(d)/settings.enemy_recovery)
@@ -2688,7 +2725,10 @@ func _devil_step(d: Devil, dt: float) -> void:
 			if canid and d.canid_leap and d.mode=="recover":
 				# Keep moving along the original bearing through frame 8 and
 				# land on 9. There is no second damage attempt in recovery.
-				CanidTactics.advance_leap(self,d,target,profile,CanidTactics.recovery_phase(profile,previous_timer),CanidTactics.recovery_phase(profile,d.timer))
+				var previous_phase:=CanidTactics.recovery_phase(profile,previous_timer)
+				var before_leap:=d.pos
+				CanidTactics.advance_leap(self,d,target,profile,previous_phase,CanidTactics.recovery_phase(profile,d.timer))
+				if previous_phase<CanidTactics.LAND_PHASE:_observe_leap_speed(d,before_leap,dt)
 				d.landing_time=CanidTactics.landing_remaining(profile,d.timer,pace)
 			if d.creature=="bear" and d.mode=="recover" and d.bear_followup:
 				if _intercept_extended_guard(d,previous_timer,float(profile.wind)):
@@ -2725,6 +2765,7 @@ func _devil_step(d: Devil, dt: float) -> void:
 		var gait:=fposmod(d.stride*1.5/TAU,1.)
 		walk*=EnemyKind.hare_drive(gait) if d.creature=="killer_hare" else EnemyKind.hop_drive(gait)
 	var before := _advance_enemy_walk(d,dt,walk)
+	if leaping:_observe_leap_speed(d,before,dt)
 	if d.creature=="giant_toad" and d.mode in ["wind","recover"] and d.tongue_end.is_finite() and before!=d.pos:
 		d.tongue_end=ToadTongue.clip_terrain(self,d.pos,ToadTongue.committed_target(d.pos,d.tongue_end))
 	if leaping:
@@ -2898,6 +2939,9 @@ func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 				continue
 			var offset := d.pos-other.pos
 			separate += offset.normalized() * maxf(0, d.radius+other.radius+8-offset.length()) * 6
+	var impact_speed:=d.velocity.length()
+	var impact_axis:=d.velocity.normalized()
+	var ground_impact:=impact_speed>=55. and (d.hit_stun>0. or d.mode=="stagger" or d.charge_push) and not _leap_airborne(d) and not EnemyKind.loose_swarm(d.creature)
 	d.velocity = d.velocity.move_toward(Vector2.ZERO,dt*(490. if d.landing_time>0. and d.mode=="stagger" else 720.))
 	var before := d.pos
 	var delta:Vector2=(walk+d.velocity+separate)*dt
@@ -2914,6 +2958,22 @@ func _advance_enemy_walk(d:Devil,dt:float,walk:Vector2)->Vector2:
 			d.pos=goal
 		if d.velocity.length_squared()<1.:d.charge_push=false
 	else:d.pos = _resolve_actor(d.pos,d.pos + delta,d.radius)
+	var slide_origin:=d.pos
+	var slide_axis:=d.landing_slide.normalized()
+	if d.landing_slide.length_squared()>.01:
+		if d.mode!="recover" or d.hit_stun>0. or _leap_airborne(d) or d.velocity.dot(slide_axis)<-.01:
+			d.landing_slide=Vector2.ZERO
+		else:
+			var prior:=d.landing_slide.length()
+			var duration:=minf(dt,prior/GroundDust.SLIDE_DECEL)
+			var next:=maxf(0.,prior-GroundDust.SLIDE_DECEL*duration)
+			var travel:=(prior+next)*.5*duration
+			CanidTactics.sweep_body(self,d,slide_axis*travel)
+			d.landing_slide=slide_axis*next if slide_origin.distance_to(d.pos)>=travel-.01 else Vector2.ZERO
+	if slide_origin.distance_squared_to(d.pos)>.0001:
+		painting.enemy_impulse_dust(d,slide_origin,d.pos,slide_axis,true,"slide")
+	else:
+		painting.enemy_impulse_dust(d,before,slide_origin,impact_axis,ground_impact,"knockback")
 	return before
 
 func _separate_enemy_body(d:Devil)->void:

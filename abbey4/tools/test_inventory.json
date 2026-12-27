@@ -919,6 +919,11 @@
       "args": [], "expected": ["Canid leap audit:", "0 failures"], "timeout_seconds": 300
     },
     {
+      "script": "ground_momentum_test.gd", "gpu_only": false,
+      "reason": "Real landing momentum, swept enemy ground scuffs, mounted release and pause control, native dust pigment/material snapshots and live save restore.",
+      "args": [], "expected": ["Ground momentum audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "enemy_turning_test.gd", "gpu_only": false,
       "reason": "Live arena directional-sector hysteresis and simulation-time turn cap across all directional enemy species, committed attack exemption and real dungeon save/re-entry.",
       "args": [], "expected": ["Enemy turning audit:", "0 failures"], "timeout_seconds": 300

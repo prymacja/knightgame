@@ -791,6 +791,46 @@ var paving := Paving.new()
 var masonry := Masonry.new()
 var giant := preload("res://regent_fade.gd").new()
 var dust_motes: Array[Vector3] = []
+const GroundDust=preload("res://ground_dust.gd")
+var ground_dust:=GroundDust.new()
+var horse_dust_distance:=GroundDust.STEP
+
+func _dust_site(at:Vector2,source:Vector2)->bool:
+	return game.incense_walkable(at) and game._clear_path(source,at) and wet_motion.liquid_at(at,tiles,paving)==WetMotion.DRY
+
+func _dust_pair(foot:Vector2,axis:Vector2,width:float,strength:float,kind:String)->void:
+	if not ground_dust.enabled:return
+	var heading:=axis.normalized() if axis.length_squared()>.001 else Vector2.RIGHT
+	for sign_value:float in [-1.,1.]:
+		var at:=foot-heading*3.+heading.orthogonal()*width*sign_value
+		ground_dust.emit(at,heading,strength,game.is_wilderness(),kind,func(p):return _dust_site(p,foot))
+
+func horse_braking_dust(before:Vector2,after:Vector2,axis:Vector2,braking:bool)->void:
+	if not braking or not ground_dust.enabled:
+		horse_dust_distance=GroundDust.STEP
+		return
+	var distance:=maxf(0.,(after-before).dot(axis))
+	var steps:=GroundDust.cadence(horse_dust_distance,distance)
+	horse_dust_distance=steps.y
+	for i in int(steps.x):
+		var foot:=before.lerp(after,float(i+1)/float(steps.x+1))-axis*15.
+		_dust_pair(foot,axis,5.,.85,"horse")
+
+func landing_dust(foe)->void:
+	_dust_pair(foe.pos,foe.strike,minf(8.,foe.radius*.58),.68,"landing")
+
+func enemy_impulse_dust(foe,before:Vector2,after:Vector2,axis:Vector2,active:bool,kind:String)->void:
+	if not active or not ground_dust.enabled:
+		foe.dust_distance=GroundDust.STEP
+		return
+	var distance:=maxf(0.,(after-before).dot(axis))
+	var steps:=GroundDust.cadence(foe.dust_distance,distance)
+	foe.dust_distance=steps.y
+	for i in int(steps.x):
+		var foot:=before.lerp(after,float(i+1)/float(steps.x+1))
+		# Impacts stay modest; this is a scuff beneath the feet, not a
+		# smoke effect. A wet depression uses the existing splash instead.
+		ground_dust.emit(foot-axis*3.,axis,.35,game.is_wilderness(),kind,func(p):return _dust_site(p,foot))
 var echoes: Array[Dictionary] = []
 
 var tiles:=Paving.new()
@@ -805,7 +845,7 @@ func _wet_footsteps(dt:float)->void:
 		wet_motion.observe(0,game.player,game.dodge<=0. or game.jump_height()<=.5,1.,tiles,paving,dt)
 	for foe in game.enemies:
 		if foe.hp<=0.: continue
-		var grounded:bool=not (foe.mode=="lunge" and not foe.dragon and foe.creature.is_empty())
+		var grounded:bool=not (foe.mode=="lunge" and not foe.dragon and foe.creature.is_empty()) and not game._leap_airborne(foe)
 		wet_motion.observe(foe.get_instance_id(),foe.pos,grounded,clampf(float(foe.radius)/13.,.65,1.4),tiles,paving,dt)
 	wet_motion.finish_tick()
 	if not wet_motion.waves.is_empty():
@@ -1110,6 +1150,7 @@ func afterimage(at: Vector2, facing: Vector2) -> void:
 	sparks.append({"pos":at,"v":Vector2(randf_range(-17,17),-22),"t":0.21,"color":Color("857b68"),"gold":false})
 
 func advance(dt: float) -> void:
+	ground_dust.advance(dt)
 	_wet_footsteps(dt)
 	burn_visuals.advance(dt,game)
 	poison_visuals.advance(dt,self)
@@ -1654,6 +1695,12 @@ func _draw() -> void:
 		var spark_item:=[origin,"burn_spark",spark]
 		if origin.y>game.player.y:foreground.append(spark_item)
 		else:objects.append(spark_item)
+	for puff:Dictionary in ground_dust.entries(view):
+		var foot:Vector2=puff.ground
+		if radial and not game.in_sight(foot):continue
+		var item:=[foot,"ground_dust",puff]
+		if foot.y>game.player.y:foreground.append(item)
+		else:objects.append(item)
 	for bubble in poison_visuals.bubbles:
 		var origin:=Vector2(bubble.position.x,bubble.ground_y)
 		if not view.grow(20.).has_point(bubble.position) or (radial and not game.in_sight(origin)):continue
@@ -1743,6 +1790,7 @@ func _draw() -> void:
 				_draw_visible_enemy(obj[2])
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
+			"ground_dust":ground_dust.draw(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"flying_flask":game.throwables.draw_flight(self,obj[2])
 			"follower":
@@ -1777,6 +1825,7 @@ func _draw() -> void:
 				_draw_visible_enemy(obj[2])
 			"burn_spark":burn_visuals.draw_spark(self,obj[2])
 			"poison_bubble":poison_visuals.draw_bubble(self,obj[2])
+			"ground_dust":ground_dust.draw(self,obj[2])
 			"toad_tongue":_draw_toad_tongue(obj[2],obj[3])
 			"flying_flask":game.throwables.draw_flight(self,obj[2])
 			"follower": _draw_follower(obj[2])

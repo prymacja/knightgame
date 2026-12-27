@@ -33,7 +33,7 @@ const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["aetherial", "pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "turn_heading", "turn_wait", "charge_push",
-	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "stagger_time", "hit_stun",
+	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "leap_speed", "landing_slide", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
 const FLIGHT_STATE:=["flight_state","flight_cornered","flight_mercy_offered","flight_lit"]

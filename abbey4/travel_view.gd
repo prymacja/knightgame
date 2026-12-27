@@ -22,6 +22,8 @@ const ContactShadow=preload("res://actor_contact_shadow.gd")
 const HorseIdle=preload("res://horse_idle.gd")
 const HorseArt=preload("res://horse_art.gd")
 const HorseDrive=preload("res://horse_drive.gd")
+const GroundDust=preload("res://ground_dust.gd")
+const LOCAL_BRAKE_DECEL:=690. # a short, controlled cobbled-street coast
 const MAP_SIZE := Vector2(1280, 720)
 const SETTLEMENT_SIZE := MAP_SIZE * 2.
 # One native texel spans 2 world units, so the lowest scale is exactly
@@ -102,6 +104,10 @@ var is_walking := false
 var horse_owned:=false
 var horse_coat:="brown"
 var horse_phase:=0.
+var settlement_mount_velocity:=Vector2.ZERO
+var settlement_mount_braking:=false
+var settlement_brake_distance:=GroundDust.STEP
+var settlement_dust:=GroundDust.new()
 var mounted_idle:=HorseIdle.new()
 var parked_idle:=HorseIdle.new()
 # A local parked mount belongs to the active settlement, not another map
@@ -152,6 +158,7 @@ func _notification(what:int)->void:
 	if ease!=null and what in [NOTIFICATION_APPLICATION_FOCUS_OUT,NOTIFICATION_PAUSED,NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:
 		ease.reset()
 		surface_interact_armed=false
+		_clear_settlement_momentum()
 		if what in [NOTIFICATION_DISABLED,NOTIFICATION_ENABLED]:queue_redraw()
 
 func _advance_ease(dt:float,busy:bool)->void:
@@ -169,6 +176,7 @@ func set_horse_owned(owned:bool,coat:Variant=null)->void:
 	_sync_mount_contacts()
 
 func _sync_mount_contacts()->void:
+	_clear_settlement_momentum()
 	mounted_idle.reset();parked_idle.reset()
 	var mounted:=uses_horse()
 	var lead_gap:float=HorseDrive.FOLLOWER_LEAD if mounted else 0.
@@ -398,20 +406,69 @@ func _motion() -> Vector2:
 	).normalized()
 
 
+func _clear_settlement_momentum()->void:
+	settlement_mount_velocity=Vector2.ZERO
+	settlement_mount_braking=false
+	settlement_brake_distance=GroundDust.STEP
+
+func _local_dust_site(at:Vector2)->bool:
+	if not _walking_bounds().has_point(at):return false
+	if not native_layout.is_empty() and not _settlement_ground(at):return false
+	for box:Rect2 in physical_obstacles:
+		if box.has_point(at):return false
+	return true
+
+func _local_braking_dust(before:Vector2,after:Vector2,axis:Vector2)->void:
+	var cadence:=GroundDust.cadence(settlement_brake_distance,maxf(0.,(after-before).dot(axis)))
+	settlement_brake_distance=cadence.y
+	for i in int(cadence.x):
+		var hoof:=before.lerp(after,float(i+1)/float(cadence.x+1))-axis*19.
+		for sign_value:float in [-1.,1.]:
+			settlement_dust.emit(hoof+axis.orthogonal()*5.*sign_value,axis,.72,true,"horse",_local_dust_site)
+
+func _advance_settlement_motion(motion:Vector2,delta:float)->void:
+	if delta<=0.:return
+	var mounted:=uses_horse()
+	var speed:=SETTLEMENT_WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if mounted else 1.)
+	if mounted and inventory!=null and inventory.has_method("horse_armored") and inventory.horse_armored():speed*=HorseDrive.ARMOR_SPEED_FACTOR
+	var area:=_walking_bounds()
+	var before:=player
+	if not motion.is_zero_approx():
+		# Held steering and its collision path remain immediate, as before.
+		if native_layout.is_empty() or not mounted or _scenery_clear(player,player,true,motion):facing=motion
+		_move_settlement_player((player+motion*speed*delta).clamp(area.position,area.end))
+		_clear_settlement_momentum()
+		if mounted:
+			settlement_mount_velocity=motion*clampf((player-before).dot(motion)/delta,0.,speed)
+	elif mounted:
+		var prior:=settlement_mount_velocity.length()
+		if (settlement_mount_braking or prior>=speed*.58) and prior>1.:
+			settlement_mount_braking=true
+			var axis:=settlement_mount_velocity.normalized()
+			var duration:=minf(delta,prior/LOCAL_BRAKE_DECEL)
+			var next:=maxf(0.,prior-LOCAL_BRAKE_DECEL*duration)
+			var travel:=(prior+next)*.5*duration
+			_move_settlement_player((player+axis*travel).clamp(area.position,area.end))
+			_local_braking_dust(before,player,axis)
+			# Stop against the actual collision-resolved path. Side slips,
+			# a building, a resident or the boundary cannot replenish energy.
+			var moved:=player-before
+			if moved.dot(axis)<travel-.25 or absf(moved.cross(axis))>.25 or next<=1.:
+				_clear_settlement_momentum()
+			else:settlement_mount_velocity=axis*next
+		else:_clear_settlement_momentum()
+	else:_clear_settlement_momentum()
+
 func _process(delta: float) -> void:
-	if mode == "shop" or is_instance_valid(prompt_layer):
+	if mode == "shop" or is_instance_valid(prompt_layer) or entry_pending:
+		_clear_settlement_momentum()
 		return
 	var motion := _motion()
 	var before:=player
-	is_walking = motion != Vector2.ZERO
+	is_walking = motion != Vector2.ZERO or settlement_mount_braking
 	_advance_ease(delta,is_walking)
-	if is_walking:
-		if native_layout.is_empty() or not uses_horse() or _scenery_clear(player,player,true,motion):facing = motion
-		var speed:=SETTLEMENT_WALK_SPEED*(HorseDrive.SETTLEMENT_SPEED_RATIO if uses_horse() else 1.)
-		if uses_horse() and inventory!=null and inventory.has_method("horse_armored") and inventory.horse_armored():speed*=HorseDrive.ARMOR_SPEED_FACTOR
-		var area:=_walking_bounds()
-		var requested := (player + motion * speed * delta).clamp(area.position,area.end)
-		_move_settlement_player(requested)
+	settlement_dust.advance(delta)
+	_advance_settlement_motion(motion,delta)
 	is_walking=not before.is_equal_approx(player)
 	_advance_horse(before,delta,motion!=Vector2.ZERO)
 	_update_camera()
@@ -533,6 +590,7 @@ func _enter_nearest()->bool:
 
 func _enter_landmark(landmark:Dictionary)->void:
 	if entry_pending:return
+	_clear_settlement_momentum()
 	var destination:=str(landmark.get("destination",""))
 	if destination.is_empty():
 		# A genuinely closed location may still display its existing notice;
@@ -1006,6 +1064,8 @@ func _draw_settlement()->void:
 	var ordered:Array[Dictionary]=[{"kind":"player","y":player.y}]
 	if parked_mount.is_finite():ordered.append({"kind":"parked_horse","y":parked_mount.y})
 	var visible:=settlement_viewport().grow(192.)
+	for puff:Dictionary in settlement_dust.entries(visible):
+		ordered.append({"kind":"ground_dust","y":puff.ground.y,"record":puff})
 	for actor:Dictionary in followers.actors:
 		if visible.has_point(actor.position):ordered.append({"kind":"follower","y":actor.position.y,"record":actor})
 	for marker:Dictionary in landmarks:
@@ -1029,6 +1089,7 @@ func _draw_settlement()->void:
 			"follower": followers.draw_actor(self,entry.record)
 			"inhabitant": inhabitants.draw_actor(self,entry.record)
 			"ambient_animal": inhabitants.ambient.draw_actor(self,entry.record)
+			"ground_dust":settlement_dust.draw(self,entry.record)
 			"scenery": _draw_settlement_scenery(entry.record)
 			"marker":
 				var marker:Dictionary=entry.record
