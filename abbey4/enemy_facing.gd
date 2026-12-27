@@ -13,7 +13,7 @@ static func heading(axis:Vector2)->int:
 	return posmod(roundi(axis.angle()/STEP),8)
 
 static func ordinary(d)->bool:
-	return d.mode in ["idle","walk","flee"]
+	return d.mode in ["idle","walk","flee","beg","helpless"]
 
 static func requested(d,fallback:Vector2)->Vector2:
 	if d.creature=="bandit":return Vector2(d.bandit_data.get("face",Vector2.RIGHT))

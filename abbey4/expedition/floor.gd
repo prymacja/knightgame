@@ -1353,7 +1353,9 @@ func _dungeon_flight_step(foe:Devil,dt:float)->bool:
 		foe.velocity=Vector2.ZERO
 		foe.bandit_data.face=foe.pos.direction_to(player)
 		foe.ally_target=null
-		EnemyFacing.adopt(foe,foe.bandit_data.face)
+		# Entering mercy initially snaps toward the knight, but an already
+		# kneeling person is not a committed strike and must not jitter.
+		EnemyFacing.advance(foe,dt,foe.bandit_data.face)
 		return true
 	var committed:=foe.mode in ["wind","lunge","recover","stagger","chant","guard"] and foe.timer>0.
 	if committed:return false # no cancelling a committed swing or landing
@@ -1428,6 +1430,9 @@ func _dungeon_flight_step(foe:Devil,dt:float)->bool:
 		foe.hit_stun=maxf(0.,foe.hit_stun-dt)
 		_advance_enemy_walk(foe,dt,Vector2.ZERO)
 		_separate_enemy_body(foe)
+		# Escape's stunned branch is still a live simulation tick; keep the
+		# shared discrete direction initialized and its cooldown advancing.
+		EnemyFacing.advance(foe,dt,player-foe.pos)
 		return true
 	foe.ally_target=null
 	foe.canid_pose=""
@@ -1467,7 +1472,13 @@ func _wake_camp_bandit(foe:Devil)->bool:
 
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
-	if _wake_camp_bandit(foe):return
+	if _wake_camp_bandit(foe):
+		# A calm camp bypasses pursuit, not the presentation clock. Use
+		# the hearth's bearing rather than a distant unseen knight.
+		var hearth_axis:=foe.pos.direction_to(foe.bandit_data.camp_site)
+		if not hearth_axis.is_zero_approx():foe.bandit_data.face=hearth_axis
+		EnemyFacing.advance(foe,dt,hearth_axis)
+		return
 	# Bees always have a finite lifetime; floor sensing may not park
 	# one out of sight and indefinitely suspend its dispersal clock.
 	if BeeSwarm.untouchable(foe) or foe.creature=="crow":

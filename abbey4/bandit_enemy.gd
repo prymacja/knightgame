@@ -338,7 +338,7 @@ const DogIdle=preload("res://cynocephalus_art.gd")
 static func pose(d,clock:float)->Dictionary:
 	var data:Dictionary=d.bandit_data
 	if data.get("camp_wait",false) and d.mode=="idle" and d.hp>0.:
-		var facing:Vector2=d.pos.direction_to(data.camp_site)
+		var facing:=EnemyFacing.presented(d,d.pos.direction_to(data.camp_site))
 		var clip:String=str(data.get("camp_pose","Sit"))
 		return {"clip":clip,"frame":posmod(floori(clock*6.),8) if clip=="SitLute" else 0,"facing":facing,"heading":posmod(roundi(facing.angle()*8./TAU),8)}
 	var face:=EnemyFacing.presented(d,_facing(d))

@@ -125,8 +125,11 @@ func run()->void:
 	g=demo.stage;g.set_process(false);g.set_physics_process(false);g.paused=false;g.mouse_in_window=false
 	var keys:Array=g.actor_by_id.keys()
 	check(not keys.is_empty(),"Generated floor has registered live enemies")
+	var camp_keys:=keys.filter(func(id):return g.actor_by_id[id].bandit_data.get("camp_wait",false))
+	check(not camp_keys.is_empty(),"Actual upper-floor seed has a calm hearth group to audit")
 	if not keys.is_empty():
-		var key:String=keys[0];d=g.actor_by_id[key];d.mode="idle";d.hit_stun=60.;d.velocity=Vector2.ZERO;d.cooldown=60.;g.alerted_until.clear()
+		var key:String=camp_keys[0] if not camp_keys.is_empty() else keys[0]
+		d=g.actor_by_id[key];d.mode="idle";d.hit_stun=60.;d.velocity=Vector2.ZERO;d.cooldown=60.;g.alerted_until.clear()
 		# Deliberately keep target outside sensing distance; no movement or
 		# target retargeting is needed for the dormant face presentation.
 		var outside:=400.
@@ -134,10 +137,14 @@ func run()->void:
 		g._devil(d,1./60.)
 		var stable_heading:int=d.turn_heading
 		var steady:=stable_heading>=0
+		var camp_bearing:Vector2=d.pos.direction_to(d.bandit_data.get("camp_site",d.pos+Vector2.RIGHT))
+		var camp_pos:Vector2=d.pos
 		for i in 60:
 			g.player=d.pos+Vector2.from_angle(deg_to_rad(21. if i%2==0 else 24.))*outside
-			g._devil(d,1./60.);steady=steady and d.turn_heading==stable_heading
+			g._devil(d,1./60.)
+			steady=steady and d.turn_heading==stable_heading and pose_heading(g,d)==stable_heading
 		check(steady,"Sensing-limited dungeon enemy does not jitter at boundary")
+		check(d.bandit_data.get("camp_wait",false) and stable_heading==Facing.heading(camp_bearing) and d.pos==camp_pos and d.turn_wait==0.,"Calm hearth pose retains its actual fire bearing, position and elapsed turn clock despite unseen player motion")
 		var saved_heading:int=d.turn_heading;var saved_wait:float=d.turn_wait
 		g.snapshot()
 		check(int(g.floor_state.enemies[key].turn_heading)==saved_heading and is_equal_approx(float(g.floor_state.enemies[key].turn_wait),saved_wait),"Exact ordinary heading and cooldown are checkpointed")
@@ -153,7 +160,52 @@ func run()->void:
 		demo.run.floors[0]=legacy;demo._enter_floor(0,"entry")
 		g=demo.stage;g.set_physics_process(false);g.set_process(false);d=g.actor_by_id[key]
 		check(d.turn_heading==-1 and d.turn_wait==0.,"Old floor save without turn fields restores lazy neutral defaults")
+		g.player=d.pos+Vector2.RIGHT*outside
 		g._devil(d,1./60.)
-		check(d.turn_heading>=0,"Old-save enemy adopts a legal heading on its first live simulation update")
+		check(d.turn_heading>=0 and pose_heading(g,d)==d.turn_heading,"Old-save enemy adopts a legal heading on its first live simulation update")
+		check(d.bandit_data.get("camp_wait",false) and d.turn_heading==Facing.heading(camp_bearing),"Older camp save adopts the hearth bearing, not the unseen player")
+		# A second saved witness uses the original dormant branch without a
+		# fire assignment, as well as an escape branch paused by hit stun.
+		var ordinary_legacy:Dictionary=legacy.duplicate(true)
+		ordinary_legacy.enemies[key].bandit_data.camp_wait=false
+		ordinary_legacy.enemies[key].bandit_data.face=Vector2.from_angle(deg_to_rad(20.))
+		ordinary_legacy.enemies[key].erase("turn_heading")
+		ordinary_legacy.enemies[key].erase("turn_wait")
+		demo.run.floors[0]=ordinary_legacy;demo._enter_floor(0,"entry")
+		g=demo.stage;g.set_physics_process(false);g.set_process(false);d=g.actor_by_id[key]
+		g.alerted_until.clear();g.player=d.pos+Vector2.RIGHT*outside
+		g._devil(d,1./60.)
+		check(not d.bandit_data.camp_wait and d.turn_heading==0 and pose_heading(g,d)==0,"Dormant non-camp legacy actor also initializes its native heading")
+		var ordinary_steady:=true
+		for i in 60:
+			d.bandit_data.face=Vector2.from_angle(deg_to_rad(21. if i%2==0 else 24.))
+			g._devil(d,1./60.)
+			ordinary_steady=ordinary_steady and d.turn_heading==0 and pose_heading(g,d)==0
+		check(ordinary_steady,"Original sensing-limited path retains sector hysteresis for actual ordinary bearing requests")
+		d.flight_state="spared";d.mode="flee";d.hit_stun=.5;d.flight_wait=10.;d.turn_heading=-1;d.turn_wait=0.
+		d.bandit_data.face=Vector2.RIGHT
+		g._devil(d,1./60.)
+		check(d.flight_state=="spared" and d.hit_stun>0. and d.turn_heading==0 and pose_heading(g,d)==0,"Stunned escaped-directed actor initializes the same presentation without cancelling escape")
+		var stunned_wait:float=d.turn_wait
+		g._devil(d,1./60.)
+		check(d.flight_state=="spared" and d.turn_wait<stunned_wait and d.turn_heading==0,"Stunned flight still advances simulation-time turn cooldown")
+		# Mercy uses the same discrete presentation after its immediate
+		# kneeling transition. Moving around a helpless human must not
+		# change his inert/harmless state or cause rapid directional jitter.
+		for mercy_mode:String in ["beg","helpless"]:
+			d.mode=mercy_mode;d.flight_state="panic" if mercy_mode=="beg" else "helpless"
+			d.turn_heading=-1;d.turn_wait=0.
+			var mercy_anchor:Vector2=d.pos
+			var life:float=d.hp
+			tick(g,d,deg_to_rad(20.))
+			var still:=true
+			for i in 60:
+				tick(g,d,deg_to_rad(21. if i%2==0 else 24.))
+				still=still and d.turn_heading==0 and pose_heading(g,d)==0
+			var mercy_turns:=0;var mercy_prior:int=d.turn_heading
+			for i in 60:
+				tick(g,d,deg_to_rad(-100. if i%2==0 else 100.))
+				if d.turn_heading!=mercy_prior:mercy_turns+=1;mercy_prior=d.turn_heading
+			check(still and mercy_turns>0 and mercy_turns<=5 and d.mode==mercy_mode and d.pos==mercy_anchor and d.hp==life and Bandits.pose(d,g.clock).clip=="Pray",mercy_mode+" remains harmless and shares the ordinary native heading cap after kneeling")
 	print("Enemy turning audit: ",checks," checks, ",failures," failures")
 	quit(failures)

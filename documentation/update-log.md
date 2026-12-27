@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-27T16:08:52+01:00 — Shared enemy facing in camp and flight
+
+- Correct shared enemy facing on calm hearth early returns: simulate the ordinary turn clock from the physical fire bearing and use that registered heading in the seated/standing pose. Older camper saves initialize lazily again; stunned escape ticks also advance the same clock, and already-kneeling mercy actors obey the ordinary rate cap after their immediate initial kneeling turn. No changes to camp alarm, flight pathing, attack commitment or equipment. Extended `enemy_turning_test.gd` covers real camp and ordinary dormant save/re-entry, stunned flight, mercy and directional boundaries: 97/97 headless, 99/99 actual Compatibility, real camp and committed attack captures inspected. Adjacent dungeon furniture 432/432 both, flight 27/27 headless and 29/29 Compatibility, bandit 102/102 headless. Affected: `abbey4/{enemy_facing,bandit_enemy}.gd`, `expedition/floor.gd`, `tools/enemy_turning_test.gd`, enemies guide.
+
 ## 2026-12-27T16:04:15+01:00 — Black Raven plumage and visible rename
 
 - Repainted the source bird's ten material ramps toward near-black, subtly cooled feather surfaces with restrained lighter coverts. Rebaked all 272 native poses and direct-cropped Enemy Spawner preview; Studio and spawner now say Raven but keep the original crow ID and existing saves. All 31,560 opaque native texels retain exactly their prior alpha; mean pigment luma 66.56→36.93 (0–255). The full matched relief, material IDs, collision/hit mask, voxel data, solar samples and per-frame anchors were byte-identical; no species behavior, scale, placement or timing changed. Affected `asset_sources/passive_wildlife/{Crow.blend,bake_crow.py,crow-all-poses.png,README.md}`, `abbey4/art/crow_turn{.png,_preview.res}`, `enemy_kind.gd`, `enemy_studio_rig.gd` and enemy guide.
