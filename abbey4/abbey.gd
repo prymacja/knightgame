@@ -659,7 +659,9 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
 	d.elite=d.dragon or d.creature=="drake"
-	var profile:=EnemyKind.profile(d.creature)
+	# The authored boss must be identified before this one-time species
+	# prewarm: its local physical clearance is not the ordinary Basilisk.
+	var profile:=EnemyKind.combat_profile(d) if d.boss_one and d.creature=="basilisk" else EnemyKind.profile(d.creature)
 	d.radius=float(profile.get("radius",18. if d.dragon else 13.))
 	d.max_hp=float(profile.get("hp",7. if d.dragon else 3.))
 	d.hp=d.max_hp

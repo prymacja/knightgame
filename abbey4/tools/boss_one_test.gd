@@ -107,8 +107,11 @@ func _initialize()->void:
 	# introduction until the actual north region is entered.
 	var basilisk=stage.boss_actor()
 	check(basilisk!=null and basilisk.boss_one and not stage.boss_intro_active() and not stage.boss_encounter_seen() and not stage.exit_unlocked(),"Single authored boss and unopened north gate before first entry")
+	check(stage.grids.has(58) and not stage.grids.has(23),"Actual boss route clearance prewarmed before first combat tick, with no ordinary Basilisk grid")
+	var boss_grid:AStarGrid2D=stage.grids.get(58)
 	var ordinary=stage.Devil.new()
 	stage._configure_enemy(ordinary,"basilisk")
+	check(boss_grid!=null and stage.grids.has(23) and stage.grids.get(58)==boss_grid and stage.grids[23]!=boss_grid,"Ordinary debug Basilisk independently prewarms radius 23 without replacing the boss grid")
 	var p:=Kind.combat_profile(basilisk)
 	var q:=Kind.combat_profile(ordinary)
 	check(not ordinary.boss_one and ordinary.radius==23. and q==Kind.profile("basilisk"),"An ordinary Basilisk keeps its original species profile")

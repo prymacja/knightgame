@@ -31,6 +31,31 @@ func verify(stage)->void:
 	actual.sort()
 	var expected:Array=radii(stage)
 	check(expected.all(func(r): return actual.has(r)), "Every live enemy and follower has its grid")
+	if stage.is_boss_one() and not baseline:
+		var boss=stage.boss_actor()
+		check(boss!=null and boss.boss_one and boss.radius==58. and actual.has(58) and not actual.has(23),"Scaled authored Basilisk enters with its actual radius-58 grid and no orphan ordinary-species radius")
+		if actual.has(58):
+			var grid:AStarGrid2D=stage.grids[58]
+			var allowed:Rect2=stage.dungeon_bounds.grow(-78.35)
+			var legal:=true
+			# The two formerly unresolved west-perimeter contacts were
+			# incorrectly returned unchanged after a crate's outward push.
+			# Check a filled band, including sub-cell positions, rather than
+			# special-case those two exact sample coordinates.
+			for y in range(340,413,4):
+				var point:=Vector2(stage.dungeon_bounds.position.x,y)
+				var resolved:Vector2=stage._resolve(point,58.35)
+				var cell:=Vector2i(((point-grid.offset)/grid.cell_size).round())
+				legal=legal and resolved!=point and resolved==resolved.clamp(allowed.position,allowed.end) and grid.is_point_solid(cell)
+				for wall:Rect2 in stage.walls:
+					legal=legal and resolved.distance_to(resolved.clamp(wall.position,wall.end))>=58.2
+				for rock:Vector3 in stage.obstacles:
+					legal=legal and resolved.distance_to(Vector2(rock.x,rock.y))>=rock.z+58.2
+				for prop:Rect2 in stage.prop_collision:
+					legal=legal and not prop.grow(58.2).has_point(resolved)
+			check(legal,"Large-radius crate separation never returns an impossible outside-perimeter/collider world coordinate")
+			var boss_cell:=Vector2i(((Vector2(boss.pos)-grid.offset)/grid.cell_size).round())
+			check(not grid.is_point_solid(boss_cell) and stage._resolve(boss.pos,58.35).distance_to(boss.pos)<.11,"Boss's actual authored arena spawn is traversable for the full physical radius")
 	if not baseline:
 		check(actual==expected, "Only live encounter/follower radii are built")
 		check(stage.exit_path_dirty, "Disabled debug route is deferred")

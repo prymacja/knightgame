@@ -384,9 +384,9 @@ func _debris_cell_clear(cell:Rect2)->bool:
 	return true
 
 func _resolve(pos:Vector2,radius:float)->Vector2:
-	if plan.has("custom_floor"):
-		var inside:=dungeon_bounds.grow(-20.-radius)
-		pos=pos.clamp(inside.position,inside.end)
+	var custom:=plan.has("custom_floor")
+	var inside:=dungeon_bounds.grow(-20.-radius) if custom else dungeon_bounds
+	if custom:pos=pos.clamp(inside.position,inside.end)
 	pos=super._resolve(pos,radius)
 	# Exact projected footprint AABBs (same as the route sampler and
 	# shadow uniforms), independent of the taller sprite silhouette.
@@ -404,6 +404,9 @@ func _resolve(pos:Vector2,radius:float)->Vector2:
 			# between the crate and its host wall.
 			for candidate:Vector2 in candidates:
 				var clear:=super._resolve(candidate,radius)
+				# A large body overlapping a wall-adjacent crate must not be
+				# pushed through the perimeter by an otherwise nearer face.
+				if custom and clear!=clear.clamp(inside.position,inside.end):continue
 				if plan.has("floor_regions") and not Layout.inside_floor(plan,clear): continue
 				if grown.has_point(clear): continue
 				var cost:=pos.distance_squared_to(clear)
@@ -418,21 +421,24 @@ func _resolve(pos:Vector2,radius:float)->Vector2:
 	# clustered boxes, can start inside overlapping *expanded* shapes.
 	# Normal movement resolves above. If still trapped, choose the
 	# nearest free native-grid sample, rather than leave an actor inside.
-	if prop_collision.any(func(box): return box.grow(radius).has_point(pos)):
-		var origin:=pos
+	if (custom and pos!=pos.clamp(inside.position,inside.end)) or prop_collision.any(func(box): return box.grow(radius).has_point(pos)):
+		var origin:=pos.clamp(inside.position,inside.end) if custom else pos
 		for distance in range(2,129,2):
 			for heading in range(16):
 				var candidate:=origin+Vector2.from_angle(heading*TAU/16.)*distance
 				var clear:=super._resolve(candidate,radius)
+				if custom and clear!=clear.clamp(inside.position,inside.end):continue
 				if (not plan.has("floor_regions") or Layout.inside_floor(plan,clear)) and not prop_collision.any(func(box): return box.grow(radius).has_point(clear)):
 					return clear
-	if plan.has("floor_regions") and not Layout.inside_floor(plan,pos):
+	if plan.has("floor_regions") and ((custom and pos!=pos.clamp(inside.position,inside.end)) or not Layout.inside_floor(plan,pos)):
 		var best:Vector2=plan.entry
 		var distance:=INF
 		for region:Rect2 in plan.floor_regions:
 			var safe:=region.grow(-radius-12.)
+			if custom:safe=safe.intersection(inside)
 			if not safe.has_area():continue
 			var candidate:=super._resolve(pos.clamp(safe.position,safe.end),radius)
+			if custom and candidate!=candidate.clamp(inside.position,inside.end):continue
 			if not Layout.inside_floor(plan,candidate) or prop_collision.any(func(box):return box.grow(radius).has_point(candidate)):continue
 			var cost:=pos.distance_squared_to(candidate)
 			if cost<distance:best=candidate; distance=cost
@@ -568,6 +574,12 @@ func _navigation_grid(radius: int) -> AStarGrid2D:
 	return routes
 
 func _navigation_blocked(point:Vector2,radius:float)->bool:
+	# The authored perimeter's physical inset is a direct proof. A huge
+	# body cannot legally occupy those cells, even where an overlapping
+	# crate would make the iterative solver search for a distant free face.
+	if plan.has("custom_floor"):
+		var inside:=dungeon_bounds.grow(-20.-radius)
+		if point.distance_to(point.clamp(inside.position,inside.end))>.1:return true
 	if not plan.has("floor_regions"):return point.distance_to(_resolve(point,radius))>.1
 	if not Layout.inside_floor(plan,point):return true
 	if has_regent and North.resolve(point,radius).distance_squared_to(point)>.01:return true
@@ -1100,10 +1112,12 @@ func _spawn() -> void:
 		foe.pos = source.position
 		var outfit_seed:Variant=source.get("skeleton_seed") if source.sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(floor_seed(),depth,hash(source.id),0x626e64)))
 		var outfit_depth:int=int(source.get("skeleton_depth",depth)) if source.sprite=="skeleton" else int(source.get("bandit_depth",depth))
+		# Resolve the stable local instance before configuring its profile
+		# and allocating the physical route grid, never prewarm radius 23
+		# and overwrite it with an unprepared radius 58 afterward.
+		foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and source.sprite=="basilisk"
 		_configure_enemy(foe,source.sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)))
 		foe.aetherial=int(source.get("aetherial",0))
-		foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and source.sprite=="basilisk"
-		if foe.boss_one:foe.radius=float(EnemyKind.combat_profile(foe).radius)
 		foe.incidental_wildlife=foe.creature=="crow" or (bool(source.get("incidental_wildlife",false)) and EnemyKind.wildlife(foe.creature))
 		if foe.creature=="bandit" and source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
 		foe.max_hp*=float(source.get("hp_scale",1.))
