@@ -211,11 +211,16 @@ func organ_art_audit()->void:
 	var fits:=true
 	for layout:Dictionary in [short,long_name]:
 		var screen:=Rect2(0,0,1280,720)
-		fits=fits and screen.encloses(layout.crest) and screen.encloses(layout.name_rect) and layout.name_rect.position.x>=layout.crest.end.x and layout.rings.size()==3
+		fits=fits and screen.encloses(layout.crest) and layout.crest.position==Art.CREST_AT and screen.encloses(layout.name_rect) and layout.name_rect.position.x>=layout.crest.end.x and layout.rings.size()==3
 		for i in 3:
-			fits=fits and screen.encloses(layout.rings[i]) and layout.rings[i].size==Organ.SIZE and layout.rings[i].get_center().x==layout.crest.get_center().x
+			fits=fits and screen.encloses(layout.rings[i]) and layout.rings[i].size==Organ.SIZE and not layout.name_rect.intersects(layout.rings[i]) and layout.rings[i].position.x==Art.CREST_AT.x and layout.rings[i].position.y==Art.CREST_AT.y+Art.CREST_SIZE+Organ.SPACING+i*(Organ.SIZE.y+Organ.SPACING)
 			if i>0:fits=fits and not layout.rings[i].intersects(layout.rings[i-1])
-	check(fits and " ".join(long_name.lines)==long_label and Organ.full_name({"name":"John","cognomen":"The Brave"})=="Sir John the Brave","Full display-only knight identity wraps long names without clipping the crest or stacked reticles")
+	check(fits and short.crest==long_name.crest and short.rings==long_name.rings and " ".join(long_name.lines)==long_label and Organ.full_name({"name":"John","cognomen":"The Brave"})=="Sir John the Brave","Fixed original upper-left crest and reticles; full knight identity wraps without moving or clipping them")
+	var camp:=Organ.layout(Menu.FONT,long_label,true)
+	var compact:bool=camp.crest==short.crest and camp.rings[0].position.x==Art.CREST_AT.x and camp.rings[0].position.y>=camp.name_rect.end.y and camp.rings[2].end.x<300.
+	for i in range(1,3):
+		compact=compact and camp.rings[i].position.y==camp.rings[0].position.y and camp.rings[i].position.x==camp.rings[i-1].end.x+Organ.SPACING
+	check(compact,"Dungeon camp reserves a compact top-left organ row while retaining the original crest")
 
 func clock_audit()->void:
 	var slow:=Clock.new()
@@ -356,6 +361,15 @@ func run()->void:
 	await settle()
 	check(game.hud.crest_source==Arms.presentation_icon(other) and game.hud.crest_source!=icon,"Changing the active crest refreshes the high-resolution HUD plate")
 	var labels_ok:=true
+	var Icons=preload("res://status_icons.gd")
+	var all_status:=Icons.cells(game.hud.status_origin(),Icons.active(true,true,true))
+	var clean_status:=true
+	var current_layout:Dictionary=game.hud.organ_layout()
+	for box:Rect2 in all_status:
+		clean_status=clean_status and not current_layout.crest.intersects(box) and not current_layout.name_rect.intersects(box)
+		for ring:Rect2 in current_layout.rings:
+			clean_status=clean_status and not ring.intersects(box)
+	check(clean_status,"All three status icons clear the crest, full identity and organ column")
 	game.mouse_in_window=true
 	var pointer=root.get_node("GamePointer")
 	pointer.set_process(false)
@@ -380,7 +394,7 @@ func run()->void:
 	game.hud.queue_redraw()
 	await settle()
 	var long_box:Dictionary=game.hud.organ_layout()
-	check(" ".join(long_box.lines)==Organ.full_name(demo.run.profile) and Rect2(0,0,1280,720).encloses(long_box.name_rect) and demo.date_hud.get_global_rect().end.x<long_box.crest.position.x,"Live long knight identity and calendar remain distinct")
+	check(" ".join(long_box.lines)==Organ.full_name(demo.run.profile) and Rect2(0,0,1280,720).encloses(long_box.name_rect) and long_box.crest.position==Art.CREST_AT and demo.date_hud.offset_left==-370. and demo.date_hud.offset_right==-40. and demo.date_hud.get_global_rect().position.x>long_box.name_rect.end.x,"Live long knight identity stays beside the original left crest; restored calendar at original right anchor")
 	if DisplayServer.get_name()!="headless":
 		var old_size:=DisplayServer.window_get_size()
 		for size in [Vector2i(960,540),Vector2i(1280,800),Vector2i(1280,720)]:
@@ -394,6 +408,20 @@ func run()->void:
 	demo.run.profile=before_run
 	demo._update_hud()
 	game.hud.queue_redraw()
+	# Decorative frames formerly occupied the left border. Ensure they
+	# remain behind the new organ cells rather than cutting through them.
+	if DisplayServer.get_name()!="headless":
+		var styles_ok:=true
+		for style:String in ["Your Debt Is Paid","Cyclopean: The Great Abyss","Mondrayn"]:
+			game.settings.style=style
+			game._sync_style()
+			await settle()
+			styles_ok=styles_ok and compare_organs(game,game.frame.get_texture().get_image())
+			await capture("upper-left-"+style.replace(" ","-").replace(":",""))
+		check(styles_ok,"Ornate alternate HUD frames never overpaint the original crest-side organ pigments")
+		game.settings.style="Default"
+		game._sync_style()
+		await settle()
 	# Render all three throwable slots beside a real centered loot marker.
 	for i in 3:
 		var flask_id:String=["water_bottle","flame_flask","poison_flask"][i]

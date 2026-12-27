@@ -274,8 +274,11 @@ func draw(canvas: Node2D,game,title: String,show_vitals:=true) -> void:
 			var y := 142 if g.is_wilderness() or c.uses_dungeon_clock() else 123 if key.begins_with("Cyclopean") else 138 if key=="Your Debt Is Paid" else 101
 			text_at("God mode",1149,y,14,bright,true)
 	else:
+		# Keep ornate style borders behind the fixed native organ HUD.
+		c._draw_organ_vitals()
+		c._draw_throw_slots()
 		text_at(level,640,36,17,bright,true)
-		if g.god_mode():text_at("God mode",116,34,16,bright,true)
+		if g.god_mode():text_at("God mode",1149,142 if g.is_wilderness() or c.uses_dungeon_clock() else 91,16,bright,true)
 	if g.phase in [g.Phase.DEAD,g.Phase.WON]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(INK,.76))
 		if not g.paused:

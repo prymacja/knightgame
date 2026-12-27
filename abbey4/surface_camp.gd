@@ -725,10 +725,14 @@ func _show_follower_actions()->void:
 	follower_overlay.add_child(left)
 	left.anchor_left=.02
 	left.anchor_right=.30
-	# The dungeon's live crest and health/stamina HUD occupy the top-left
-	# edge. Keep its camp tabs below that HUD rather than covering it.
-	left.anchor_top=.11 if dungeon_stage!=null else .065
+	# Dungeon camp presents the live organs in a compact horizontal row.
+	# Reserve its native bounds above the unchanged left skill list.
+	left.anchor_top=(dungeon_stage.hud.organ_layout().rings[2].end.y+8.)/size.y if dungeon_stage!=null and size.y>0. else .065
 	var bottom:=.63 if dungeon_stage!=null and dungeon_stage.floor_state.anchor else .69
+	if dungeon_stage!=null and size.y>0.:
+		var throwable_count:int=dungeon_stage.throwables.equipped().size()
+		if throwable_count>0:
+			bottom=minf(bottom,(dungeon_stage.hud.throw_slot(0,throwable_count).position.y-8.)/size.y)
 	var menu_panel:Control=menu.get_child(0)
 	if menu_panel.size.y>0. and size.y>0.:
 		bottom=minf(bottom,(menu_panel.get_global_rect().position.y-global_position.y-8.)/size.y)

@@ -7,9 +7,9 @@ const PITCH:=2.
 const NATIVE:=40
 const SIZE:=Vector2(80,80)
 const ORGAN_NATIVE:=32
-const CREST_SIZE:=64.
-const RIGHT_MARGIN:=32.
-const TOP_MARGIN:=12.
+const HUDArt=preload("res://hud_art.gd")
+const CREST_SIZE:=float(HUDArt.CREST_SIZE)
+const CREST_AT:=HUDArt.CREST_AT
 const NAME_SIZE:=19
 const NAME_MAX_WIDTH:=380.
 const NAME_LINE:=22.
@@ -55,16 +55,29 @@ static func _name_lines(font:Font,label:String)->PackedStringArray:
 	if not line.is_empty():lines.append(line)
 	return lines
 
-static func layout(font:Font,label:String)->Dictionary:
+static func layout(font:Font,label:String,camp:=false)->Dictionary:
 	var lines:=_name_lines(font,label)
 	var text_width:=0.
 	for line in lines:text_width=maxf(text_width,_text_width(font,line))
-	var name_at:=Vector2(1280.-RIGHT_MARGIN-text_width,TOP_MARGIN+maxf(0.,(CREST_SIZE-lines.size()*NAME_LINE)*.5))
-	var crest:=Rect2(Vector2(name_at.x-12.-CREST_SIZE,TOP_MARGIN).snapped(Vector2.ONE*PITCH),Vector2.ONE*CREST_SIZE)
+	# Restore the exact original crest anchor, independent of name length.
+	# Align the wider organ cells with its left edge: centering them would
+	# push the left rim into the dark outer CRT margin.
+	var crest:=Rect2(CREST_AT,Vector2.ONE*CREST_SIZE)
+	# Long imported identities may wrap past the crest's lower edge.
+	# In that case clear the wider reticle column as well.
+	var name_x:=CREST_SIZE+12. if lines.size()*NAME_LINE<=CREST_SIZE+SPACING else SIZE.x+8.
+	var name_at:=crest.position+Vector2(name_x,maxf(0.,(CREST_SIZE-lines.size()*NAME_LINE)*.5))
+	var name_rect:=Rect2(name_at,Vector2(text_width,lines.size()*NAME_LINE))
 	var rings:Array[Rect2]=[]
-	var top:=(crest.position+Vector2((CREST_SIZE-SIZE.x)*.5,CREST_SIZE+SPACING)).snapped(Vector2.ONE*PITCH)
-	for i in 3:rings.append(Rect2(top+Vector2(0.,i*(SIZE.y+SPACING)),SIZE))
-	return {"crest":crest,"name_at":name_at,"lines":lines,"name_rect":Rect2(name_at,Vector2(text_width,lines.size()*NAME_LINE)),"rings":rings,"status":(top+Vector2(-140.,20.)).snapped(Vector2.ONE*PITCH)}
+	var top:=crest.position+Vector2(0.,CREST_SIZE+SPACING)
+	# Dungeon camp's left follower panel needs the rest of the vertical
+	# space. Keep the same three native rings readable in a compact row
+	# during that modal view, restoring the combat stack on leaving.
+	if camp:top.y=ceilf(maxf(top.y,name_rect.end.y+SPACING)/PITCH)*PITCH
+	for i in 3:
+		rings.append(Rect2(top+(Vector2(i*(SIZE.x+SPACING),0.) if camp else Vector2(0.,i*(SIZE.y+SPACING))),SIZE))
+	var status:=Vector2(rings[2].end.x+SPACING,top.y+20.) if camp else Vector2(top.x+SIZE.x+12.,maxf(top.y+66.,name_rect.end.y+SPACING))
+	return {"crest":crest,"name_at":name_at,"lines":lines,"name_rect":name_rect,"rings":rings,"status":status.snapped(Vector2.ONE*PITCH)}
 
 static func ring_level(fill:float)->int:
 	if fill<=0.:return 0

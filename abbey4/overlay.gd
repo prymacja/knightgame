@@ -13,6 +13,7 @@ var debug_vitals:Dictionary={}
 var local_sanity:=1.
 var local_sinfulness:=0.
 var _identity_cache:String=""
+var _identity_camp:=false
 var _identity_geometry:Dictionary={}
 var organ_hover:=-1
 var crest_source:Texture2D
@@ -630,9 +631,11 @@ func set_debug_vital(key:String,value:float)->void:
 
 func organ_layout()->Dictionary:
 	var name:=OrganArt.full_name(_run_data().get("profile",{}))
-	if _identity_geometry.is_empty() or _identity_cache!=name:
+	var camp:bool=game.has_method("camp_avatar_pose") and bool(game.get("camp_zoom_active"))
+	if _identity_geometry.is_empty() or _identity_cache!=name or _identity_camp!=camp:
 		_identity_cache=name
-		_identity_geometry=OrganArt.layout(face,name)
+		_identity_camp=camp
+		_identity_geometry=OrganArt.layout(face,name,camp)
 	return _identity_geometry
 
 func status_origin()->Vector2:
@@ -699,16 +702,13 @@ func _draw() -> void:
 	var expedition: bool = game.has_method("floor_title")
 	var title := "" if uses_dungeon_clock() else location_title()
 	if game.arena_style!="Default":
-		if not LEGACY_VITALS_VISIBLE:
-			_draw_organ_vitals()
-			_draw_throw_slots()
 		style_hud.draw(self,game,title,LEGACY_VITALS_VISIBLE)
 		return
 	if LEGACY_VITALS_VISIBLE:_draw_legacy_vitals()
 	else:_draw_organ_vitals()
 	_draw_throw_slots()
 	if game.god_mode():
-		_words("God mode",Vector2(116,34),16,GOLD)
+		_words("God mode",Vector2(1148,142 if game.is_wilderness() or uses_dungeon_clock() else 91),16,GOLD)
 	if not title.is_empty():_words(title,Vector2(640,36),17)
 	for i in (0 if expedition else 3):
 		_diamond(Vector2(616+24*i,63),6,GOLD)

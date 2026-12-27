@@ -2191,7 +2191,7 @@ func _update_hud() -> void:
 	var hour := floori(float(time % 1440) / 60.)
 	var clock_text := "Day %d   %02d:%02d" % [floori(time / 1440.) + 1, hour, time % 60]
 	hud.text = "%s   |   %s   |   Gold %d   |   Seed %d" % [_identity(run.profile), clock_text, inventory.gold, run.seed]
-	hud.position.y = 95. if _in_floor() else 92.
+	hud.position.y = 350. if _in_floor() else 92.
 	hud.visible = show_readouts
 	var encounter_clock:=_in_encounter()
 	var dungeon_clock:=_in_floor() and not encounter_clock
@@ -2201,26 +2201,13 @@ func _update_hud() -> void:
 	day_night_dial.visible=outdoor_clock
 	floor_hud.visible=dungeon_clock
 	if dungeon_clock or outdoor_clock:
-		# Combat physiology now occupies the rightmost corner. Keep the
-		# calendar/globe adjacent on its left; surface maps retain anchors.
-		var right_edge:=1240.
-		if _in_floor():
-			right_edge=stage.hud.organ_layout().crest.position.x-18.
-		if encounter_clock:
-			day_night_dial.offset_left=right_edge-80.-1280.
-			day_night_dial.offset_right=right_edge-1280.
-		else:
-			day_night_dial.offset_left=-100.
-			day_night_dial.offset_right=-20.
-		var right:float=right_edge-1280. if dungeon_clock else (right_edge-92.-1280. if encounter_clock else -112.)
-		date_hud.offset_left=right-330.
-		date_hud.offset_right=right
+		# Restore the shared native right-corner calendar, globe and floor
+		# anchors. Their geometry never depends on the knight's identity.
+		date_hud.offset_left=-370. if dungeon_clock else -442.
+		date_hud.offset_right=-40. if dungeon_clock else -112.
 		date_hud.offset_top=12.
 		date_hud.offset_bottom=74. if dungeon_clock else 88.
 		date_hud.text=Calendar.surface_label(run.minutes)
-		if dungeon_clock:
-			floor_hud.offset_left=right-310.
-			floor_hud.offset_right=right
 	if dungeon_clock:
 		floor_hud.text=stage.floor_title()
 		floor_hud.offset_top=18. if dungeon_camp else 74.

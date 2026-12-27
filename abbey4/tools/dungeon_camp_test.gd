@@ -2,6 +2,7 @@ extends SceneTree
 const TorchFlame = preload("res://torch_flame.gd")
 const CampFlame = preload("res://camp_flame.gd")
 const Calendar=preload("res://expedition/run_calendar.gd")
+const Roster=preload("res://expedition/follower_roster.gd")
 
 var failures:=0
 var checks:=0
@@ -418,6 +419,8 @@ func _test()->void:
 	check(demo.stage==floor_stage and floor_stage.view_size.x<before.x and floor_stage.settings.distance==before_setting and floor_stage.player==before_pos,"Live scene zooms with no teleport or settings mutation")
 	check(demo.surface_camp.dungeon_stage==floor_stage and not demo.surface_camp.scene_visible and demo.surface_camp.menu.visible and demo.surface_camp.date_hud.visible and demo.surface_camp.date_hud.text==Calendar.label(demo.run.minutes) and not demo.date_hud.visible and not demo.day_night_dial.visible and demo.floor_hud.visible,"Same field camp menu overlays real dungeon with one centered calendar and no globe")
 	await process_frame
+	var camp_rings:Array=floor_stage.hud.organ_layout().rings
+	check(camp_rings[0].position.y==camp_rings[1].position.y and camp_rings[2].position.y==camp_rings[0].position.y and camp_rings[2].position.x>camp_rings[1].position.x and camp_rings[2].end.y<=180.,"Actual dungeon camp compacts the live native medallions into its upper-left row")
 	var player_grid:GridContainer=demo.surface_camp.player_actions_grid
 	var visible_actions:Array=player_grid.get_children().filter(func(node):return node.visible)
 	var extent:Vector2=visible_actions[0].size
@@ -439,6 +442,26 @@ func _test()->void:
 	await _audit_seated_fixture_light(floor_stage)
 	await _audit_rendered_flame_seam(floor_stage)
 	await _capture("dungeon-camp-seated-menu.png")
+	# A real generated/recruited follower exposes the live left skills
+	# sidebar; check its actual bounds against every compact organ.
+	var saved_followers:Array=demo.run.followers.duplicate(true)
+	var saved_serial:int=demo.run.follower_serial
+	var offers:=Roster.make_offers(13)
+	var woman:Dictionary=offers.filter(func(record):return record.role=="woman")[0]
+	var recruit:Dictionary=Roster.recruit(demo.run,woman)
+	var camp=demo.surface_camp
+	camp._show_follower_actions()
+	for i in 3:await process_frame
+	var follower_panel:Control=camp.follower_overlay.find_child("FollowerSkills",true,false)
+	var panel_clear:=not recruit.is_empty() and is_instance_valid(follower_panel)
+	if panel_clear:
+		for ring:Rect2 in camp_rings:panel_clear=panel_clear and not follower_panel.get_global_rect().intersects(ring)
+		panel_clear=panel_clear and not follower_panel.get_global_rect().intersects(camp.menu.get_child(0).get_global_rect()) and follower_panel.get_global_rect().position.y>=camp_rings[0].end.y+8.
+	check(panel_clear,"Real dungeon follower sidebar remains beneath native organs without covering them or the player actions")
+	await _capture("dungeon-camp-organ-sidebar.png")
+	camp._hide_follower_panel()
+	demo.run.followers=saved_followers
+	demo.run.follower_serial=saved_serial
 	# Capture the same live finished scene unobscured by menu for auditing.
 	if DisplayServer.get_name()!="headless" and not OS.get_cmdline_user_args().is_empty():
 		demo.surface_camp.menu.hide()
@@ -464,6 +487,8 @@ func _test()->void:
 	check(floor_stage.painting.knight.j.clip=="SitDown" and int(floor_stage.painting.knight.j.frame)<8 and int(floor_stage.painting.knight.j.frame)>0 and floor_stage.paused,"Actual painting rig rises through intermediate frame before gameplay resumes")
 	await _capture("dungeon-camp-rising.png")
 	check(await _wait(demo,false) and demo.stage==floor_stage and not demo.suspended and floor_stage.view_size==before and not floor_stage.camp_zoom_active and floor_stage.player==before_pos and demo.date_hud.visible and not demo.day_night_dial.visible and demo.floor_hud.visible and demo.date_hud.text==Calendar.surface_label(demo.run.minutes),"Exit reverses zoom and resumes exact same scene, position, camera and dungeon clock")
+	var combat_rings:Array=floor_stage.hud.organ_layout().rings
+	check(combat_rings[0].position.x==combat_rings[1].position.x and combat_rings[2].position.x==combat_rings[0].position.x and combat_rings[2].position.y>combat_rings[1].position.y,"Leaving the actual dungeon camp restores the combat organ stack")
 	var exit_probe:=FlameProbe.new()
 	floor_stage.draw_prop_flame(exit_probe,foot,{"kind":"camp_flame"})
 	check(floor_stage.camp_visual_clock>visual_before_exit and is_equal_approx(float(floor_stage.light.get_shader_parameter("campfire_clock")),floor_stage.camp_visual_clock) and exit_probe.draws[0].region==Rect2(CampFlame.source_at(floor_stage.camp_visual_clock,hash(Vector2i(foot)))) and exit_probe.sparks==CampFlame.sparks(floor_stage.camp_visual_clock,hash(Vector2i(foot)),foot),"Camp exit retains the uninterrupted live flame, sparks and physical fixture phase")
