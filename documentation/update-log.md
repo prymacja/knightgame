@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:45:00+01:00 — Release reciprocal combat actors on stage teardown
+
+- `abbey4/abbey.gd`, `expedition/follower_party.gd`: break strong companion target/hit links only after actual stage snapshot and before replacing a party. Reproduced 20 retained actors/rigs after five floor transitions; now 0/20, with exact saved/restored ally commitments. `tools/combat_lifetime_test.gd` 23/23 headless and Compatibility including slot-resume teardown, existing actual follower 52/52 and corpse 63/63. Updated verification inventory and guides.
+
 ## 2026-12-28T14:30:11+01:00 — Terminal corpse texture lifetime and cache
 
 - `abbey4/{abbey,painting}.gd`: atlas-backed corpse crops are shared descriptors, not generated-cache entries. Only non-submitted custom enemy/companion textures may be evicted; 66 visible unique textures are retained, then return to the normal 64 bound. Fixes reproduced white rectangles from expired draw textures and repeated outfit recomposition after 64 mixed bodies. `tools/corpse_art_cache_test.gd` 8/8 headless, 12/12 Compatibility; exact prior/native art digest across 74 body poses, warm/cold pigment/material/lit equal, median 74-body art lookup 2.719→.024ms headless and 5.361→.102ms Compatibility. Actual corpse persistence 63/63. No gameplay, shader, loot or save changes; updated docs/manifest.

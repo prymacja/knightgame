@@ -375,3 +375,18 @@ speedup for typical combat or overall FPS.
 A separate exact room-rank memoization candidate was rejected despite
 2–3× diagnostic gains: it saved only ~2 microseconds per room-preparation
 query and added topology-cache complexity.
+
+
+## December 28 combat-stage lifetime
+
+A reproduced RefCounted cycle linked committed enemy and companion targets
+and the companion's per-strike hit keys. Five actual floor transitions
+retained 4/8/12/16/20 old actor and Wardrobe-rig witnesses, even after
+the stage Node had been freed. This could steadily increase RAM and cache
+eviction work. Release transient companion target/hit links on stage
+exit (after the existing snapshot) and before a party configuration reset.
+The same actual transitions now retain 0/20 references and save/slot exit
+releases them too. Full saved ally ID/mark and immediate restored commitment
+remain exact. Focused 23/23 headless and Compatibility; prior actual
+follower party 52/52 and persistent corpses 63/63. No hot-loop, AI, input,
+visual, save schema or loot change.

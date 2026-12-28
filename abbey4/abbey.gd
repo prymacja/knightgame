@@ -573,6 +573,12 @@ func _new_buffer() -> SubViewport:
 func lantern_shader()->Shader:
 	return LANTERN
 
+func _exit_tree()->void:
+	# The expedition snapshots committed ally IDs before detaching its
+	# stage. Break runtime-only reciprocal targets on teardown, not while
+	# either participant is still fighting or while the save is written.
+	if follower_party!=null:follower_party.release_combat_links()
+
 func _ready() -> void:
 	throwables.game=self
 	rockets.game=self

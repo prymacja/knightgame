@@ -209,3 +209,10 @@ Nonboss health bars are no longer painted. Instead eligible wounded actors' nati
 The shared God-mode regression independently checks actual takeoff, stamina protection, turning God mode off in flight, successful natural landing and damage after landing. The mounted charge regression chooses a stationary-miss target beyond the actual rod endpoint plus actor radius, contact radius and interpolation tolerance, then sweeps it with real acceleration. Both checks retain the intentional December 27 jump immunity and expanded hitbox instead of expecting damage in newly protected/reachable cases.
 
 Ground momentum accents share a bounded transient `ground_dust.gd` emitter: actual ground displacement from knockback, planted leap recovery or fast mounted braking produces compact 11×7 native hard-alpha dithered enemy puffs, with denser 17×13 lobed hoof billows for mounted braking. The projected world pigment and material are drawn together using the existing scenery pass; particles are depth-sorted, honor dry walkable ground, do not cast shadows or emit light, do not consume combat RNG, and expire within 0.61s. Particles are not saved; an enemy’s committed landing velocity is saved with optional neutral defaults for older floors. `tools/ground_momentum_test.gd` verifies real attacks, swept obstacles, actual mounted keyboard movement, pause, persistence and graphical material witnesses.
+
+Runtime enemy/companion commitments may reference each other while a
+fight is active. The expedition snapshots the stable ally ID and target
+mark before removing the floor; stage teardown then clears the companion's
+transient targeting/hit references so reciprocal RefCounted actors and their
+rigs cannot survive an abandoned stage. A fresh stage restores commitments
+from the saved plain data only. No active combat behavior changes.

@@ -75,7 +75,16 @@ var prewarm_builds:=0
 var prewarm_usec:=0
 const PREWARM_BUDGET_USEC:=2000
 
+# Actor targets and hit keys own strong RefCounted references. Enemies
+# also own their committed ally target, so releasing the stage array alone
+# can leak both actors and their complete native rigs.
+func release_combat_links()->void:
+	for a in actors:
+		a.target=null
+		a.hit.clear()
+
 func configure(host,records:Array,start:Vector2)->void:
+	release_combat_links()
 	game=host
 	entry=start
 	actors.clear()

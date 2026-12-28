@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 341 discovered test scripts, 332 headless-capable and nine graphical-only.
+has 342 discovered test scripts, 333 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -137,3 +137,9 @@ checks exact native pixels and crop anchors, reuse of generated textures,
 working-set retention and return to the 64-entry nonvisible cap. Actual
 Compatibility also compares full raw pigment, material and lit buffers with
 cleared/rebuilt caches. Its diagnostic timing is not a full FPS measure.
+
+`tools/combat_lifetime_test.gd` follows five real campaign floor changes
+and a save/slot resume with reciprocal enemy and companion combat targets
+and an active hit ledger. Weak references to the retired actors and their
+native rigs must expire, while the actual saved ally ID and mark rebind to
+the new roster. The test runs both headless and Compatibility.
