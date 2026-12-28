@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "monastery_approach_test.gd", "gpu_only": false,
+      "reason": "Actual World gate, native outdoor Floor 0, twelve wandering lepers, visible labels, reached entrance, failed checkpoint, saved exact local position, real Floor 1 and both return paths.",
+      "args": [], "expected": ["Monastery approach audit: 22 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "intro_cutscene_test.gd", "gpu_only": false,
       "reason": "Actual fresh Play and Creator acceptance, brief native castle dialogue, complete/Skip and interrupted-save arrival, input isolation and ordinary resumed town position.",
       "args": ["--preview"], "expected": ["Intro cutscene audit:", "0 failures"], "timeout_seconds": 300

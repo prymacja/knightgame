@@ -193,10 +193,10 @@ func _sync_mount_contacts()->void:
 	queue_redraw()
 
 func uses_horse()->bool:
-	return horse_owned and not parked_mount.is_finite() and mode in ["world","town","village"]
+	return horse_owned and not parked_mount.is_finite() and mode in ["world","town","village","monastery"]
 
 func _settlement_mount_context()->bool:
-	return horse_owned and mode in ["town","village"] and can_process() and _surface_entry_allowed()
+	return horse_owned and mode in ["town","village","monastery"] and can_process() and _surface_entry_allowed()
 
 func _parked_gap(at:Vector2)->float:
 	return HorseDrive.settlement_gap(at,parked_mount,parked_mount_heading)
@@ -278,11 +278,11 @@ func mount_action_hint()->String:
 	return "" if key=="Unbound" else key+(" to dismount" if uses_horse() else " to Mount")
 
 func mount_snapshot()->Dictionary:
-	if not parked_mount.is_finite() or mode not in ["town","village"]:return {}
+	if not parked_mount.is_finite() or mode not in ["town","village","monastery"]:return {}
 	return {"position":parked_mount,"heading":parked_mount_heading,"graze_delay":parked_mount_delay}
 
 func restore_parked_mount(state:Dictionary)->void:
-	if not horse_owned or mode not in ["town","village"]:return
+	if not horse_owned or mode not in ["town","village","monastery"]:return
 	var at:Variant=state.get("position")
 	if not at is Vector2 or not at.is_finite():return
 	var axis:Variant=state.get("heading",Vector2.DOWN)
@@ -613,7 +613,7 @@ func clear_pending_entry()->void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _surface_entry_allowed(): return
-	if mode in ["town","village"] and event.is_pressed() and not event.is_echo() and (Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out")):
+	if mode in ["town","village","monastery"] and event.is_pressed() and not event.is_echo() and (Bindings.matches(event,"zoom_in") or Bindings.matches(event,"zoom_out")):
 		_change_settlement_zoom(1 if Bindings.matches(event,"zoom_in") else -1)
 		get_viewport().set_input_as_handled()
 		return
@@ -690,7 +690,7 @@ static func town_entry_position()->Vector2:
 	return authored if authored.is_finite() else Vector2(585,484)
 
 func prepare_settlement(requested:=Vector2.INF,legacy:=false,dismounted:=false)->void:
-	if mode not in ["town","village"]:return
+	if mode not in ["town","village","monastery"]:return
 	native_layout=SettlementLayout.read(mode)
 	if native_layout.is_empty():return
 	map_extent=native_layout.extent
@@ -929,7 +929,7 @@ func _local_landmarks()->Array:
 		result[2].label="Tavern (closed)";result[2].prompt="The tavern is closed.";result[2].destination=""
 		return result
 	return TOWN_LANDMARKS.duplicate(true) if expedition_mode else TOWN_LANDMARKS.slice(0,4).duplicate(true)
-func _settlement_title()->String:return "Town Map"
+func _settlement_title()->String:return "Ruined Monastery" if mode=="monastery" else "Town Map"
 func _leper_test()->bool:return false
 func _road_rects()->Array:return TOWN_ROADS
 func _ground_color()->Color:return Color("414638")
@@ -989,10 +989,14 @@ func _settlement_obstacles()->Array[Rect2]:
 	return boxes
 
 func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
-	if mode not in ["town","village"]: return
+	if mode not in ["town","village","monastery"]: return
 	inhabitants=SettlementPopulation.new()
-	chatter=SettlementChatter.new()
-	chatter.reset()
+	# Town/village ambient conversations are not part of this deserted
+	# monastery; its residents still have the ordinary physical AI.
+	chatter=null
+	if mode!="monastery":
+		chatter=SettlementChatter.new()
+		chatter.reset()
 	inhabitants.player_path_clear=_building_clear
 	inhabitants.mounted_path_clear=_scenery_clear
 	inhabitants.bind_parked_mount(parked_mount,parked_mount_heading)
@@ -1001,11 +1005,11 @@ func _populate_settlement(seed_value:=-1,leper_test:=false)->void:
 		population_area=native_layout.test_area if not native_layout.is_empty() and Rect2(native_layout.test_area).has_area() else Rect2(SETTLEMENT_MARGIN,MAP_SIZE-SETTLEMENT_MARGIN-Vector2(50,100))
 	elif not native_layout.is_empty():
 		inhabitants.resident_spawns.assign(native_layout.resident_spawns)
-	inhabitants.populate(mode=="town",population_area,_settlement_obstacles(),player,seed_value,settlement_offers,leper_test)
+	inhabitants.populate(mode=="town",population_area,_settlement_obstacles(),player,seed_value,settlement_offers,leper_test,12 if mode=="monastery" else 0)
 	inhabitants.leper_contacted.connect(_contract_disease)
 	inhabitants.player_contact_radius=HorseDrive.SETTLEMENT_BODY_RADIUS if uses_horse() else SettlementPopulation.PLAYER_RADIUS
 	inhabitants.player_contact_axis=facing if uses_horse() else Vector2.ZERO
-	if not leper_test and not native_layout.is_empty():
+	if mode!="monastery" and not leper_test and not native_layout.is_empty():
 		inhabitants.configure_ambient(mode=="town",native_layout,player)
 
 func _contract_disease()->void:
@@ -1135,7 +1139,7 @@ func _service_building_visible(scenery:Dictionary,view:Rect2)->bool:
 # the whole label into that area rather than hiding or truncating it.
 func settlement_labels()->Array[Dictionary]:
 	var placed:Array[Dictionary]=[]
-	if mode not in ["town","village"]:return placed
+	if mode not in ["town","village","monastery"]:return placed
 	var view:=settlement_viewport()
 	if view!=service_label_view:
 		service_label_view=view
@@ -1253,7 +1257,7 @@ const NAMEPLATE_FILL:=Color("23221ddd")
 # GamePointer is the virtual, sensitivity-adjusted cursor also used for
 # actual selection; convert its screen point with the same camera offset.
 func hovered_npc(point:Vector2)->Dictionary:
-	if inhabitants==null or mode not in ["town","village"] or not can_process() or is_instance_valid(prompt_layer) or entry_pending:return {}
+	if inhabitants==null or mode not in ["town","village","monastery"] or not can_process() or is_instance_valid(prompt_layer) or entry_pending:return {}
 	var actor:=inhabitants.actor_at(point)
 	if actor.is_empty():return {}
 	# Incidental animals have no human labels and can mask a resident

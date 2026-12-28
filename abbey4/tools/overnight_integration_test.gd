@@ -90,7 +90,7 @@ func run()->void:
 	check(demo.save_quick_loadout(0),"Save sword and shield preset to the actual expedition inventory")
 	check(inventory.move("mace","right_arm") and inventory.move("torch","left_arm"),"Configure different torch-and-mace weapon set")
 	check(demo.save_quick_loadout(9) and inventory.apply_loadout(0),"Save alternate set while retaining both real items and current conditions")
-	demo._travel("dungeon")
+	demo._enter_floor(0) # Direct developer fixture; ordinary travel uses the monastery approach.
 	await frames(3)
 	var stage=demo.stage
 	freeze(stage)

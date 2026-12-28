@@ -254,6 +254,11 @@ func _test() -> void:
 	pointer.set_process(false)
 	pointer.reticle.hide()
 	world.set_process(false)
+	# The expedition owns the outdoor day/night tint clock independently
+	# of the frozen World and Flow. Hold exactly the same light sample
+	# in both zooms rather than allowing a 1-LSB grading drift per frame.
+	var clock_running:bool=demo.is_processing()
+	demo.set_process(false)
 	var normal := await _capture("town")
 	world.zoom = 2
 	world._update_camera()
@@ -270,6 +275,7 @@ func _test() -> void:
 		check(same,"Static world art nearest pitch doubles from two to four screen pixels; the root HUD remains independent")
 	pointer.set_process(true)
 	world.set_process(true)
+	demo.set_process(clock_running)
 	var old_camera: Vector2 = world.camera_offset
 	world.player = Vector2(1880, 1660)
 	world._update_camera()
@@ -282,15 +288,28 @@ func _test() -> void:
 	key.physical_keycode = KEY_SPACE
 	key.pressed = true
 	demo.stage._unhandled_input(key)
-	check(demo.stage.pending_destination == "dungeon" and not is_instance_valid(demo.stage.prompt_layer),"Monastery directly queues descent")
+	check(demo.stage.pending_destination=="dungeon" and not is_instance_valid(demo.stage.prompt_layer),"Monastery directly queues the outdoor approach")
 	await process_frame
 	await process_frame
-	var load_deadline:=Time.get_ticks_msec()+10000
+	var monastery=demo.stage
+	var surface_arrival:bool=demo.run.location=="monastery" and not demo._in_floor() and monastery.player==monastery.native_layout.entry
+	if not surface_arrival:check(false,"World Gate enters distinct native monastery map");quit(failures+1);return
+	monastery.player=monastery.landmarks[0].position
+	monastery._unhandled_input(key)
+	await process_frame
+	await process_frame
+	var load_deadline:=Time.get_ticks_msec()+60000
 	while demo.loading_floor and Time.get_ticks_msec()<load_deadline:
 		await process_frame
-	check(demo._in_floor(),"Interactive monastery descent completed")
+	check(surface_arrival and demo._in_floor(),"Interactive monastery entrance descends only after reaching the local gate")
 	demo._interact()
-	check(demo.run.location == "world" and demo.stage.player == Vector2(1880, 1660), "Floor one exit returns to crossroads")
+	var at_monastery:bool=demo.run.location=="monastery" and demo.stage.player==demo.stage.landmarks[0].position
+	if at_monastery:
+		demo.stage.player=demo.stage.landmarks[1].position
+		demo.stage._unhandled_input(key)
+		await process_frame
+		await process_frame
+	check(at_monastery and demo.run.location=="world" and demo.stage.player==Vector2(1880,1660),"Floor one ascends to ruins and path returns to saved crossroads")
 	demo.teleport("world")
 	demo._show_pause()
 	demo._open_settings(true)

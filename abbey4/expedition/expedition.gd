@@ -439,11 +439,23 @@ func _clear_stage() -> void:
 		stage.queue_free()
 		stage = null
 
+func _monastery_world_return()->Vector2:
+	var arrival:Variant=run.get("monastery_world_return",Vector2.INF)
+	return arrival if arrival is Vector2 and arrival.is_finite() else Vector2.INF
+
 func _open_surface(location: String, position := Vector2.INF, from_monastery := false, restore_parked:=false, save_arrival:=true) -> void:
 	# Migrate old standalone Armorer saves and admin jumps to the same
 	# in-town modal used by the Provisioner. Normal entry keeps this town.
 	if TownShops.LABELS.has(location):
 		_open_town_service(location)
+		return
+	# Never expose a Town fallback under the monastery label if the
+	# independent authored map is unavailable in a stripped installation.
+	if location=="monastery" and Travel.SettlementLayout.read("monastery").is_empty():
+		if restore_parked:
+			var arrival:=_monastery_world_return()
+			_open_surface("world",arrival,not arrival.is_finite())
+		else:_message("Monastery layout unavailable.")
 		return
 	var leaving_encounter:=_in_encounter()
 	suspended = false
@@ -465,6 +477,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 		travel.village_id=String(run.get("village_id",""))
 		travel.village_label=World.village_label(travel.village_id)
 	else: travel=Travel.new()
+	if location=="monastery" and position==Vector2.INF:travel.facing=Vector2.UP
 	travel.world_clock = func(): return float(run.get("minutes",720.))
 	travel.diseased=DiseaseStatus.restored(run.get("diseased",false))
 	travel.disease_contracted.connect(_contract_surface_disease)
@@ -492,7 +505,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	if position != Vector2.INF:
 		travel.player = position
 	var old_local:=restore_parked and int(run.get("settlement_layout_version",0))<Travel.SettlementLayout.VERSION
-	if location in ["town","village"]:
+	if location in ["town","village","monastery"]:
 		travel.prepare_settlement(position,old_local,restore_parked and run.get("settlement_mount") is Dictionary and run.settlement_mount.get("location")==location and (location!="village" or run.get("village_id","")==run.settlement_mount.get("village_id","")))
 	# Old saves default to automatic mounting. Only a genuine resume of
 	# the same local map restores its parked horse; fresh map transitions
@@ -539,12 +552,28 @@ func _travel(target: String, background := false) -> void:
 		return
 	match target:
 		"dungeon":
+			# The overland ruin is a separate, peaceful approach. Do not
+			# create a floor visit, spend a seed or instantiate combat
+			# until the knight reaches the actual entrance on foot/horse.
+			if not stage is World or stage.editing or stage._nearest_landmark().get("destination")!="dungeon":return
+			if Travel.SettlementLayout.read("monastery").is_empty():
+				_message("Monastery layout unavailable.")
+				return
+			if not checkpoint():return
+			run.monastery_world_return=stage.player
+			_open_surface("monastery")
+		"dungeon_entry":
+			if not stage is Travel or stage.mode!="monastery" or stage._nearest_landmark().get("destination")!="dungeon_entry":return
+			if not checkpoint():return
 			if background: _request_floor(0)
 			else: _enter_floor(0)
 		"town":
 			_open_surface("town", Travel.town_entry_position())
 		"world":
 			var return_at:Vector2=run.get("village_world_return",Vector2.INF) if run.location=="village" else Vector2.INF
+			if run.location=="monastery":
+				if stage._nearest_landmark().get("destination")!="world" or not checkpoint():return
+				return_at=_monastery_world_return()
 			_open_surface("world",return_at)
 		_:
 			if TownShops.LABELS.has(target):_show_town_service(target)
@@ -1543,7 +1572,12 @@ func _interact(background := false) -> void:
 				if background: _request_floor(run.depth - 1,"exit")
 				else: _enter_floor(run.depth - 1,"exit")
 			else:
-				_open_surface("world", Vector2.INF, true)
+				# Legacy saves and direct developer jumps may not have
+				# visited the new outdoor approach; keep their original exit.
+				if _monastery_world_return().is_finite():
+					if not checkpoint():return
+					_open_surface("monastery",Travel.SettlementLayout.service("monastery","dungeon_entry"))
+				else:_open_surface("world",Vector2.INF,true)
 		"down":
 			stage.floor_state.discovered_exit = true
 			stage.snapshot()
@@ -1622,7 +1656,7 @@ func cache_rewards(cache:Dictionary)->Dictionary:
 	return rewards
 
 func _can_discard_surface_item() -> bool:
-	return is_instance_valid(stage) and stage is Travel and stage.mode in ["world","town","village"] and suspended and surface_service.is_empty()
+	return is_instance_valid(stage) and stage is Travel and stage.mode in ["world","town","village","monastery"] and suspended and surface_service.is_empty()
 
 func discard_surface_inventory_item(id:String,area:String,index:int)->bool:
 	return _discard_surface_item(id,area,index)
@@ -2400,7 +2434,7 @@ func _update_hud() -> void:
 	var encounter_clock:=_in_encounter()
 	var dungeon_clock:=_in_floor() and not encounter_clock
 	var dungeon_camp:=dungeon_clock and is_instance_valid(surface_camp)
-	var outdoor_clock:bool=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village"])
+	var outdoor_clock:bool=encounter_clock or (is_instance_valid(stage) and stage is Travel and stage.mode in ["town","world","village","monastery"])
 	date_hud.visible=outdoor_clock or (dungeon_clock and not dungeon_camp)
 	day_night_dial.visible=outdoor_clock
 	floor_hud.visible=dungeon_clock
@@ -2461,7 +2495,7 @@ func checkpoint() -> bool:
 		stage.snapshot()
 	elif is_instance_valid(stage) and stage is Control and "player" in stage:
 		run.map_position = stage.player
-	if stage is Travel and stage.mode in ["town","village"]:
+	if stage is Travel and stage.mode in ["town","village","monastery"]:
 		run.settlement_layout_version=stage.layout_version()
 		var mount:Dictionary=stage.mount_snapshot()
 		if mount.is_empty():run.erase("settlement_mount")
@@ -2742,7 +2776,7 @@ func _input(event:InputEvent)->void:
 	# Q is a contextual mount interaction before its ordinary pickup alias.
 	if Bindings.pressed(event,"dismount") and clean_chord and (not event.shift_pressed or key_code==KEY_SHIFT):
 		var outdoor_ready:bool=_in_encounter() and not stage.paused and stage.hp>0
-		var settlement_ready:bool=stage is Travel and stage.mode in ["town","village"] and not run.is_empty() and run.hp>0 and stage.can_process()
+		var settlement_ready:bool=stage is Travel and stage.mode in ["town","village","monastery"] and not run.is_empty() and run.hp>0 and stage.can_process()
 		if not suspended and not is_instance_valid(dialog) and (outdoor_ready or settlement_ready) and stage.can_toggle_mount():
 			interaction_ctrl_stage=null
 			if stage.toggle_mount():

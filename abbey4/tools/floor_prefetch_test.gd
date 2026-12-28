@@ -126,8 +126,14 @@ func run()->void:
 	var gate:Dictionary=world.landmarks.filter(func(v):return v.destination=="dungeon")[0]
 	world.player=world.region.valid_arrival(gate.position);world._update_camera()
 	key(KEY_SPACE,true);key(KEY_SPACE,false)
-	var entered:=await wait_floor(demo,0)
-	check(entered,"Actual World Map gate enters the precomputed dungeon")
+	await frame();await frame()
+	var approach_ok:bool=demo.run.location=="monastery" and not demo._in_floor() and demo.run.floors==before_geometry
+	if approach_ok:
+		demo.stage.player=demo.stage.landmarks[0].position
+		demo.stage._update_camera()
+		key(KEY_SPACE,true);key(KEY_SPACE,false)
+	var entered:=await wait_floor(demo,0) if approach_ok else false
+	check(entered,"Actual World Map and monastery entrance gates consume the precomputed dungeon without premature floor visits")
 	if not entered:quit(failures+1);return
 	check(demo.plan_cache.obtain(0)==raw and demo.run.depth==0 and demo.plan_cache.geometry_hits==hits+1,"Real entry consumes prepared geometry and cannot mutate cached raw layout")
 	check(demo.stage.floor_state.get("bandit_fires_initialized",false),"First real entry alone initializes actual prelit camp ledger")

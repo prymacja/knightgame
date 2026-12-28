@@ -222,14 +222,19 @@ func _test() -> void:
 	demo.stage._enter_landmark(demo.stage.landmarks[0])
 	await process_frame
 	await process_frame
-	var load_deadline:=Time.get_ticks_msec()+10000
+	var approach_ok:bool=demo.run.location=="monastery" and not demo._in_floor()
+	if approach_ok:
+		demo.stage.player=demo.stage.landmarks[0].position
+		demo.stage._enter_landmark(demo.stage.landmarks[0])
+		await process_frame
+		await process_frame
+	var load_deadline:=Time.get_ticks_msec()+60000
 	while demo.loading_floor and Time.get_ticks_msec()<load_deadline:
 		await process_frame
-	check(demo.run.location == "floor" and demo.run.depth == 0 and demo.dialog == null, "Embark goes directly to floor 1")
+	check(approach_ok and demo.run.location=="floor" and demo.run.depth==0 and demo.dialog==null,"Embark enters monastery, and its entrance descends to floor 1")
 	demo._interact()
-	check(demo.run.location == "world" and demo.stage.player.distance_to(demo.stage.landmarks[0].position) < 112.,
-		"ascending from floor 1 returns outside the monastery")
-	demo._travel("dungeon")
+	check(demo.run.location=="monastery" and demo.stage.player==demo.stage.landmarks[0].position,"Ascending from floor 1 returns to the monastery doorway")
+	demo._travel("dungeon_entry")
 	await process_frame
 	var dungeon = demo.stage
 	check(_walk(dungeon, dungeon.plan.exit) and dungeon.enemies.all(func(foe): return foe.hp == foe.max_hp), "knight movement follows a connected route without attacking")

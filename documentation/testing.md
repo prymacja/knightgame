@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 346 discovered test scripts, 337 headless-capable and nine graphical-only.
+has 347 discovered test scripts, 338 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -51,6 +51,8 @@ same-run floor removal and run changes, and tests all non-dungeon modes
 with replacement-array invalidation. Compatibility also compares every
 native pigment/material/lit byte with and without a redundant checkpoint
 (the visible independent aim-marker clock is frozen).
+
+`tools/monastery_approach_test.gd` drives the actual World entrance into the authored outdoor Floor 0, checks all twelve wandering lepers, physical entry clearance, failed saves, local resume, the true descent, ascent and exact World return.
 
 `tools/rocket_test.gd` audits the actual equipment registry, native icon and eight headings for both hands during Idle/Walk, real Attack clicks, single physical-item consumption, retained input, exact in-flight disk checkpoint/resume, first enemy contact and obstruction in a real seeded dungeon. Compatibility adds held and in-flight native gameplay captures.
 

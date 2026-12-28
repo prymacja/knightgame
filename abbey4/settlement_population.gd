@@ -221,7 +221,7 @@ static func ordinary_roles(town:bool,dice:RandomNumberGenerator)->Array[String]:
 	while roles.size()<COUNT:roles.append("man" if dice.randf()<.5 else "woman")
 	return roles
 
-func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[],leper_test:=false)->void:
+func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_value:=-1,offers:Array[Dictionary]=[],leper_test:=false,wandering_lepers:=0)->void:
 	var initial_started:=Time.get_ticks_usec()
 	actors.clear()
 	renderers.clear()
@@ -251,6 +251,8 @@ func populate(town:bool,bounds:Rect2,solid:Array[Rect2],player:Vector2,seed_valu
 			var j:=rng.randi_range(0,i)
 			var look:=leper_looks[i];leper_looks[i]=leper_looks[j];leper_looks[j]=look
 		roles.resize(COUNT);roles.fill("leper")
+	elif wandering_lepers>0:
+		roles.resize(wandering_lepers);roles.fill("leper")
 	else:roles=ordinary_roles(town,rng)
 	# Randomize spawn order without using global RNG (game loot/layout streams
 	# must remain independent); guaranteed groups stay present on every entry.

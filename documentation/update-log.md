@@ -2,6 +2,21 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T23:50:26+01:00 — Freeze the independent calendar in exact World zoom frame comparisons
+
+- `abbey4/tools/world_v4.gd`: the actual fixed-60-FPS manual Compatibility audit exposed 133 one-channel ±1-LSB differences between otherwise uniform corresponding world texels; World and Flow were paused while Expedition's day/night clock continued. Freeze and restore that clock only over the two captured frames. The original exact comparisons and complete image sampling remain unchanged; no production renderer, shader or gameplay change.
+
+## 2026-12-28T23:49:19+01:00 — Keep the ruined approach free of incidental town speech
+
+- `abbey4/travel_view.gd`, `tools/monastery_approach_test.gd`, `documentation/world-map.md`: retain wandering lepers and physical contact, but do not transplant the existing Town/Village ambient chatter into the abandoned monastery.
+
+## 2026-12-28T23:48:48+01:00 — Outdoor monastery approach (placeholder Floor 0)
+
+- `abbey4/expedition/expedition.gd`, `travel_view.gd`, `settlement_layout.gd`, `settlement_population.gd`: ordinary World monastery entry opens a local native map with twelve independently randomized wandering Stinky lepers; actual nearby sanctuary interaction descends, ascent returns to the doorway and the path restores exact World coordinates. Retained normal floor seeds/indices, predictive preparation, legacy direct-floor routes, mounts, followers, equipment, local calendar and save/resume.
+- `abbey4/art/settlements/monastery/`, `asset_sources/settlements/runtime_maps/monastery.py`: new data-only local manifest and six native tiles, collapsed versions of existing stone facade/curtain sprites, graveyard, ruined cloister, well, foliage and combat scenery. Static footprint-aligned ground art preserves the two-world-unit pitch.
+- `abbey4/tools/monastery_approach_test.gd`, `world_v4.gd`, `expedition.gd`, `floor_prefetch_test.gd`, `overnight_integration_test.gd`, `test_inventory.json`: real World, local doorway and return controls, twelve residents, physical movement, exact save/reload and failed-save gate, legacy floor return, unchanged prefetch and progression. Focused Godot 4.8 headless 19/19 and actual fixed-60-FPS software Compatibility 22/22; three normal runtime screenshots inspected. Adjacent World, expedition, floor prefetch (27/27), overnight integration (30/30), settlement quick exit (19/19) passed headlessly. Windows hardware and full CI not measured by this local pass.
+- `documentation/world-map.md`, `documentation/dungeon.md`: document the ordinary approach, return, controls, rebuild and save compatibility.
+
 ## 2026-12-28T23:46:50+01:00 — Eliminate repeated checkpoint work and retired packed floor arrays
 
 - `abbey4/expedition/{expedition,floor,run_store}.gd`, `abbey4/throwables.gd`: actual Ctrl exit preserves the departure write and commits the restored World once (retry on failure only); lit vessel-triggered ignition commits with the completed strike rather than prematurely; historical marks reuse their packing in all surface/encounter modes, and slot picker, new run or floor removal release old cache references. Native save format and render path unchanged.

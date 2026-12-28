@@ -23,11 +23,11 @@ static func path_for(mode:String,path:String)->String:
 	return (ROOT+mode+"/"+path).simplify_path()
 
 static func read_raw(mode:String,authored:=false)->Dictionary:
-	if mode not in ["town","village"]:return {}
+	if mode not in ["town","village","monastery"]:return {}
 	var filename:=ROOT+mode+"/layout.json"
 	var value:Variant=JSON.parse_string(FileAccess.get_file_as_string(filename)) if FileAccess.file_exists(filename) else null
 	if not value is Dictionary or not value.get("objects") is Array or not value.get("landmarks") is Array:return {}
-	if authored or verifying_authored():return value
+	if mode=="monastery" or authored or verifying_authored():return value
 	var override:=override_path(mode)
 	if FileAccess.file_exists(override):
 		var edited:Variant=JSON.parse_string(FileAccess.get_file_as_string(override))
@@ -73,7 +73,7 @@ static func rect(values:Variant)->Rect2:
 	return Rect2()
 
 static func read(mode:String)->Dictionary:
-	if mode not in ["town","village"]:return {}
+	if mode not in ["town","village","monastery"]:return {}
 	if manifests.has(mode):return manifests[mode]
 	var value:=read_raw(mode)
 	if value.is_empty():return {}
