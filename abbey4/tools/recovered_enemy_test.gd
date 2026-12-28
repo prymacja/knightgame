@@ -199,7 +199,7 @@ func arena()->void:
 		check(found,"Live thrust interacts with independent native "+id+" silhouette")
 		if found:
 			g._sweep()
-			check(d.hp<=0. and d.mode=="dead" and d.timer==0. and not p.chunks.is_empty(),"New enemy explodes immediately into native pigment fragments on death")
+			check(d.hp<=0. and d.mode=="dead" and d.timer>0. and (not Kind.demon(id) or not d.demon_disperse.is_empty()),"New enemy starts finite native death presentation immediately")
 		g.attack_pose_hold=false
 		g.swing=0.
 		g.enemies.clear()

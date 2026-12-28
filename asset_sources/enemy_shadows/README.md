@@ -53,3 +53,7 @@ The revised hare replaces its 18 canonical tiles in place; the existing doe and 
 ## Basilisk
 
 The approved source supplies 50 canonical tiles in `asset_sources/basilisk/basilisk_tiles.bin`, with matching physical bounds. Pack using `godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- "$PWD/asset_sources/basilisk/shadow-manifest.json"`. This appends 50 tiles at 1,234–1,283 and preserves all 1,234 earlier canonical tiles byte-for-byte. The existing eight-heading rendering binds the exact native pose.
+
+### Supplementary corporeal Fall casters
+
+The original Amphisbaena retains its 92 live-pose slots and exact 1,472 directional live cells. Its original archived rig can be recovered with `git show 4e08491:abbey3d/assets/amphisbaena.glb > /tmp/amphisbaena.glb`. The Godot Compatibility bake `godot --path abbey4 --script res://tools/bake_amphisbaena.gd -- /tmp/amphisbaena.glb --fall-only` appends 12 articulated poses (sixteen headings), necks bending independently, legs folding, physical side roll and exact grounded final placement. Run it against the original pre-Fall atlas pages; the live cell placements and source pixels remain unchanged. The bake emits `amphisbaena-fall.bin` into the OS temporary directory, which `python asset_sources/enemy_shadows/pack_dragon_fall.py /tmp/amphisbaena-fall.bin` voxelizes. The combined death manifest appends each new caster ID without changing prior model IDs, and replaces only the eight revised Basilisk Fall slots (its earlier 42 poses remain exact).

@@ -30,7 +30,7 @@ func run()->void:
 		rig.look.coat=coat
 		for clip:String in Preview.MOTIONS:
 			var grazing:=clip in ["Walk","Graze"]
-			var atlas:=Art.action_texture() if Art.ACTION_ROWS.has(clip) else Art.GRAZING if grazing else Art.COLOR
+			var atlas:=Art.fall_texture() if clip=="Fall" else Art.action_texture() if Art.ACTION_ROWS.has(clip) else Art.GRAZING if grazing else Art.COLOR
 			var base:=atlas.get_image()
 			var row_count:int=Preview.MOTIONS[clip]
 			var offset:=int(Art.ACTION_ROWS[clip]) if Art.ACTION_ROWS.has(clip) else Art.GRAZE_FRAMES if clip=="Walk" else Art.IDLE_FRAMES if clip=="Run" else 0

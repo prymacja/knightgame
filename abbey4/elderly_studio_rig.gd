@@ -4,7 +4,10 @@ extends RefCounted
 # changing camera heading; the default wooden cane uses the right hand.
 # The optional bishop’s crozier may replace it in either hand.
 const ANCHOR:=Vector2i(72,90)
-const MOTIONS:={"Walk":8,"Idle":4,"Sit":1}
+const MOTIONS:={"Walk":8,"Idle":4,"Sit":1,"Fall":8}
+const FallRig=preload("res://iron_rig.gd")
+const Devotion=preload("res://devotional_pose.gd")
+var fall_source:FallRig
 const LongHair=preload("res://long_hair_art.gd")
 const StudioHairBeard=preload("res://studio_hair_beard_art.gd")
 const Headwear=preload("res://elder_headwear_art.gd")
@@ -265,6 +268,12 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	var right:=Vector2(-fore.y,fore.x)
 	var f:=fore*Vector2(1.,.51)
 	var r:=right*Vector2(1.,.51)
+	if clip=="Fall":
+		paint_falling(frame,heading)
+		Devotion.clean_death_fragments(pixels,relief)
+		art.update(pixels)
+		spec.update(relief)
+		return true
 	if clip=="Sit":
 		paint_sitting(fore,right,f,r)
 		art.update(pixels)
@@ -506,3 +515,84 @@ func seated_hands(limbs:Dictionary,center:Vector2,r:Vector2,near:int,skin:Array)
 	for side:int in [-near,near]:
 		segment(Vector2(limbs[side].wrist),center-r*side*.8,.92,skin,FLESH,side!=near)
 	dot(center+Vector2.LEFT*.55,skin[3],FLESH)
+
+# Same grounded fall joints as the short adult, with the old man's
+# forward spine, headwear, beard and fitted coat. The cane is released.
+func paint_falling(frame:int,heading:int)->void:
+	if fall_source==null:fall_source=FallRig.new()
+	var death=fall_source.fall_joints(frame,heading*2,true,true)
+	var fore:Vector2=death.fore
+	var right:Vector2=death.right
+	var f:=fore*Vector2(1.,.51)
+	var r:=right*Vector2(1.,.51)
+	var hip:Vector2=death.hip
+	var shoulder:Vector2=death.torso
+	var neck:Vector2=death.neck+Vector2.DOWN*2.
+	var head:Vector2=death.neck
+	var near:int=death.near
+	var cloth:=ramp(NaturalCloth.finish(look.cloth) if look.garment=="coat" else look.cloth)
+	var under:=ramp(Color("675344"))
+	var skin:=ramp(SKIN[clampi(int(look.skin),0,2)])
+	joints={"clip":"Fall","hip":hip,"head":head,"facing":fore,"right":right,"gait":0.,"cane_planted":false}
+	for side:int in [-near,near]:
+		var leg:Dictionary=death.rest_legs[side]
+		segment(leg.hip,leg.knee,1.8,under,FABRIC,side!=near)
+		segment(leg.knee,leg.ankle,1.38,under,FABRIC,side!=near)
+		segment(leg.ankle,leg.toe,1.25,BOOTS,LEATHER,side!=near)
+		joints["foot_%d"%side]=leg.toe
+		joints["ground_%d"%side]=leg.toe
+		joints["planted_%d"%side]=true
+	# Upper pigment/material are solved independently of the direct
+	# ankle/elbow geometry, allowing native cloth and head to follow
+	# the same physical bend without moving either floor contact.
+	var base_ink:=pixels
+	var base_mat:=relief
+	if death.has("bow"):
+		pixels=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+		relief=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+	var front:Dictionary={}
+	for side:int in [-near,near]:
+		front[side]=right.y*side>.25 or fore.y>.25
+		if not front[side]:
+			var a:Dictionary=death.rest_arms[side]
+			if death.has("bow"):
+				var upper:=pixels
+				var surface_map:=relief
+				pixels=base_ink;relief=base_mat
+				paint_death_arm(a,cloth,skin,true)
+				pixels=upper;relief=surface_map
+			else:paint_death_arm(a,cloth,skin,true)
+	if bishop():bishop_body(hip,shoulder,neck,f,0.,death.rest_t>.5)
+	else:
+		var hem:=hip+Vector2.DOWN*5.
+		for y in range(-2,6):
+			var mid:=hip+Vector2(0,y)+f*.34
+			for x in range(-4,5):
+				if absf(x)>3.7+(float(y)+2.)*.10:continue
+				var tone_index:=2-int(x>1)-int(abs(x)>3)+int(x==-2)-int(posmod(x*11+y*5,17)==0)
+				dot(mid+Vector2(x,0),cloth[clampi(tone_index,0,4)])
+		segment(hip,shoulder,4.,cloth,FABRIC,false,.90)
+		segment(shoulder,neck,2.1,cloth,FABRIC,false,.66)
+		for x in range(-3,4):dot(hip+Vector2(x,-1),BOOTS[2 if x<0 else 1],LEATHER)
+		if fore.y>=-.4:dot(hip+Vector2.UP+f,WOOD[2],LEATHER)
+	segment(neck,head,1.7,skin,FLESH,false,.8)
+	var style:=str(look.get("hairstyle","thinning"))
+	var face:=Vector2.UP if death.has("bow") and float(death.bow.bend)>.65 and fore.y>.3 else fore
+	if LongHair.STYLES.has(style) and not headwear_covers_hair():
+		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),face,style,look.hair_color,0.,shoulder+f*1.75,hip+f*1.35)
+	if not Headwear.covers_face(look):head_plate(head,face,skin)
+	Headwear.paint(self,head,shoulder,face)
+	paint_beard(head,face)
+	if death.has("bow"):
+		Devotion.warp(pixels,relief,ANCHOR,death.bow,false,true)
+		var box:=Rect2i(Vector2i.ZERO,pixels.get_size())
+		base_ink.blit_rect_mask(pixels,pixels,box,Vector2i.ZERO)
+		base_mat.blit_rect_mask(relief,pixels,box,Vector2i.ZERO)
+		pixels=base_ink;relief=base_mat
+	for side:int in [-near,near]:
+		if front[side]:paint_death_arm(death.rest_arms[side],cloth,skin,false)
+
+func paint_death_arm(a:Dictionary,cloth:Array,skin:Array,far:bool)->void:
+	clothing_arm(a.shoulder,a.elbow,a.wrist,cloth,far)
+	var wrist:Vector2=a.wrist
+	segment(wrist,wrist+Vector2.DOWN*.75,.90,skin,FLESH,far)

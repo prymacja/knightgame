@@ -1,0 +1,47 @@
+[
+  {
+    "id": "dragon_fall",
+    "tiles": "creature_tiles/dragon_fall.bin",
+    "bounds": "creature_tiles/dragon_fall.json"
+  },
+  {
+    "id": "hare_fall",
+    "tiles": "../passive_wildlife/hare-fall-shadow.bin",
+    "bounds": "../passive_wildlife/hare-fall-shadow.json"
+  },
+  {
+    "id": "doe_fall",
+    "tiles": "../passive_wildlife/doe-fall-shadow.bin",
+    "bounds": "../passive_wildlife/doe-fall-shadow.json"
+  },
+  {
+    "id": "stag_fall",
+    "tiles": "../passive_wildlife/stag-fall-shadow.bin",
+    "bounds": "../passive_wildlife/stag-fall-shadow.json"
+  },
+  {
+    "id": "crow_fall",
+    "tiles": "../passive_wildlife/crow-fall-shadow.bin",
+    "bounds": "../passive_wildlife/crow-fall-shadow.json"
+  },
+  {
+    "id": "basilisk",
+    "tiles": "../basilisk/basilisk_tiles.bin",
+    "bounds": "../basilisk/basilisk_bounds.json"
+  },
+  {
+    "id": "bear",
+    "tiles": "../woodland_beasts/bear-shadow.bin",
+    "bounds": "../woodland_beasts/bear-shadow.json"
+  },
+  {
+    "id": "boar",
+    "tiles": "../woodland_beasts/boar-shadow.bin",
+    "bounds": "../woodland_beasts/boar-shadow.json"
+  },
+  {
+    "id": "giant_toad",
+    "tiles": "../beasts/giant_toad_shadow.bin",
+    "bounds": "../beasts/giant_toad_shadow.json"
+  }
+]

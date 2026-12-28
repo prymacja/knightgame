@@ -78,6 +78,10 @@ static func compose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dic
 	var look:=selection(gear,appearance)
 	if not look.cloth and not look.armor:return state
 	var page:=str(state.get("page","horse_turn"))
+	var falling:=page=="horse_fall"
+	var cloth_crop:=Rect2i(Vector2i.ZERO,CELL) if falling else CLOTH_CROP
+	var armor_crop:=Rect2i(Vector2i.ZERO,CELL) if falling else ARMOR_CROP
+	var prefix:="fall_" if falling else ""
 	var row:=int(PAGE_OFFSETS.get(page,0))+int(state.region.position.y)/CELL.y
 	var heading:int=state.side
 	var record:=_record(look)
@@ -96,13 +100,13 @@ static func compose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dic
 			front=_source(state.foreground).get_region(native_fore)
 			front_material=_source(state.fore_material).get_region(native_fore)
 		if look.cloth:
-			var cell:=_map("cloth").get_region(Rect2i(Vector2i(heading*CLOTH_CROP.size.x,row*CLOTH_CROP.size.y),CLOTH_CROP.size))
+			var cell:=_map(prefix+"cloth").get_region(Rect2i(Vector2i(heading*cloth_crop.size.x,row*cloth_crop.size.y),cloth_crop.size))
 			var bounds:=cell.get_used_rect()
 			for y in range(bounds.position.y,bounds.end.y):
 				for x in range(bounds.position.x,bounds.end.x):
 					var p:=cell.get_pixel(x,y)
 					if p.a<=0.:continue
-					var at:=Vector2i(x,y)+CLOTH_CROP.position
+					var at:=Vector2i(x,y)+cloth_crop.position
 					var ink:=pigment(look,record,p.g,p.b,p.r*1.6)
 					var cloth_code:=roundi(p.a*255.)-128
 					if heading in [0,4] and (cloth_code&1)!=0:profile_hood[at]=true
@@ -115,13 +119,13 @@ static func compose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dic
 						front.set_pixelv(at,ink if in_front else Color.TRANSPARENT)
 						front_material.set_pixelv(at,FABRIC if in_front else Color.TRANSPARENT)
 		if look.armor:
-			var cell:=_map("armor_over_cloth" if look.cloth else "armor").get_region(Rect2i(Vector2i(heading*ARMOR_CROP.size.x,row*ARMOR_CROP.size.y),ARMOR_CROP.size))
+			var cell:=_map(prefix+("armor_over_cloth" if look.cloth else "armor")).get_region(Rect2i(Vector2i(heading*armor_crop.size.x,row*armor_crop.size.y),armor_crop.size))
 			var bounds:=cell.get_used_rect()
 			for y in range(bounds.position.y,bounds.end.y):
 				for x in range(bounds.position.x,bounds.end.x):
 					var p:=cell.get_pixel(x,y)
 					if p.a<=0.:continue
-					var at:=Vector2i(x,y)+ARMOR_CROP.position
+					var at:=Vector2i(x,y)+armor_crop.position
 					var code:=roundi(p.a*255.)-128
 					profile_hood.erase(at)
 					var response:=STEEL_EDGE if code&1 else STEEL
@@ -142,7 +146,7 @@ static func compose(state:Dictionary,gear:Dictionary,appearance:Dictionary)->Dic
 	result.profile_gear=int(look.cloth)+2*int(look.armor)
 	result.merge(cached,true)
 	result.region=Rect2(Vector2.ZERO,Vector2(CELL));result.fore_region=result.region
-	result.shadow_sheet=_shadow("both" if look.cloth and look.armor else "cloth" if look.cloth else "armor")
+	result.shadow_sheet=_shadow(prefix+("both" if look.cloth and look.armor else "cloth" if look.cloth else "armor"))
 	result.shadow_region=Rect2(Vector2(heading*CELL.x,row*CELL.y),Vector2(CELL))
 	return result
 

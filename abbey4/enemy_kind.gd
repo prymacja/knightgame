@@ -75,6 +75,17 @@ static func restored_health(id:String,record:Dictionary,maximum:float,scale:floa
 	var previous:=float(record.get("balance_max_hp",float(LEGACY_BALANCE_HP.get(family(id),maximum))*scale))
 	return clampf(float(record.get("hp",previous))/maxf(.001,previous),0.,1.)*maximum
 
+# The three apparition families are not physical flesh. The legacy leaper
+# and caster use an empty creature field, distinguished from the dragon
+# by its flag; explicit modern/studio IDs share this identical rule.
+static func demon(id:String)->bool:return id in ["penitent","cantor","small_demon"]
+
+static func demon_actor(d)->bool:
+	return demon(d.creature) or (d.creature.is_empty() and not d.dragon)
+
+static func bleeds(d)->bool:
+	return not demon_actor(d) and d.creature not in ["skeleton","bee_swarm","idol"]
+
 static func passive(id:String)->bool:return id in PASSIVE_IDS
 
 static func wildlife(id:String)->bool:return id in WILDLIFE_IDS

@@ -24,6 +24,15 @@ const ACTION_ROWS:={"Paw":0,"Head shake":16,"Tail flick":28,"Raise":38}
 const ACTION_FPS:={"Paw":12.,"Head shake":15.,"Tail flick":14.,"Raise":9.}
 const CELL:=Vector2i(88,76)
 const ANCHOR:=Vector2i(44,54)
+const FALL_FRAMES:=12
+static var fall_sheet:Texture2D
+static var fall_finish:Texture2D
+static func fall_texture()->Texture2D:
+	if fall_sheet==null:fall_sheet=load("res://art/horse_fall.png")
+	return fall_sheet
+static func fall_material()->Texture2D:
+	if fall_finish==null:fall_finish=load("res://art/horse_fall_spec.png")
+	return fall_finish
 const IDLE_FRAMES:=4
 const RUN_FRAMES:=12
 const GRAZE_FRAMES:=4
@@ -50,7 +59,7 @@ static func normalize_coat(coat:Variant)->String:
 
 static func texture_for(coat:Variant,page:String)->Texture2D:
 	var id:=normalize_coat(coat)
-	var baseline:Texture2D=FORE if page=="horse_turn_fore" else GRAZING if page=="horse_grazing" else action_texture() if page=="horse_idle_actions" else COLOR
+	var baseline:Texture2D=FORE if page=="horse_turn_fore" else GRAZING if page=="horse_grazing" else action_texture() if page=="horse_idle_actions" else fall_texture() if page=="horse_fall" else COLOR
 	if id=="brown":return baseline
 	var key:=page+"_"+id
 	if not coat_atlases.has(key):
@@ -85,6 +94,14 @@ static func action_pose(axis:Vector2,clip:String,frame:int,coat:Variant="brown")
 	standing.action=clip
 	standing.action_frame=frame
 	return standing
+
+## Pose-only collapse for the detached Studio horse. Mounts do not
+## have health or death mechanics in the actual game.
+static func fall_pose(axis:Vector2,frame:int,coat:Variant="brown")->Dictionary:
+	var side:=heading(axis)
+	var row:=clampi(frame,0,FALL_FRAMES-1)
+	var region:=Rect2(Vector2(side*CELL.x,row*CELL.y),Vector2(CELL))
+	return {"page":"horse_fall","side":side,"frame":row,"region":region,"texture":texture_for(coat,"horse_fall"),"material":fall_material(),"shadow_sheet":fall_texture(),"tall_neck":false}
 
 ## Parked horse has no rider or foreground occlusion pass. During the short
 ## strolls use the authored four-beat walking gait, not the mounted gallop.

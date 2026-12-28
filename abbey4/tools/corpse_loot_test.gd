@@ -120,7 +120,7 @@ func run_test()->void:
 	if not stage.floor_state.corpses.has(id): quit(failures+1);return
 	var body:Dictionary=stage.floor_state.corpses[id].duplicate(true)
 	check(not body.loot.is_empty() and stage.dropped_loot().any(func(p):return p.id==id),"Unsearched body exposes loot")
-	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Enemy death record stays loot-only, not a rendered body")
+	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"The persistent reward record stays separate from the render-only native Fall")
 	check(stage.loot_markers(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(m):return m.id==id and m.opacity==1.),"Unlit but unobstructed native loot cue retains full visibility multiplier, even beyond preview distance")
 	var walls=stage.walls.duplicate()
 	var midpoint:Vector2=(stage.player+body.position)*.5
@@ -242,7 +242,7 @@ func run_test()->void:
 		collected=collected and demo.inventory.owns(item) and is_equal_approx(demo.inventory.condition_of(item),expected[item])
 	check(collected,"Newly collected gear retains exact seeded condition")
 	check(not demo.open_cache(body) and not stage.dropped_loot().any(func(p):return p.id==id),"No second reward via stale body object")
-	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched enemy death record remains nonvisual")
+	check(not stage.visible_props(Rect2(body.position-Vector2(50,50),Vector2(100,100))).any(func(p):return p[1].kind=="corpse" and p[1].corpse.id==id),"Searched enemy death record does not become an additional prop")
 	# Exercise the same standalone left Ctrl input for a reachable fixture.
 	check(demo.inventory.move("torch","left_arm"),"Equip starter torch for actual lighting interaction")
 	var lighting_spot:Dictionary={}

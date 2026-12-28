@@ -337,6 +337,10 @@ const DogIdle=preload("res://cynocephalus_art.gd")
 
 static func pose(d,clock:float)->Dictionary:
 	var data:Dictionary=d.bandit_data
+	if d.mode=="dead":
+		var face:Vector2=d.recoil_facing if d.recoil_facing.length_squared()>.01 else data.face
+		var death=preload("res://death_presentation.gd")
+		return {"clip":"Fall","frame":maxi(int(d.death_start_frame),death.human_frame(death.elapsed("bandit",d.timer))),"facing":face,"heading":posmod(roundi(face.angle()*8./TAU),8)}
 	if data.get("idol_worship",false):
 		var face:Vector2=data.face
 		return {"clip":"Prostration","frame":8,"facing":face,"heading":posmod(roundi(face.angle()*8./TAU),8)}
@@ -385,6 +389,10 @@ static func shadow_shape(d,clock:float)->Dictionary:
 	var stance:=0
 	var height:=72.
 	if p.clip=="Prostration":return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":23.,"pose":0}
+	if p.clip=="Fall":
+		height=[66.,50.,43.,42.,40.,28.,14.,8.][int(p.frame)]
+		if bool(d.bandit_data.look.get("cynocephalus",false)):height+=5. if int(p.frame)<5 else 0.
+		return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":height,"pose":-1}
 	if p.clip=="Pray":height=46.
 	elif p.clip=="Walk":stance=1
 	elif p.clip in ["Across","Jab"]:

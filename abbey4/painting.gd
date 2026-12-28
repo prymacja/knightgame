@@ -1,11 +1,13 @@
 extends Node2D
 
 const Aetherial=preload("res://aetherial_art.gd")
+const DemonDispersal=preload("res://demon_dispersal.gd")
 var aetherial_atlas:Dictionary={}
 var aetherial_modular:Dictionary={}
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
+const DeathPose=preload("res://death_presentation.gd")
 
 const REGENT = preload("res://art/regent.png")
 const KNIGHT = preload("res://art/knight.png")
@@ -26,6 +28,8 @@ var poison_visuals:=PoisonVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 var fallen_warrior_textures:Dictionary={}
+var fallen_bodies:Array=[] # presentation-only, bounded to this active scene
+var fallen_body_art:Dictionary={}
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var censer_smoke:=preload("res://censer_smoke.gd").new()
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
@@ -1009,9 +1013,11 @@ func _gore_source(d)->Dictionary:
 		return {"image":human.pixels,"region":human.pixels.get_used_rect()}
 	var tex:Texture2D
 	var region:Rect2i
+	var anchor:=Vector2.ZERO
 	if d.dragon:
 		tex=DRAGON
 		region=dragon_cells[dragon_frame(d)]
+		anchor=dragon_anchors[dragon_frame(d)]
 	elif not d.creature.is_empty():
 		var sheet:=_creature_sheet(d.creature)
 		if sheet.is_empty(): return {}
@@ -1020,7 +1026,9 @@ func _gore_source(d)->Dictionary:
 		var span:Vector2i=sheet.atlas.get_meta("clips")[info.clip]
 		var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
 		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
-		region=sheet.atlas.get_meta("cells")[(span.x+frame)*8+heading]
+		var index:=(span.x+frame)*8+heading
+		region=sheet.atlas.get_meta("cells")[index]
+		anchor=sheet.atlas.get_meta("anchors")[index]
 	else:
 		tex=CHANTER if d.cantor else PENITENT
 		var atlas:Resource=TURNS[tex]
@@ -1029,11 +1037,29 @@ func _gore_source(d)->Dictionary:
 		var sides:int=atlas.get_meta("directions",ATLAS_STRIDE)
 		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
 		var frame:=clampi(floori(float(info.phase)*span.y),0,span.y-1)
-		region=atlas.get_meta("cells")[(span.x+frame)*sides+heading*sides/8]
+		var index:=(span.x+frame)*sides+heading*sides/8
+		region=atlas.get_meta("cells")[index]
+		anchor=atlas.get_meta("anchors")[index]
 	_collect_gore_image(tex)
 	if not gore_source_images.has(tex): gore_source_images[tex]=tex.get_image()
 	var image:Image=gore_source_images[tex]
-	return {"image":image,"region":region}
+	return {"image":image,"region":region,"anchor":anchor}
+
+func begin_demon_dispersal(d)->void:
+	var source:=_gore_source(d)
+	if source.is_empty():return
+	var native:Image=source.image.get_region(source.region)
+	if native.is_compressed():native.decompress()
+	d.demon_disperse=DemonDispersal.prepare(native,source.anchor,hash([d.pos,d.wound_seed]))
+
+func _draw_demon_dispersal(d)->void:
+	if mask_only or d.demon_disperse.is_empty():return
+	var tex:=DemonDispersal.texture_frame(d.demon_disperse,1.-d.timer/DemonDispersal.DURATION)
+	var at:Vector2=d.pos.snapped(Vector2.ONE*2.)-Vector2(d.demon_disperse.anchor)*2.
+	# Use the exact native translucent ink path (same as Aetherial). The
+	# ordinary wall-depth witness is still active, but there is no solid
+	# material receiver or solar shadow for the vapour.
+	draw_texture_rect(tex,Rect2(at,tex.get_size()*2.),false,view_clip_tint(Color(8.,1.,1.,1.)))
 
 func gore_size(d)->float:
 	if d.creature=="small_demon": return .52
@@ -1075,7 +1101,17 @@ func spill_bones(d,axis:Vector2)->void:
 				if (x==0 or x==3) and y==1 or (x==1 or x==2):fragment.set_pixel(x,y,pigment.lightened(.1*(1.-float(y)/3.)))
 		chunks.append({"p":d.pos,"v":axis.rotated(rng.randf_range(-PI,PI))*rng.randf_range(24.,62.),"h":rng.randf_range(8.,34.),"up":rng.randf_range(24.,70.),"r":4.,"t":0.,"color":pigment,"gore":false,"debris":true,"fragment":ImageTexture.create_from_image(fragment),"fragment_region":Rect2(0,0,4,3),"fragment_image":fragment})
 
+# The body is still visible; no exploding skin or clothing fragments.
+# Keep a restrained grounded pool and a few dark impact droplets.
+func death_blood(d,axis:Vector2)->void:
+	var size:=gore_size(d)
+	paving.spill(d.pos,axis.normalized() if not axis.is_zero_approx() else Vector2.RIGHT,false,size*.58)
+	for i in maxi(2,roundi(size*5.)):
+		var v:=axis.rotated(randf_range(-1.9,1.9))*randf_range(24.,80.)
+		sparks.append({"pos":d.pos-Vector2(0,14.*size),"v":v,"t":randf_range(.12,.24),"color":Color("692928"),"gold":false})
+
 func spill_enemy(d,axis:Vector2)->void:
+	if game.EnemyKind.demon_actor(d):return
 	var size:=gore_size(d)
 	var at:Vector2=d.pos
 	var ray:=axis.normalized()
@@ -1365,8 +1401,8 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		poisoned=actor.hp>0. and Poison.active(actor)
 		# Flesh receives a stable native pigment stain. No new atlas,
 		# material tag or emissions; bone and swarms have no body to stain.
-		if actor.creature not in ["skeleton","bee_swarm","bat_swarm","idol"] and actor.max_hp>0.:
-			wound=clampf(1.-actor.hp/actor.max_hp,0.,1.)
+		if game.EnemyKind.bleeds(actor) and actor.creature!="bat_swarm" and actor.max_hp>0.:
+			wound=.48*clampf(1.-actor.hp/actor.max_hp,0.,1.)
 			wound_seed=actor.wound_seed
 	elif tint.a>=1. and (tex==knight.art or tex==KNIGHT or tex==IRON) and game.hp>0.:
 		burning=Burn.active(game)
@@ -1480,6 +1516,65 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	draw_texture_rect_region(DungeonProps.atlas_texture(prop),dest,source,view_clip_tint(Color(1.,1.,0.)))
 	var metadata:=Color(float(index)/255.,1.,.235)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,view_clip_tint(metadata))
+
+# Hold the final native pose on the ground during the active encounter.
+# Original saved loot/death-site ledgers stay authoritative after a return.
+# A prone body is a noninteractive ground decal, not a blocking live actor.
+func remember_fallen_body(d)->void:
+	if game._enemy_sprite(d) in ["bee_swarm","bat_swarm","small_demon","cantor","penitent"]:return
+	if fallen_bodies.size()>=24:
+		fallen_body_art.erase(fallen_bodies.pop_front())
+	fallen_bodies.append(d)
+
+func _final_body_art(d)->Dictionary:
+	if fallen_body_art.has(d):return fallen_body_art[d]
+	var texture:Texture2D
+	var region:Rect2
+	var pivot:Vector2
+	var scale_by:=6. if d.boss_one else 2.
+	if d.creature=="idol":
+		if d.idol_collapse.is_empty():return {}
+		var final:=IdolCollapse.frame(d.idol_collapse,1.)
+		texture=final.ink;region=Rect2(Vector2.ZERO,texture.get_size());pivot=Vector2(IdolCollapse.ANCHOR)
+	elif d.creature=="bandit" or Skeletons.modular(d):
+		var model=Bandits.render(d,game.clock) if d.creature=="bandit" else Skeletons.render(d,game.clock,d.recoil_facing)
+		texture=ImageTexture.create_from_image(model.pixels);region=Rect2(Vector2.ZERO,texture.get_size());pivot=Vector2(model.ANCHOR)
+		# Keep only the final texture, not an entire modular pose cache.
+		d.bandit_rig=null;d.bandit_body=null;d.skeleton_rig=null;d.skeleton_body=null
+	elif d.dragon:
+		var index:=dragon_frame(d)
+		texture=DRAGON;region=Rect2(dragon_cells[index]);pivot=dragon_anchors[index]
+	else:
+		var sheet:=_creature_sheet(d.creature)
+		if sheet.is_empty():return {}
+		var info:=creature_pose(d)
+		var span:Vector2i=sheet.atlas.get_meta("clips")[info.clip]
+		var heading:=posmod(roundi(Vector2(info.facing).angle()*8./TAU),8)
+		var index:=(span.x+span.y-1)*8+heading
+		texture=sheet.texture;region=Rect2(sheet.atlas.get_meta("cells")[index]);pivot=sheet.atlas.get_meta("anchors")[index]
+	var result:Dictionary={"texture":texture,"region":region,"pivot":pivot,"scale":scale_by}
+	fallen_body_art[d]=result
+	return result
+
+func _draw_final_body(d)->void:
+	var posed:=_final_body_art(d)
+	if posed.is_empty():return
+	var region:Rect2=posed.region
+	var pivot:Vector2=posed.pivot
+	var scale_by:float=posed.scale
+	# Same native transform and stable wound pattern as the final animated
+	# frame. Ground-only material and no solid caster after the collapse.
+	# Projected masonry and living entities render above this decal.
+	var dest:=Rect2(Vector2(-pivot.x,-region.size.y),region.size)
+	var pose:=Transform2D(0.,Vector2.ONE*scale_by,0.,(d.pos+Vector2(0.,scale_by*(region.size.y-pivot.y))).snapped(Vector2(2,2)))
+	var ink:=Color.WHITE
+	if game.EnemyKind.bleeds(d):ink.r=16.+float(d.wound_seed)*2.+.48
+	draw_set_transform_matrix(pose)
+	draw_texture_rect_region(posed.texture,dest,region,ink)
+	draw_set_transform(Vector2.ZERO)
+	RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,posed.texture.get_rid(),region,Color(.08 if d.creature=="bandit" else .12,0,.212))
+	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
 
 # Prone bodies are real floor props, not enemy actors (no hitboxes,
 # combat tags, artificial walls or light emitters).
@@ -1618,6 +1713,8 @@ func _draw() -> void:
 	if game.has_method("draw_descent_ground"):
 		game.draw_descent_ground(self)
 	game.throwables.draw_ground(self,view)
+	for body in fallen_bodies:
+		if body.mode=="dead" and body.timer<=0. and view.grow(180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):_draw_final_body(body)
 	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):
 		for prop: Array in game.visible_props(view):
@@ -1672,10 +1769,10 @@ func _draw() -> void:
 		_shade(p,14)
 		objects.append([p, "fire"])
 	for d in game.enemies:
-		if (d.hp<=0. or d.mode=="dead") and not (d.boss_one and d.mode=="dead" and d.timer>0.): continue
+		if (d.hp<=0. or d.mode=="dead") and not DeathPose.visible(d):continue
 		if not view.grow(600. if d.boss_one else 200.).has_point(d.pos) or (radial and not game.settings.highlight_enemies and not game.in_sight(d.pos)):
 			continue
-		if d.creature!="crow" or d.mode!="walk" or not preload("res://crow_flight.gd").airborne(d.stride):_shade(d.pos,d.radius*1.33,(.65 if d.boss_one else Bees.opacity(d)) if d.hp>0. else .65*smoothstep(0.,.8,d.timer))
+		if not (d.mode=="dead" and game.EnemyKind.demon_actor(d)) and (d.creature!="crow" or d.mode!="walk" or not preload("res://crow_flight.gd").airborne(d.stride)):_shade(d.pos,d.radius*1.33,(.65 if d.boss_one else Bees.opacity(d)) if d.hp>0. else .62)
 		if d.pos.y>game.player.y:
 			foreground.append([d.pos,"enemy",d])
 		else:
@@ -1936,7 +2033,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 			if not echo_models.has(heading): echo_models[heading]=Wardrobe.new()
 			model=echo_models[heading]
 		var weapon:String=game.inventory.weapon_item()
-		var riding:bool=game.player_mounted() and model==knight
+		var riding:bool=game.player_mounted() and game.hp>0 and model==knight
 		var mounted:Dictionary=game.horse_pose() if riding else {}
 		# A charging rider stays seated on the actual horse heading;
 		# only the Jab's separately supplied exact aim turns the weapon.
@@ -2013,6 +2110,7 @@ func _hero_self_lamp(foot:Vector2,hand:int,item:String,use_rig:bool) -> Vector4:
 	var native_offset:=Vector2(fore.x*10.+hand*3.,-17.+fore.y*3.)
 	if item=="torch": native_offset.y-=12.
 	if hand==0: native_offset=Vector2(0,-43.)
+	if game.hp<=0.:native_offset.y*=1.-.72*smoothstep(.4,1.56,game.phase_time)
 	var origin:Vector2=knight.self_light_cores.get(hand,native_offset) if use_rig else native_offset
 	var core:Vector2=foot+origin*2.
 	var depth:=5.+fore.y*17. if hand!=0 else 3.
@@ -2058,7 +2156,7 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	var count:=hero_sources.size()
 	var own_extra:=-1
 	if count>0:
-		var center:=foot-Vector2(0,BODY_LIGHT_HEIGHT)
+		var center:=foot-Vector2(0,lerpf(BODY_LIGHT_HEIGHT,10.,smoothstep(.4,1.56,game.phase_time)) if game.hp<=0. else BODY_LIGHT_HEIGHT)
 		carried=Vector4(center.x,center.y,game.player.x,game.player.y)
 		# Retain the energy of a second equipped world light at the same
 		# center. It is not a second self-light; the hero sources own that.
@@ -2150,6 +2248,16 @@ func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 		_cached_atlas_solar(at,state.get("shadow_sheet",HorseArt.GRAZING),state.get("shadow_region",state.region),pose,-Vector2(HorseArt.ANCHOR),10.)
 
 func _draw_knight(p: Vector2) -> void:
+	if game.player_mounted() and game.hp<=0.:
+		var state:Dictionary=game.horse_pose()
+		_draw_horse(game.player,state)
+		# Only the presentation dismounts: revive keeps the actual mount state.
+		var side:=Vector2(-game.mount_heading().y,game.mount_heading().x)
+		var drop:=lerpf(0.,23.,smoothstep(0.,.40,game.phase_time))
+		var ground:Vector2=game.player+side*drop+game.mount_rider_offset()*(1.-smoothstep(0.,.40,game.phase_time))
+		_iron_knight(ground)
+		_bind_lamps(ground)
+		return
 	if game.player_mounted():
 		var state:Dictionary=game.horse_pose()
 		var ground:Vector2=game.player-Vector2(0,game.jump_height())
@@ -2178,7 +2286,7 @@ func _draw_knight(p: Vector2) -> void:
 		_iron_knight(game.player)
 		_bind_lamps(game.player)
 		return
-	if directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy() or game.throwables.active() or game.censer_swing.active():
+	if game.hp<=0. or directional or game.swing>0 or game.attack_pose_hold or game.inventory.lantern_mounted() or game.jump_grounded_busy() or game.throwables.active() or game.censer_swing.active():
 		_iron_knight(p)
 		_bind_lamps(p)
 		return
@@ -2215,7 +2323,7 @@ func _iron_knight(p: Vector2) -> void:
 		facing = Vector2(1.,.43)
 	if game.hp<=0:
 		clip = "Fall"
-		phase = game.phase_time/.63
+		phase = (float(DeathPose.human_frame(game.phase_time))+.01)/8.
 	elif game.throwables.active():
 		clip=game.throwables.pose();phase=game.throwables.progress();facing=game.throwables.axis
 	elif game.censer_swing.active():
@@ -2247,7 +2355,7 @@ func _iron_knight(p: Vector2) -> void:
 	elif game.at_ease_active():
 		clip = "AtEase"
 		phase = 0.
-	if game.attack_pose_hold or game._mace_recoiling() or game._stab_contact_closed():
+	if game.hp>0 and (game.attack_pose_hold or game._mace_recoiling() or game._stab_contact_closed()):
 		facing=game.hold_direction
 	var tint := Color(1.05,1.06,1.09) if game.injury<.7 else Color(1.65,.53,.42)
 	_turn(IRON,p,facing,clip,phase,tint)
@@ -2260,6 +2368,11 @@ func dragon_frame(d) -> int:
 	facing=game.EnemyFacing.presented(d,facing)
 	var side := posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
 	var frame := floori(game.clock*16.)%40
+	if d.mode=="dead" and ATLAS.get_meta("clips",{}).has("Fall"):
+		var span:Vector2i=ATLAS.get_meta("clips").Fall
+		var stride:int=ATLAS.get_meta("directions",ATLAS_STRIDE)
+		var heading:=posmod(roundi(d.recoil_facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
+		return (span.x+clampi(floori(DeathPose.phase("dragon",d.timer)*span.y),0,span.y-1))*stride+heading*stride/DIRECTIONS
 	match d.mode:
 		"walk":
 			frame = 40+floori(fposmod(d.stride/3.34,1.)*20.)
@@ -2279,9 +2392,9 @@ func _draw_dragon(d) -> void:
 	var pivot := dragon_anchors[index]
 	var tint := Color.WHITE
 	var height := 1.
-	if d.mode=="dead":
-		tint.a = smoothstep(.0,.42,d.timer)
-		height = .3+.7*smoothstep(.04,.55,d.timer)
+	if d.mode=="dead" and not ATLAS.get_meta("clips",{}).has("Fall"):
+		# Older imports gracefully settle the original body until the new atlas is present.
+		height=lerpf(1.,.35,DeathPose.phase("dragon",d.timer))
 	# The sheets were tightly packed around each moved silhouette. Register
 	# all poses at the rig's floor origin, not the lowest claw or wing.
 	var foot: Vector2 = d.pos+Vector2(0.,2.*(src.size.y-pivot.y)*height)
@@ -2386,6 +2499,11 @@ func creature_pose(d)->Dictionary:
 	if d.boss_one and game.has_method("boss_intro_pose"):
 		var reveal:Dictionary=game.boss_intro_pose(d)
 		if not reveal.is_empty():return reveal
+	if d.mode=="dead":
+		var death_atlas:=_creature_atlas(d.creature)
+		var motion:="Fall" if death_atlas!=null and death_atlas.get_meta("clips").has("Fall") else "Idle"
+		var axis:Vector2=d.recoil_facing if d.recoil_facing.length_squared()>.01 else d.strike if d.strike.length_squared()>.01 else Vector2(d.facing,0.)
+		return {"clip":motion,"phase":DeathPose.phase(d.creature,d.timer,d.boss_one),"facing":axis}
 	# The authored idle one-shot is purely visual. AI, recoil, attacks
 	# and the dog play/wag behavior keep their existing priority.
 	if AmbientIdle.active(d):
@@ -2461,7 +2579,7 @@ func _draw_bandit(d)->void:
 	var model=Bandits.render(d,game.clock)
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
 	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),model.spec)
-	if mask_only or game.swing>0. or game.attack_pose_hold:
+	if d.hp>0. and (mask_only or game.swing>0. or game.attack_pose_hold):
 		var origin:Vector2=bandit_probe_origin if bandit_probe_origin.is_finite() else game.player
 		var guard_shield:bool=d.mode=="guard" and Bandits.shield(d)!="" and game._guard_ray_distance(d.pos.direction_to(origin),11.,d.bandit_data.face,Bandits.shield(d))>0.
 		var body=Bandits.render(d,game.clock,true,guard_shield)
@@ -2486,7 +2604,7 @@ func _draw_modular_skeleton(d)->void:
 	var model=Skeletons.render(d,game.clock,aim)
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
 	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),model.spec)
-	if mask_only or game.swing>0. or game.attack_pose_hold:
+	if d.hp>0. and (mask_only or game.swing>0. or game.attack_pose_hold):
 		var origin:Vector2=bandit_probe_origin if bandit_probe_origin.is_finite() else game.player
 		var guarded:bool=game._skeleton_blocks(d,origin)
 		var body=Skeletons.render(d,game.clock,aim,true,guarded)
@@ -2510,17 +2628,30 @@ func _draw_toad_tongue(pixel:Dictionary,d)->void:
 		var cast:Vector2=(Vector2(pixel.ground)+game.solar_vector()*float(pixel.height)).snapped(Vector2.ONE*2.)
 		RenderingServer.canvas_item_add_rect(outdoor_shadow_layer.get_canvas_item(),Rect2(cast,Vector2.ONE*2.),Color.WHITE)
 
+const IdolCollapse=preload("res://idol_collapse.gd")
 var idol_texture:Texture2D
 var idol_material:Texture2D
+func _prepare_idol()->void:
+	if idol_texture==null:
+		idol_texture=load("res://art/idol_developer.png")
+		idol_material=load("res://art/idol_developer_spec.png")
+
+func begin_idol_collapse(d)->void:
+	_prepare_idol()
+	d.idol_collapse=IdolCollapse.prepare(idol_texture.get_image(),idol_material.get_image(),hash(d.pos))
+
 func _draw_creature(d)->void:
 	if d.creature=="idol":
-		if idol_texture==null:
-			idol_texture=load("res://art/idol_developer.png")
-			idol_material=load("res://art/idol_developer_spec.png")
+		_prepare_idol()
+		if d.mode=="dead" and not d.idol_collapse.is_empty():
+			var pose:=IdolCollapse.frame(d.idol_collapse,DeathPose.phase("idol",d.timer))
+			var region:=Rect2(Vector2.ZERO,pose.ink.get_size())
+			_pose(d.pos+Vector2(0,2.*(region.size.y-IdolCollapse.ANCHOR.y)),pose.ink,region,IdolCollapse.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),pose.spec)
+			return
 		var region:=Rect2(Vector2.ZERO,idol_texture.get_size())
 		_pose(d.pos+Vector2(0,2.*(region.size.y-63.)),idol_texture,region,28.,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),idol_material)
 		return
-	if (game.EnemyKind.wildlife(d.creature) or Bees.untouchable(d)) and d.hp<=0.:return
+	if Bees.untouchable(d) and d.hp<=0.:return
 	if Skeletons.modular(d):
 		_draw_modular_skeleton(d)
 		return
@@ -2553,8 +2684,11 @@ func _draw_visible_enemy(d)->void:
 	if view_clip_enabled and not game.settings.highlight_enemies:
 		var index:int=game.enemies.find(d)
 		view_clip_slot=index if index>=0 and index<12 else -1
-	_draw_devil(d)
-	burn_visuals.draw_actor(self,d,d.pos)
+	if d.mode=="dead" and game.EnemyKind.demon_actor(d):
+		_draw_demon_dispersal(d)
+	else:
+		_draw_devil(d)
+		burn_visuals.draw_actor(self,d,d.pos)
 	view_clip_slot=-1
 
 func _draw_devil(d) -> void:

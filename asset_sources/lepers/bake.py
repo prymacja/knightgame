@@ -14,6 +14,8 @@ ROOT=Path(__file__).resolve().parents[2]
 OUT=ROOT/'abbey4/art/lepers'
 CELL=(42,48)
 ANCHOR=(21,40)
+FALL_CELL=(52,60)
+FALL_ANCHOR=(26,42)
 COLS=32
 MATERIAL={
     'wool':(5,71,0,255),'patch':(6,76,0,255),'linen':(5,76,8,255),
@@ -65,7 +67,7 @@ class Mesh:
                 k=(i+1)%seg
                 m,col,shade=style(j,i,seg,rings) if style else (mat,base,0)
                 self.quad(rows[j][i],rows[j+1][i],rows[j+1][k],rows[j][k],m,col,shade)
-    def garment(self,shoulder,hip,hem,base,variant,width=1.):
+    def garment(self,shoulder,hip,hem,base,variant,width=1.,axis=None):
         # The roughed skirt has a fixed ankle/ground pivot, not a rescaled
         # standing robe. Eight broad textile panels and diagonal fold planes.
         sections=[(shoulder+v(0,0,.4),4.1*width,2.65),(lerp(hip,shoulder,.52),4.6*width,3.05),(hip,4.0*width,2.85),(hem,4.9*width,3.3)]
@@ -77,7 +79,11 @@ class Mesh:
                 # Fixed alternating ripped points; retain cloth connectivity.
                 tear=((i*5+variant*3)%7)*.48 if ri==3 else 0
                 fold=1.+(.05 if i%2==0 else -.04)
-                points.append(at+v(math.cos(t)*rx*fold, math.sin(t)*ry*fold,tear))
+                if axis is None:points.append(at+v(math.cos(t)*rx*fold, math.sin(t)*ry*fold,tear))
+                else:
+                    axial=unit(axis)
+                    across=unit(np.cross(axial,v(1,0,0)))
+                    points.append(at+v(math.cos(t)*rx*fold,0,0)+across*math.sin(t)*ry*fold+axial*tear)
             rows.append(points)
         for z in range(len(rows)-1):
             for i in range(n):
@@ -98,7 +104,7 @@ class Mesh:
         for i in range(n):
             self.face(shoulder,rows[0][i],rows[0][(i+1)%n],'wool',base)
             self.face(hem,rows[-1][(i+1)%n],rows[-1][i],'wool',base,-.12)
-def build(variant,missing,walking,frame):
+def build(variant,missing,walking,frame,death=False):
     m=Mesh(); style=variant%3; family=variant//3
     wool=rgb(DYES[variant]); skin=rgb(SKINS[variant]); band=rgb(BANDAGES[style]) + 13; boot=rgb(BOOTS)
     phase=math.tau*frame/8 if walking else math.tau*frame/4
@@ -132,7 +138,57 @@ def build(variant,missing,walking,frame):
             m.ellipsoid(foot+v(0,.8,1.08),(1.4,2.15,1.11),'leather',boot)
     # Coordinates are native physical units. A 41-unit adult projects to
     # 36 native pixels, close to the ordinary Wardrobe standing height.
-    if family==2:
+    if death:
+        # A leper keeps the exact amputated anatomy. Upright variants
+        # grip their chest with the surviving arm(s), drop onto their
+        # available knee and slump. Crawlers already near the floor
+        # convulse at their braced shoulder and then lose support.
+        k=[0.,.56,1.,1.,1.,1.,1.,1.][frame]
+        b=[0.,0.,0.,0.,0.,.36,.77,1.][frame]
+        strain=[0.,.5,1.3,-.6,2.4,1.2,.4,0.][frame]
+        if family==2:
+            b=[.04,.12,.17,.04,.30,.56,.81,1.][frame]
+            hip=lerp(v(0,-3.3,5.1),v(0,-2.,3.8),b)
+            shoulder=lerp(v(0,6.2,12.6-strain),v(0,7.8,3.8),b)
+            neck=lerp(v(0,7.1,14.2-strain),v(0,9.7,3.7),b)
+            head=lerp(v(0,8.2,17.1-strain*1.35),v(0,12.2,3.65),b)
+            hem=lerp(v(0,-5.7,3.1),v(0,-6.8,3.2),b)
+            for s in (-1,1):
+                knee=lerp(v(s*2.45,-9.6,1.65),v(s*2.65,-9.5,1.6),b)
+                leg(s,hip+v(s*2.1,-.6,0),knee,None,True)
+                sh=shoulder+v(s*3.,0,-.6)
+                hand=lerp(v(s*5.5,9.3,1.05) if s==-1 else shoulder+v(.5,2.9,-2.1),v(s*5.1,10.6 if s==1 else 4.2,1.05),b)
+                el=lerp(shoulder+v(s*4.9,1.1,-5.4),v(s*5.8,7.6 if s==1 else 5.2,1.8),b)
+                arm(sh,el,hand)
+        else:
+            start_hip=v(.6*missing,-.8,18.) if family==0 else v(0,0,18.)
+            start_sh=v(0,2.9,28.) if family==0 else v(0,.4,29.)
+            start_neck=v(0,4.3,31.) if family==0 else v(0,.7,32.2)
+            start_head=v(0,5.4,35.) if family==0 else v(0,1.1,36.3)
+            hip=lerp(lerp(start_hip,v(0,-1.2,7.4),k),v(0,1.5,3.5),b)
+            shoulder=lerp(lerp(start_sh,v(0,1.6+strain*.45,17.5-strain),k),v(0,11.3,3.7),b)
+            neck=lerp(lerp(start_neck,v(0,3.4+strain*.55,20.5-strain*1.25),k),v(0,13.4,3.8),b)
+            head=lerp(lerp(start_head,v(0,4.4+strain*.65,24.3-strain*1.6),k),v(.7,16.3,3.65),b)
+            hem=lerp(lerp(v(0,-.2,13.2 if family==0 else 9.1),v(0,-2.8,3.3),k),v(0,-7.2,3.),b)
+            for s in (-1,1):
+                stump=family==0 and s==missing
+                knee=lerp(v(s*2.65,1.3,10.),v(s*3.1,3.4,1.65),k)
+                knee=lerp(knee,v(s*2.8,-7.2,1.7),b)
+                foot=lerp(v(s*2.7,0.,0.),v(s*2.65,-7.,0.),k)
+                foot=lerp(foot,v(s*3.7,-16.5,0.),b)
+                leg(s,hip+v(s*2.2,-.25,0),knee,foot,stump)
+                sh=shoulder+v(s*3.45,0,-.65)
+                # The remaining hand reaches the sternum; the other
+                # braces on the belly. As the torso falls, both relax
+                # to separate ground points instead of a praying pose.
+                hand=shoulder+v(-.35 if s==1 or family==1 else -1.35,2.65,-2.5 if s==1 or family==1 else -5.3)
+                hand=lerp(hand,v(s*(4.4 if s==1 else 7.),15.4 if s==1 else 6.0,1.05),b)
+                el=shoulder+v(s*5.3,1.2,-5.3)
+                el=lerp(el,v(s*6.3,11.9 if s==1 else 7.5,1.7),b)
+                arm(sh,el,hand,family==1 and s==missing)
+        axis=lerp(v(0,0,1),unit(shoulder-hip),b)
+        m.garment(shoulder,hip,hem,wool,variant,.98 if family==2 else 1.,axis)
+    elif family==2:
         # Both knees rest behind the lowered pelvis, not invisible feet.
         # Alternate planted arms to drag the body. Upper body is braced up
         # off the ground; the neck counter-rotates so the face aims forward.
@@ -206,6 +262,7 @@ def build(variant,missing,walking,frame):
         if style==1 and not front and j==2:return 'dark',rgb('6d5747'),0
         if style==2 and (j<=1 or j==3 or j==4 and not front):return 'linen',band,(-.08 if j==3 else .07)
         return 'skin',skin,(-.09 if j>=4 else 0)
+    head_start=len(m.tris)
     m.ellipsoid(head,(3.0,2.6,3.65),'skin',skin,seg=12,rings=8,style=head_style)
     # Nose sticks forward, but the mouth and eyelids remain very small.
     m.ellipsoid(head+v(0,2.55,-.45),(.66,.65,.82),'skin',skin*1.07,8,5)
@@ -219,23 +276,37 @@ def build(variant,missing,walking,frame):
                 m.tube(head+v(3.02*math.cos(a),2.65*math.sin(a),.3),head+v(3.02*math.cos(b),2.65*math.sin(b),.3),.24,.24,'dark',rgb('5b4b3b'),5)
         elif style!=2:
             m.ellipsoid(p,(.48,.26,.38),'dark',rgb('634e42'),8,5)
+    if death:
+        # Pitch actual face geometry toward the floor as the spine yields;
+        # use one shallow whole-body yaw on impact, leaving intact and
+        # amputated limbs exactly the same lengths.
+        pitch=-1.24*b
+        X=np.array([[1,0,0],[0,math.cos(pitch),-math.sin(pitch)],[0,math.sin(pitch),math.cos(pitch)]])
+        a=.38*b
+        Z=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
+        for i,(tri,mat,base,shade) in enumerate(m.tris):
+            if i>=head_start:tri=(tri-head)@X.T+head
+            tri=tri@Z.T
+            tri[:,2]=np.maximum(tri[:,2],0.)
+            m.tris[i]=(tri,mat,base,shade)
     # Thin faded parallel wraps on exposed knee and arm already follow
     # their solid linen cuff geometry. Surface marking is part of shading.
     return m
 
 LIGHT=unit(v(-.66,-.32,.81))
-def raster(mesh,heading):
+def raster(mesh,heading,fall=False):
     angle=heading*math.tau/8; f=v(math.cos(angle),math.sin(angle),0); r=v(-math.sin(angle),math.cos(angle),0)
     M=np.array([[r[0],f[0],0],[r[1],f[1],0],[0,0,1]])
     C=np.array([[1,0,0],[0,.51,-.86],[0,.86,.51]])
-    w,h=CELL
+    w,h=FALL_CELL if fall else CELL
+    pivot=FALL_ANCHOR if fall else ANCHOR
     img=np.zeros((h,w,4),dtype=np.uint8); spec=img.copy(); dep=np.full((h,w),-999.)
     for tri,mat,base,shift in mesh.tris:
         world=tri@M.T
         n=unit(np.cross(world[1]-world[0],world[2]-world[0]))
         if n[0]==n[1]==n[2]==0:continue
         pos=world@C.T
-        pos[:,:2]+=ANCHOR
+        pos[:,:2]+=pivot
         # Palette quantization leaves broad, stepped upper-left values.
         # Face entries are wound outward, but two-sided caps use facing normal.
         view=v(0,.86,.51)
@@ -313,4 +384,39 @@ def draw_sheet():
                     cell=Image.fromarray(atlas[y:y+48,x:x+42])
                     preview.paste(cell,(h*42,(variant*2+k)*48),cell)
         preview.resize((preview.width*3,preview.height*3),Image.Resampling.NEAREST).save('/tmp/lepers-preview-%s.png'%side)
-if __name__=='__main__':draw_sheet()
+def bake_fall_group(args):
+    variant,side=args
+    group=variant*2+(side==1) if variant<6 else 12+variant-6
+    print('Baking death',variant,side,flush=True)
+    w,h=FALL_CELL
+    atlas=np.zeros((h*8,w*8,4),dtype=np.uint8)
+    material=atlas.copy()
+    for i in range(8):
+        mesh=build(variant,side,False,i,True)
+        for heading in range(8):
+            ink,mask=raster(mesh,heading,True)
+            y=i*h;x=heading*w
+            atlas[y:y+h,x:x+w]=ink
+            material[y:y+h,x:x+w]=mask
+    return group,atlas,material
+
+def draw_fall_sheet():
+    from concurrent.futures import ProcessPoolExecutor
+    import os
+    w,h=FALL_CELL
+    atlas=np.zeros((h*32,w*32,4),dtype=np.uint8)
+    material=atlas.copy()
+    jobs=[(variant,side) for variant in range(9) for side in ((-1,1) if variant<6 else (1,))]
+    with ProcessPoolExecutor(max_workers=int(os.environ.get('LEPER_BAKE_WORKERS','3'))) as executor:
+        for group,ink,mask in executor.map(bake_fall_group,jobs):
+            y=(group//4)*h*8;x=(group%4)*w*8
+            atlas[y:y+h*8,x:x+w*8]=ink
+            material[y:y+h*8,x:x+w*8]=mask
+    OUT.mkdir(exist_ok=True,parents=True)
+    Image.fromarray(atlas).save(OUT/'leper_fall.png')
+    Image.fromarray(material).save(OUT/'leper_fall_spec.png')
+
+if __name__=='__main__':
+    import sys
+    if '--fall-only' in sys.argv:draw_fall_sheet()
+    else:draw_sheet();draw_fall_sheet()

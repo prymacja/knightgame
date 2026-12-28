@@ -310,7 +310,27 @@ def pose(clip,i):
             v=V((7.65*cos(phi)*math.sqrt(1-u*u),-3+7.35*u,7.25+z+4.85*abs(sin(phi))*math.sqrt(1-u*u)))
             r=rng.uniform(.36,.86)
             ell('Wart '+str(k),v,(r,r*.87,r*.68),'wart' if k%4 else 'wartdark',5,8)
-    if fall:
+    if fall and KIND=='giant_toad':
+        # A toad has no elevated stance to topple like a large mammal.
+        # It sinks onto the abdomen, head drops forward, hind and front
+        # feet extend out asymmetrically as muscular tension releases.
+        settle=[0.,.20,.52,.78,1.,1.,1.,1.][i]
+        for name,(v,f,m) in list(parts.items()):
+            v=v.copy()
+            u=np.clip(v[:,2]/7.,0.,1.)
+            v[:,2]-=2.65*settle*u
+            if name.startswith(('Fore','Hind')):
+                sign=-1. if ' -1' in name else 1.
+                weight=(1.-np.clip(v[:,2]/5.,0.,1.))**1.25
+                v[:,0]+=sign*settle*4.4*weight
+                v[:,1]+=(-4.3 if name.startswith('Hind') else 4.1)*settle*weight
+            elif name.startswith(('Wide flat skull','Snout','Gular sac','Mouth line','Tongue root','Brow dome','Amber eye','Horizontal pupil','Eye catch','Nostril')):
+                v[:,2]-=settle*.9;v[:,1]+=settle*.7
+                if i>=4 and m in ('eye_gold','pupil','tooth'):m='olive'
+            parts[name]=(v,f,m)
+        floor=min(v[:,2].min() for v,_,_ in parts.values())
+        for v,_,_ in parts.values():v[:,2]-=floor
+    elif fall:
         ang=fall*pi*.46
         rot=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
         for name,(v,f,m) in list(parts.items()):

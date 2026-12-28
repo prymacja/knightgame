@@ -14,6 +14,7 @@ const BatSwarm=preload("res://bat_swarm.gd")
 const BeeSwarm=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
 const EnemyFacing=preload("res://enemy_facing.gd")
+const DeathPose=preload("res://death_presentation.gd")
 const Bandits = preload("res://bandit_enemy.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 const BurnStatus=preload("res://burn_status.gd")
@@ -55,6 +56,9 @@ enum Phase { READY, FIGHT, REST, WON, DEAD }
 
 class Devil:
 	var aetherial:=0 # visual-only, Normal by default
+	var demon_disperse:Dictionary={} # transient death vapour, never saved
+	var idol_collapse:Dictionary={} # local stone rubble, never saved
+	var death_start_frame:=0
 	var boss_one:=false # stable Boss-1 instance only; not a species flag
 	var wound_seed:=0
 	var pos: Vector2
@@ -1168,9 +1172,8 @@ func _bind_actor_shadows() -> void:
 	var models:Dictionary=SHADOW_VOXELS.get_meta("models")
 	for i in mini(enemies.size(),MAX_ENEMIES):
 		var d:=enemies[i]
-		# The Boss-1 fall is a visible native animation, so its body
-		# casts the corresponding scaled voxel pose until it disappears.
-		if (d.hp<=0. or d.mode=="dead") and not (d.boss_one and d.mode=="dead" and d.timer>0.): continue
+		## Defeated physical actors cast the matching native Fall pose.
+		if (d.hp<=0. or d.mode=="dead") and (not DeathPose.visible(d) or EnemyKind.demon_actor(d)):continue
 		var kind:=EnemyKind.family(_enemy_sprite(d))
 		var center:Vector2=d.pos.snapped(Vector2(2,2))
 		if kind=="bandit":
@@ -1187,16 +1190,21 @@ func _bind_actor_shadows() -> void:
 			poses[i]=int(shape.pose)
 		elif kind=="idol":
 			bodies[i]=Vector4(center.x,center.y,16.,34.)
-			axes[i]=Vector4(0.,1.,0.,128.)
+			axes[i]=Vector4(0.,1.,0.,lerpf(128.,12.,DeathPose.phase("idol",d.timer)) if d.mode=="dead" else 128.)
 			poses[i]=0
 		elif kind in ["small_demon","skeleton"]:
 			bodies[i]=Vector4(center.x,center.y,d.radius*.95,d.radius*.95)
 			var tall:=42. if kind=="small_demon" else (lerpf(7.,76.,1.-d.timer/1.4) if d.mode=="reanimate" else 76.)
+			if d.mode=="dead":tall=lerpf(tall,8.,DeathPose.phase(kind,d.timer))
 			axes[i]=Vector4(1,0,0,tall)
 			poses[i]=-1
 		else:
 			var info:Dictionary=painting.enemy_shadow_pose(d)
-			if AmbientIdle.SHADOW_START.has(kind) and not info.is_empty() and int(info.frame)>=int(AmbientIdle.SHADOW_START[kind]):
+			if kind in ["hare","doe","stag","crow","dragon"] and d.mode=="dead" and not info.is_empty() and models.has(kind+"_fall"):
+				var atlas:Resource=painting.ATLAS if kind=="dragon" else painting._creature_atlas(kind)
+				info.frame-=int(atlas.get_meta("clips").Fall.x)
+				kind+="_fall"
+			elif AmbientIdle.SHADOW_START.has(kind) and not info.is_empty() and int(info.frame)>=int(AmbientIdle.SHADOW_START[kind]):
 				info.frame=int(info.frame)-int(AmbientIdle.SHADOW_START[kind]);kind+="_idle"
 			elif kind in ["wolf","dog"] and not info.is_empty() and int(info.frame)>=44:
 				kind+="_actions";info.frame=int(info.frame)-44
@@ -1375,7 +1383,9 @@ func cancel_mounted_charge()->void:pass
 func mount_rider_offset()->Vector2:return Vector2.ZERO
 func mount_heading()->Vector2:return direction.normalized()
 func horse_pose()->Dictionary:return {}
-func player_combat_foot()->Vector2:return player-Vector2(0,jump_height())+mount_rider_offset()
+func player_combat_foot()->Vector2:
+	var lift:=jump_height()*(1.-smoothstep(0.,.28,phase_time)) if hp<=0. else jump_height()
+	return player-Vector2(0,lift)+mount_rider_offset()
 func player_attack_speed_multiplier()->float:return 1.
 func _movement_velocity(movement:Vector2,speed:float,dt:float)->Vector2:
 	return velocity.move_toward(movement*speed,1300.*dt)
@@ -1398,6 +1408,9 @@ func _physics_process(dt: float) -> void:
 	if incense!=null:incense.tick(dt)
 	_advance_quick_loadout(dt)
 
+func death_reveal_active()->bool:
+	return phase==Phase.DEAD and not paused and phase_time<DeathPose.HUMAN_ANIMATION
+
 func _combat_step(dt:float)->void:
 	tap_left = maxf(0.,tap_left-dt)
 	bash_tap_left=maxf(0.,bash_tap_left-dt)
@@ -1411,6 +1424,9 @@ func _combat_step(dt:float)->void:
 	eruption_time = maxf(0,eruption_time-dt)
 	painting.advance(dt)
 	if phase in [Phase.WON, Phase.DEAD]:
+		if follower_party!=null:follower_party.advance_deaths(dt)
+		for d in enemies:
+			if DeathPose.visible(d):_devil(d,dt)
 		throwables.clear_aim()
 		censer_swing.clear()
 		return
@@ -2055,7 +2071,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 				break
 			continue
 		var axis:=thrust_axis if cut==Cut.THRUST else (offset.normalized()*.65+Vector2(-direction.y,direction.x)*(.75 if cut%2==0 else -.75)).normalized()
-		if d.hp>0. and d.creature not in ["skeleton","bee_swarm","idol"]: painting.bleed(d.pos,1.,true)
+		if d.hp>0. and EnemyKind.bleeds(d): painting.bleed(d.pos,1.,true)
 		d.hurt = 0.12
 		var force: float = 304.*settings.stab_push if cut==Cut.THRUST else 165.*settings.slash_push
 		if weapon=="spear":
@@ -2094,7 +2110,7 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			d.mode = "stagger"
 			d.timer = STAB_LODGED_SECONDS+.19 if physical_stab else .19
 			d.stagger_time = d.timer
-		if d.hp>0. and d.creature not in ["skeleton","bee_swarm","idol"]:painting.burst(d.pos-Vector2(0,22),axis,false)
+		if d.hp>0. and EnemyKind.bleeds(d):painting.burst(d.pos-Vector2(0,22),axis,false)
 		if physical_stab and applied_damage>0.:
 			_lodge_stab()
 			break
@@ -2138,7 +2154,7 @@ func apply_rocket_hit(d:Devil,origin:Vector2,axis:Vector2,point:Vector2)->void:
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
-		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.bleed(d.pos,1.,true)
+		if EnemyKind.bleeds(d):painting.bleed(d.pos,1.,true)
 		if d.mode not in ["wind","lunge","chant","reanimate","dormant","stagger"] and d.landing_time<=0. and not EnemyTactics.wounded_toad_in_air(d):
 			_capture_creature_recoil(d)
 			d.mode="stagger"
@@ -2183,13 +2199,13 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 	if d.hp<=0.:
 		_finish_enemy_death(d,axis)
 	else:
-		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.bleed(d.pos,1.,true)
+		if EnemyKind.bleeds(d):painting.bleed(d.pos,1.,true)
 		if not committed and not EnemyTactics.wounded_toad_in_air(d) and d.landing_time<=0. and d.mode!="stagger":
 			_capture_creature_recoil(d)
 			d.mode="stagger"
 			d.timer=.19
 			d.stagger_time=d.timer
-		if d.creature not in ["skeleton","bee_swarm","idol"]:painting.burst(d.pos-Vector2(0,22),axis,false)
+		if EnemyKind.bleeds(d):painting.burst(d.pos-Vector2(0,22),axis,false)
 	if weapon=="mace":painting.impact_sparks(painting.follower_contact_point,axis,9)
 
 func _capture_creature_recoil(d:Devil)->void:
@@ -2200,8 +2216,22 @@ func _capture_creature_recoil(d:Devil)->void:
 		d.bear_followup=false
 		d.bear_rear_interrupted=str(pose.clip)=="Strike" and float(pose.phase)>=.20 and float(pose.phase)<10./12.
 
-# Death presents a single native-pigment burst before the actor disappears.
-# The separate reward hook persists loot without storing another actor.
+# Use the actual presented bearing even for passive creatures, legacy dragons,
+# seated cultists and modular skeletons. Never retarget a falling actor.
+func _capture_death_heading(d:Devil)->void:
+	if d.creature=="idol":return
+	var pose:Dictionary
+	if Skeletons.modular(d):pose=Skeletons.pose(d,clock,_enemy_target_point(d)-d.pos)
+	elif d.creature=="bandit":pose=Bandits.pose(d,clock)
+	elif d.dragon:pose=painting.enemy_shadow_pose(d)
+	elif d.creature.is_empty():pose=painting.turning_enemy_pose(d)
+	else:pose=painting.creature_pose(d)
+	var face:Vector2=pose.get("facing",Vector2.from_angle(float(pose.get("heading",0))*TAU/8.))
+	if face.length_squared()<.01:face=Vector2(d.facing,0.)
+	d.recoil_facing=face.normalized()
+
+# A kill ends physical combat immediately. The native collapse plays
+# independently before the old death-site/loot presentation takes over.
 func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	if d.mode=="dead": return
 	if BeeSwarm.untouchable(d):
@@ -2209,16 +2239,26 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 		return
 	BurnStatus.clear(d)
 	PoisonStatus.clear(d)
-	_capture_creature_recoil(d)
-	if d.creature=="skeleton":painting.spill_bones(d,axis)
-	elif d.creature not in ["bee_swarm","idol"]:painting.spill_enemy(d,axis)
+	_capture_death_heading(d)
+	if d.creature=="bandit":
+		if d.bandit_data.get("idol_worship",false):d.death_start_frame=6
+		elif d.mode in ["beg","helpless"] or (d.bandit_data.get("camp_wait",false) and d.bandit_data.get("camp_pose","") in ["Sit","SitLute"]):d.death_start_frame=2
+	if EnemyKind.demon_actor(d):painting.begin_demon_dispersal(d)
+	elif d.creature=="idol":painting.begin_idol_collapse(d)
+	elif d.creature=="skeleton":painting.spill_bones(d,axis)
+	elif EnemyKind.bleeds(d) and d.creature!="bat_swarm":painting.death_blood(d,axis)
 	if d.creature=="bandit":painting.release_bandit_masks(d)
 	if Skeletons.modular(d):painting.release_skeleton_masks(d)
 	d.mode="dead"
 	if is_inside_tree():
 		get_tree().call_group("soundscape","creature",self,d,true)
-	d.timer=.8 if d.boss_one else 0.
+	d.timer=preload("res://demon_dispersal.gd").DURATION if EnemyKind.demon_actor(d) else DeathPose.duration(_enemy_sprite(d),d.boss_one)
 	d.velocity=Vector2.ZERO
+	d.landing_slide=Vector2.ZERO
+	d.landing_time=0.
+	d.idle_action_clip=""
+	d.hp=0.
+	painting.remember_fallen_body(d)
 	_enemy_killed(d,axis)
 
 # Arena retains its original immediate kill reward; expedition overrides
@@ -2557,6 +2597,10 @@ func _observe_leap_speed(d:Devil,from:Vector2,dt:float)->void:
 	d.leap_speed=maxf(maxf(0.,d.leap_speed-dt*GroundDust.LEAP_MEMORY_DECEL),speed)
 
 func _devil(d: Devil, dt: float) -> void:
+	if d.mode=="dead" or d.hp<=0.:
+		d.timer=maxf(0.,d.timer-dt)
+		if d.timer<=0.:d.demon_disperse.clear()
+		return
 	var airborne:=_leap_airborne(d)
 	_devil_step(d,dt)
 	if d.hp>0.:
@@ -3083,7 +3127,7 @@ func _skeleton_blocks(d:Devil,origin:Vector2)->bool:
 	return d.creature=="skeleton" and (not Skeletons.modular(d) or Skeletons.shield(d)!="") and d.mode=="guard" and d.timer<.43 and d.timer>.085 and d.strike.dot((origin-d.pos).normalized())>.45
 
 func _enemy_bleed_move(d:Devil,before:Vector2)->void:
-	if d.creature in ["skeleton","bee_swarm","idol"]:return
+	if not EnemyKind.bleeds(d):return
 	var damage := clampf(1.-d.hp/d.max_hp, 0., 1.)
 	if damage>0.:
 		d.bleed_distance=_trail(before,d.pos,d.bleed_distance,damage)

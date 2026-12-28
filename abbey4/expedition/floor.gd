@@ -249,7 +249,8 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	corpse_sites.clear()
 	# A claimed or empty loot record is still a known death location.
 	for corpse:Dictionary in floor_state.corpses.values():
-		_remember_death_site(str(corpse.get("source_enemy","")),corpse.position,true)
+		if not EnemyKind.demon(str(corpse.get("sprite",""))) and corpse.get("kind")!="demon":
+			_remember_death_site(str(corpse.get("source_enemy","")),corpse.position,true)
 	for source:Dictionary in plan.enemies+floor_state.spawned_enemies:
 		enemy_source_by_id[source.id]=source
 		var old:Dictionary=floor_state.enemies.get(source.id,{})
@@ -1143,7 +1144,8 @@ func _remember_death_site(enemy_id:String,at:Vector2,old:bool)->void:
 func _remember_corpse(source:Dictionary,at:Vector2,axis:Vector2,legacy:=false)->void:
 	# A disappearing hive cloud is neither a slain animal nor a corpse site.
 	if source.get("sprite","") in ["bee_swarm","idol"]:return
-	_remember_death_site(source.id,at,legacy)
+	if not EnemyKind.demon(str(source.get("sprite",""))) and source.get("kind")!="demon":
+		_remember_death_site(source.id,at,legacy)
 	var id:String="corpse_"+source.id
 	if floor_state.corpses.has(id): return
 	var corpse:=CorpseLoot.record(source,at,axis,floor_seed(),depth,legacy)
@@ -1159,7 +1161,7 @@ func _drake_fall_axis(foe:Devil)->Vector2:
 func _enemy_killed(foe:Devil,axis:Vector2)->void:
 	for id:String in actor_by_id:
 		if actor_by_id[id]==foe:
-			var fall_axis:=axis
+			var fall_axis:=foe.recoil_facing if foe.recoil_facing.length_squared()>.01 else axis
 			if foe.creature=="drake":
 				fall_axis=_drake_fall_axis(foe)
 				foe.recoil_facing=fall_axis.normalized()
@@ -1673,6 +1675,9 @@ func wolf_pack_requires_discovery()->bool:
 
 func _devil(foe: Devil, dt: float) -> void:
 	if boss_intro_active():return
+	if foe.hp<=0. or foe.mode=="dead":
+		super._devil(foe,dt)
+		return
 	if is_boss_two() and (foe.creature=="idol" or foe.bandit_data.get("idol_worship",false)):
 		foe.velocity=Vector2.ZERO
 		foe.landing_slide=Vector2.ZERO

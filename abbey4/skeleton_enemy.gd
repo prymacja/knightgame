@@ -138,7 +138,8 @@ static func pose(d,clock:float,aim:Vector2)->Dictionary:
 		"stagger":frame=2
 		"dead":
 			clip="Fall"
-			frame=7
+			frame=clampi(floori(preload("res://death_presentation.gd").phase("skeleton",d.timer)*8.),0,7)
+			if d.recoil_facing.length_squared()>.01:facing=d.recoil_facing
 	return {"clip":clip,"frame":frame,"facing":facing,"heading":posmod(roundi(facing.angle()*8./TAU),8)}
 
 static func render(d,clock:float,aim:Vector2,body_only:=false,guard_shield:=false):
@@ -158,6 +159,7 @@ static func shadow_shape(d,clock:float,aim:Vector2)->Dictionary:
 	var stance:=1 if p.clip=="Walk" else 2 if p.clip in ["Across","Jab"] else 3 if p.clip=="Guard" else 0
 	var height:=72.
 	if p.clip=="Reanimate":height=lerpf(9.,72.,smoothstep(0.,1.,float(p.frame)/13.))
+	if p.clip=="Fall":return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":lerpf(72.,8.,float(p.frame)/7.),"pose":-1}
 	var side:=0
 	if shield(d)!="":side=2 if bool(d.skeleton_data.left) else 1
 	return {"face":Vector2.from_angle(float(p.heading)*TAU/8.),"height":height,"pose":-14-stance-4*side}

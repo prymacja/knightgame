@@ -26,7 +26,7 @@ func _initialize():
 	var beast = g.enemies[0]
 	var sheet = g.painting
 	var atlas := Rect2i(Vector2i.ZERO,sheet.DRAGON.get_size())
-	var valid: bool = sheet.dragon_cells.size()==1472 and sheet.dragon_anchors.size()==1472
+	var valid: bool = sheet.dragon_cells.size()==1664 and sheet.dragon_anchors.size()==1664
 	for cell in sheet.dragon_cells:
 		valid = valid and cell.has_area() and atlas.encloses(cell)
 	check(valid,"all 92 poses in 16 directions fit in the atlas")

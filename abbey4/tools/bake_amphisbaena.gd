@@ -2,6 +2,7 @@ extends SceneTree
 # Run from Abbey4 with the archived GLB on a real renderer. Writes the two runtime
 # textures into abbey4. No Blender or 3D resources are loaded by the 2D game.
 const Poses = preload("res://tools/shadow_archive_poses.gd")
+const FallPose = preload("res://tools/amphisbaena_fall_pose.gd")
 var actors: Array[Node3D] = []
 const CELL := 128
 const SIDES := 16
@@ -29,8 +30,18 @@ func _initialize():
 	for node in original.find_children("*","Node",true,false):node.owner=original
 	scene.pack(original)
 	original.free()
-	var clips: Dictionary = Poses.CLIPS[kind]
+	var fall_only:bool="--fall-only" in args
+	var clips: Dictionary = {"Fall":FallPose.FRAMES} if fall_only else Poses.CLIPS[kind]
 	var offsets := {}
+	var frame := 0
+	var old_atlas:Resource
+	if fall_only:
+		old_atlas=load("res://art/amphisbaena.tres")
+		offsets=old_atlas.get_meta("clips").duplicate()
+		assert(not offsets.has("Fall"),"Use original history pages for a Fall-only bake")
+		cells.assign(old_atlas.get_meta("cells"))
+		anchors=old_atlas.get_meta("anchors")
+		frame=92
 	var space := World3D.new()
 	for i in 2:
 		var view := SubViewport.new()
@@ -54,6 +65,11 @@ func _initialize():
 		camera.current = true
 		views.append(view)
 		sheets.append(Image.create_empty(2048,4096,false,Image.FORMAT_RGBA8))
+		if fall_only:
+			var old:=Image.load_from_file(ProjectSettings.globalize_path("res://art/amphisbaena"+("_spec" if i else "")+".png"))
+			bottom=old.get_height()+1
+			cursor=Vector2i(1,bottom+1)
+			sheets[i].blit_rect(old,Rect2i(Vector2i.ZERO,old.get_size()),Vector2i.ZERO)
 	var group := Node3D.new()
 	group.scale = Vector3(1.,sqrt(2.),sqrt(2.))
 	views[0].add_child(group)
@@ -110,13 +126,20 @@ void fragment() {
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
 			mesh.material_override = paint
 	await process_frame
-	var frame := 0
+	var shadow:FileAccess
+	if fall_only:shadow=FileAccess.open(OS.get_temp_dir().path_join("amphisbaena-fall.bin"),FileAccess.WRITE)
 	for clip in clips:
 		offsets[clip] = Vector2i(frame,clips[clip])
 		for i in clips[clip]:
 			await process_frame
 			for side in SIDES:
-				Poses.set_pose(actors[side],kind,clip,i,TAU*side/SIDES)
+				if fall_only:FallPose.set_pose(actors[side],i,TAU*side/SIDES)
+				else:Poses.set_pose(actors[side],kind,clip,i,TAU*side/SIDES)
+			if fall_only:
+				var triangles:=FallPose.vertices(actors[0])
+				shadow.store_32(triangles.size())
+				for v in triangles:
+					shadow.store_float(v.x*30.);shadow.store_float(v.z*30.);shadow.store_float(v.y*30.)
 			await RenderingServer.frame_post_draw
 			var pigment := views[0].get_texture().get_image()
 			var surface := views[1].get_texture().get_image()
@@ -125,6 +148,9 @@ void fragment() {
 			for side in SIDES:
 				var src := Rect2i(Vector2i(cell_origin(side,4)),Vector2i.ONE*CELL)
 				var crop := pigment.get_region(src).get_used_rect()
+				if fall_only and i==0:
+					var old_region:Rect2i=cells[side]
+					crop=Rect2i(Vector2i(PIVOT-anchors[side]),old_region.size)
 				if not crop.has_area() or not Rect2i(1,1,CELL-2,CELL-2).encloses(crop):
 					push_error("Missing or clipped pose %d, direction %d" % [frame,side])
 					quit(1)
@@ -136,13 +162,16 @@ void fragment() {
 				crop.position += src.position
 				var sprite := pigment.get_region(crop)
 				var spec := surface.get_region(crop)
-				woodcut(sprite,spec,crop.position)
+				if fall_only and i==0:
+					sprite=sheets[0].get_region(cells[side]);spec=sheets[1].get_region(cells[side])
+				else:woodcut(sprite,spec,crop.position)
 				sheets[0].blit_rect(sprite,Rect2i(Vector2i.ZERO,crop.size),cursor)
 				sheets[1].blit_rect(spec,Rect2i(Vector2i.ZERO,crop.size),cursor)
 				cursor.x += crop.size.x+2
 				bottom=maxi(bottom,cursor.y+crop.size.y+1)
 			frame += 1
 		print("Baked ",clip," through frame ",frame)
+	if fall_only:shadow.close()
 	var dest := ProjectSettings.globalize_path("res://").path_join("art/").simplify_path()
 	if bottom>4096:
 		push_error("Atlas exceeds page size")

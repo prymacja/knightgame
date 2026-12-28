@@ -1,0 +1,22 @@
+[
+  {
+    "id": "hare_fall",
+    "tiles": "hare-fall-shadow.bin",
+    "bounds": "hare-fall-shadow.json"
+  },
+  {
+    "id": "doe_fall",
+    "tiles": "doe-fall-shadow.bin",
+    "bounds": "doe-fall-shadow.json"
+  },
+  {
+    "id": "stag_fall",
+    "tiles": "stag-fall-shadow.bin",
+    "bounds": "stag-fall-shadow.json"
+  },
+  {
+    "id": "crow_fall",
+    "tiles": "crow-fall-shadow.bin",
+    "bounds": "crow-fall-shadow.json"
+  }
+]

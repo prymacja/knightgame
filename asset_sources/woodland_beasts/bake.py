@@ -269,13 +269,48 @@ def rig(kind,clip,i):
                 for k in (-1,1):
                     E(key+' cloven '+str(k),foot+V((k*.57,.30,0)),(.64,1.15,.88),'hoof',6,10)
     if fall:
-        angle=fall*pi*.50; c,s=cos(angle),sin(angle)
+        # Weight buckles first through the forepaws, then the back hips.
+        # Fold the articulated legs under the trunk instead of rotating a
+        # stiff standing animal like a plank. Head and tusks relax forward.
+        fold=[0.,.30,.72,1.,1.,1.,1.,1.,1.,1.][i]
+        roll=[0.,0.,.05,.27,.54,.81,1.02,1.,1.,1.][i]
+        foredrop=(5.8 if bear else 4.2)*fold
+        hinddrop=(3.9 if bear else 3.2)*fold
+        angle=roll*pi*.48; c,s=cos(angle),sin(angle)
         mat=np.array([[c,0,s],[0,1,0],[-s,0,c]])
         transformed={}
-        for name,(v,f,m) in parts.items(): transformed[name]=(v@mat.T,f,m)
+        for name,(v,f,m) in parts.items():
+            v=v.copy()
+            if name.startswith(('Fore','Hind')):
+                fore=name.startswith('Fore');sign=-1 if name.split(' ')[0].endswith('-1') else 1
+                hip=16. if bear and fore else 14.5 if bear else 12.2 if fore else 10.1
+                u=np.clip(v[:,2]/hip,0.,1.)
+                v[:,2]-=(foredrop if fore else hinddrop)*u
+                # The near paw retracts beneath its shoulder; the far
+                # pair folds slightly ahead for an asymmetric resting form.
+                v[:,1]+=(-4.3 if fore else 3.6)*(1.-u)**1.15*fold*(1. if sign>0 else .70)
+                v[:,0]-=sign*(1.-u)*fold*(2.0 if bear else 1.45)
+                # Preserve extended limb length on the ground after the
+                # side roll: the paws lie beside the barrel, never hidden
+                # as if the animal were still crouched on four feet.
+                v[:,2]-=(1.-u)**1.1*roll*(5.8 if bear else 3.8)*(1. if sign>0 else .7)
+                v[:,1]+=(1.-u)*roll*(2.6 if fore and sign>0 else -2.5 if not fore and sign<0 else 0.)
+            else:
+                front=np.clip((v[:,1]+10.)/18.,0.,1.)
+                v[:,2]-=hinddrop+(foredrop-hinddrop)*front
+                if name.startswith(('Head','Muzzle','Nose','Lower jaw','Mouth','Ear ','Small eye','Brow ','Wedge head','Sloping snout','Nasal disc','Pointed ear','Upturned tusk','Neck')):
+                    root=V((0.,13.2,19.4-foredrop)) if bear else V((0.,11.,11.-foredrop))
+                    bend=pitch((-0.57 if bear else -.47)*fold)
+                    q=(v-root)@bend.T+root
+                    weight=np.clip((v[:,1]-root[1]+1.)/5.,0.,1.) if name=='Neck' else np.ones(len(v))
+                    v+=(q-v)*weight[:,None]
+            pivot=V((0.,0.,(15.8 if bear else 10.9)-(foredrop+hinddrop)*.5))
+            v=(v-pivot)@mat.T+pivot
+            if m=='eye' and i>=6:m='nose'
+            transformed[name]=(v,f,m)
         floor=min(v[:,2].min() for v,_,_ in transformed.values())
         for name,(v,f,m) in transformed.items():
-            v[:,2]-=floor; v[:,0]-=fall*(13 if bear else 9)
+            v[:,2]-=floor;v[:,0]+=roll*(3.3 if bear else 2.7)
         parts=transformed
     return parts
 

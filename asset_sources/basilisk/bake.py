@@ -28,7 +28,7 @@ def pose(kind,clip,i):
     walk=clip=='Walk'
     attack=clip=='Strike'
     flinch=clip=='Recoil'
-    fall=smooth(i/7) if clip=='Fall' else 0
+    fall=[0,.18,.46,.74,.96,1.,1.,1.][i] if clip=='Fall' else 0
     reach=[0,0,0,0,0,0,.14,.67,1,.91,.62,.34,.15,.06,.02,0][i] if attack else 0
     wind=sin(pi*i/8)**2 if attack and i<8 else 0
     kick=[0,.75,1,.68,.22,0][i] if flinch else 0
@@ -38,7 +38,9 @@ def pose(kind,clip,i):
           if attack else .35*kick)
     wave=phase if walk or clip=='Idle' else 0
     bob=(1-cos(2*wave))*.52 if walk else .48*sin(wave)
-    lift=bob+1.6*wind-3*reach-2*kick
+    lift=bob+1.6*wind-3*reach-2*kick-7*fall
+    if clip=='Fall':
+        flare=.19*sin(pi*fall);gape=.27*sin(pi*fall)+.10*fall
     sway=1.1*sin(wave) if walk else 0
     def pipe(name,pts,r,mat,n=7,ratio=1):
         p[name]=tube(V(pts),r,np.array(r)*ratio,mat,n)
@@ -56,7 +58,9 @@ def pose(kind,clip,i):
     hip=V((sway,0,16+lift))
     chest=hip+V((0,5+3*reach,5))
     head=V((sway*.5,10+17*reach-5*wind-6*kick+(sin(2*wave)*1.3 if walk else 0),
-            42+lift-19*reach+1.4*wind-2*kick))
+            42+lift-19*reach+1.4*wind-2*kick-24*fall))
+    # The long neck loses support before the torso rolls onto its flank.
+    head[1]+=16*fall
     # Tail rings lead continuously into breast and recurved neck.
     spine=[]; widths=[]; heights=[]
     for j in range(32,-1,-1):
@@ -106,10 +110,12 @@ def pose(kind,clip,i):
             p[label+key]=ell(H(y,z,x*sign),(r*.7,r,r),mat,8,4)
         p['Wattle'+key]=ell(H(4,-5.1,sign*1.35),(1.2,1.5,3.2),'web',8,5)
         step=wave+(pi if sign<0 else 0)
-        foot=V((sign*4,1+(5*cos(step) if walk else sign*1.6),.95+(4*max(0,sin(step)) if walk else 0)))
+        foot=V((sign*(4+2*fall),1+(5*cos(step) if walk else sign*1.6)-4*fall,.95+(4*max(0,sin(step)) if walk else 0)))
         thigh=hip+V((sign*3.4,1,0))
         knee=lerp(thigh,foot,.32)+V((sign*.65,3,0))
         ankle=lerp(thigh,foot,.59)+V((0,-3.3,0))
+        knee+=V((sign*1.2*fall,3.8*fall,-.5*fall))
+        ankle+=V((sign*1.3*fall,-2.0*fall,.9*fall))
         pipe('Haunch'+key,[thigh,knee,ankle],[3.3,2.45,1.25],'side',9)
         pipe('Shank'+key,[ankle,foot],[1.24,1],'talon')
         for j in [-1,0,1,2]:
@@ -131,7 +137,7 @@ def pose(kind,clip,i):
                 mat=[['saddle','wing_rib'],['hide','side'],['ridge','hide']][row][j%2]
                 plume('Flight%d.%d.'%(row,j)+key,a,end,2+1.5*flare-row*.25,mat,V((sign*flare,.4,1)))
     if fall:
-        ang=fall*1.48
+        ang=max(0.,(fall-.20)/.8)*1.48
         rot=V([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
         for v,_,_ in p.values():v[:]=(v-hip)@rot.T+hip
         z=min(v[:,2].min() for v,_,_ in p.values())
@@ -139,4 +145,4 @@ def pose(kind,clip,i):
     return p
 
 b.pose=pose
-b.main()
+if __name__=='__main__':b.main()

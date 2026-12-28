@@ -122,7 +122,7 @@ func run()->void:
 	studio.direction.select(1)
 	studio.clock=1
 	studio._process(0.)
-	check(studio.active_preview_model()==studio.elderly_model and studio.motion_values==["Walk","Idle","Sit"] and studio.elderly_clothes.visible and not studio.male_clothes.visible and not studio.female_clothes.visible,"Actual Body type selector exposes walking, idle and sitting")
+	check(studio.active_preview_model()==studio.elderly_model and studio.motion_values==["Walk","Idle","Sit","Fall"] and studio.elderly_clothes.visible and not studio.male_clothes.visible and not studio.female_clothes.visible,"Actual Body type selector exposes walking, idle, sitting and fall")
 	await capture("elderly-studio-walk.png")
 	studio.motion_picker.select(1)
 	studio.motion_picker.item_selected.emit(1)
@@ -178,7 +178,7 @@ func run()->void:
 	area.queue_free()
 	await process_frame
 	studio._set_body_type("female")
-	check(studio.female_model.look==female_before and studio.motion_values==["Idle","Walk","Pray","Sit","SignCross","KneelingCross","Prostration"],"Female wardrobe preserved, including newly supported Idle")
+	check(studio.female_model.look==female_before and studio.motion_values==["Idle","Walk","Pray","Sit","SignCross","KneelingCross","Prostration","Fall"],"Female wardrobe preserved, including Idle and Fall")
 	studio._set_body_type("male")
 	check(studio.model.look==male_before and studio.motion_values.size()>2,"Male wardrobe and supported clips unchanged")
 	studio.queue_free()

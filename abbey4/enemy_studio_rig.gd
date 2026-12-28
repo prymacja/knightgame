@@ -4,6 +4,7 @@ extends RefCounted
 ## retained. Palette controls never replace the production atlas or relief.
 const Kind=preload("res://enemy_kind.gd")
 const Aetherial=preload("res://aetherial_art.gd")
+const DemonDispersal=preload("res://demon_dispersal.gd")
 const ENEMIES:={
 	"crow":{"label":"Raven","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
@@ -125,6 +126,9 @@ var stable_preview:Image:
 var preview_atlas:AtlasTexture
 var recolor_texture:ImageTexture
 var presented_texture:Texture2D
+var _demon_cloud:Dictionary={}
+var _demon_key:Array=[]
+var _demon_preview:=false
 var loaded:=""
 var extent:=Rect2i()
 var atlas:Resource
@@ -176,6 +180,7 @@ func _prepare()->void:
 	var id:String=look.entity
 	if loaded==id:return
 	loaded=id
+	_demon_cloud.clear();_demon_key.clear();_demon_preview=false
 	var path:="res://art/"+str(ENEMIES[id].sheet)
 	atlas=load(path+".tres")
 	var pigment:Texture2D=load(path+".png")
@@ -196,6 +201,7 @@ func _prepare()->void:
 		if spans.has(clip):clips[clip]=int(spans[clip].y)
 	for clip in spans:
 		if not clips.has(clip):clips[clip]=int(spans[clip].y)
+	if Kind.demon(id):clips["Fall"]=DemonDispersal.FRAMES
 	var cells:Array=atlas.get_meta("cells")
 	var pivots:PackedVector2Array=atlas.get_meta("anchors")
 	extent=Rect2i()
@@ -239,7 +245,7 @@ func fps(clip:String)->float:
 	if clip=="Guard":return count/.52
 	if clip=="Reanimate":return count/1.4
 	if clip=="Recoil":return count/.38
-	if clip=="Fall":return count/.55
+	if clip=="Fall":return count/DemonDispersal.DURATION if Kind.demon(id) else count/preload("res://death_presentation.gd").animation(id)
 	return maxf(1.,count/.50)
 
 # Pigment-group masks are authored from the baked garment/scale ramps for
@@ -298,6 +304,23 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 	_prepare()
 	var signature:=[look.duplicate(true),clip,frame,heading]
 	if signature==last:return false
+	if clip=="Fall" and Kind.demon(look.entity):
+		var key:=[look.duplicate(true),heading]
+		if _demon_key!=key:
+			# Test starts from the actual presented live pose; Studio direct
+			# selection/heading change falls back to the same native Idle cell.
+			if last.is_empty() or last[0]!=look or last[1]=="Fall" or int(last[3])!=heading:
+				render("Idle",0,heading,_clock)
+			var ink:=native_pixels
+			if Aetherial.active(aetherial_state()):ink=Aetherial.image(ink,aetherial_state())
+			_demon_cloud=DemonDispersal.prepare(ink,anchor,hash([look.entity,heading]))
+			_demon_key=key
+		_demon_preview=true
+		last=signature
+		presented_texture=DemonDispersal.texture_frame(_demon_cloud,float(frame)/(DemonDispersal.FRAMES-1))
+		return true
+	_demon_preview=false
+	_demon_key.clear()
 	last=signature
 	var span:Vector2i=atlas.get_meta("clips").get(clip,atlas.get_meta("clips")["Idle"])
 	var index:=(span.x+clampi(frame,0,span.y-1))*stride+posmod(heading,8)*stride/8
@@ -350,7 +373,14 @@ func _update_cpu_preview()->void:
 	var offset:=Vector2i(display_anchor()-anchor)
 	_stable_preview.blit_rect(ink,Rect2i(Vector2i.ZERO,ink.get_size()),offset)
 
-func display_anchor()->Vector2:return -Vector2(extent.position) if _stable_preview!=null else anchor
-func display_pixels()->Image:return stable_preview if _stable_preview!=null else native_pixels
+func display_anchor()->Vector2:
+	return _demon_cloud.anchor if _demon_preview else -Vector2(extent.position) if _stable_preview!=null else anchor
+func display_bounds()->Rect2i:
+	if not _demon_preview:return extent
+	var body:Rect2i=_demon_cloud.extent
+	var origin:=Vector2i(-Vector2(_demon_cloud.anchor)+Vector2.ONE*DemonDispersal.PAD)+body.position
+	return extent.merge(Rect2i(origin-Vector2i(28,38),body.size+Vector2i(56,44)))
+func display_pixels()->Image:
+	return _demon_cloud.image if _demon_preview else stable_preview if _stable_preview!=null else native_pixels
 func display_texture()->Texture2D:return presented_texture
-func fine_pixels()->Image:return native_pixels
+func fine_pixels()->Image:return _demon_cloud.image if _demon_preview else native_pixels

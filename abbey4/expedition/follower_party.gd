@@ -14,6 +14,7 @@ const Gear=preload("res://equipment_data.gd")
 const Blade=preload("res://blade.gd")
 const HorseDrive=preload("res://horse_drive.gd")
 const Burn=preload("res://burn_status.gd")
+const DeathPose=preload("res://death_presentation.gd")
 const MAX_FOLLOWERS:=8
 const RADIUS:=11.
 const LEASH:=170.
@@ -36,6 +37,7 @@ class Actor:
 	var dog_leap_speed:=0.
 	var dog_landing_slide:=Vector2.ZERO
 	var recovery:=0.
+	var death_remaining:=0.
 	var hit:Dictionary={}
 	var burn_remaining:=0.
 	var burn_tick:=1.
@@ -192,6 +194,7 @@ func receive(d,a:Actor)->void:
 	a.target=null
 	game.painting.bleed(a.pos,1.,true)
 	game.painting.burst(a.pos-Vector2(0,12 if a.dog() else 22),d.pos.direction_to(a.pos),false)
+	if not a.alive():_begin_death(a)
 func _dog_profile(a:Actor,leap:bool)->Dictionary:
 	return Kind.canine_attack_profile(Dog.variant(a.rig.look),leap)
 
@@ -472,6 +475,26 @@ func _clear_mount_overlap(a:Actor)->void:
 func ignite(a:Actor)->void:
 	if a.alive():Burn.ignite(a)
 
+func _begin_death(a:Actor)->void:
+	a.death_remaining=DeathPose.duration("dog" if a.dog() else "human")
+	a.velocity=Vector2.ZERO
+	a.attack_time=-1.
+	a.dog_landing_slide=Vector2.ZERO
+	a.target=null
+	a.moving=false
+	Burn.clear(a)
+	_pose(a,"Fall",0,a.facing)
+
+func _tick_death(a:Actor,dt:float)->void:
+	if a.death_remaining<=0.:return
+	a.death_remaining=maxf(0.,a.death_remaining-dt)
+	var frame:=clampi(floori(DeathPose.phase("dog",a.death_remaining)*a.rig.frame_count("Fall")),0,a.rig.frame_count("Fall")-1) if a.dog() else DeathPose.human_frame(DeathPose.elapsed("human",a.death_remaining))
+	_pose(a,"Fall",frame,a.facing)
+
+func advance_deaths(dt:float)->void:
+	for a in actors:
+		if not a.alive():_tick_death(a,dt)
+
 func advance(dt:float)->void:
 	if not initialized:initialize()
 	if actors.is_empty():return
@@ -479,11 +502,13 @@ func advance(dt:float)->void:
 	var real_misses:=contact.cache_misses
 	var calm:bool=game.is_calm()
 	for a in actors:
-		if not a.alive():continue
+		if not a.alive():
+			_tick_death(a,dt)
+			continue
 		var pulses:=Burn.advance(a,dt)
 		if pulses>0:
 			a.record.hp=maxf(0.,a.hp-float(pulses*Burn.PLAYER_DAMAGE))
-			if not a.alive():Burn.clear(a);continue
+			if not a.alive():_begin_death(a);continue
 		_clear_mount_overlap(a)
 		a.invulnerable=maxf(0.,a.invulnerable-dt)
 		a.hit_stun=maxf(0.,a.hit_stun-dt)
@@ -559,9 +584,9 @@ func clear_camp()->void:
 func render_entries()->Array:
 	var result:Array=[]
 	for a in actors:
-		if not a.alive():continue
+		if not a.alive() and a.death_remaining<=0.:continue
 		var point:=a.pos
-		var camping:bool=game.get("camp_zoom_active")==true and a.camp_position.is_finite()
+		var camping:bool=a.alive() and game.get("camp_zoom_active")==true and a.camp_position.is_finite()
 		var model=a.rig
 		if camping:
 			point=a.camp_position

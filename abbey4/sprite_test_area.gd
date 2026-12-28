@@ -155,7 +155,7 @@ func _begin_attack(alternate:=false)->void:
 		var attack:String=preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
 		if enemy_preview or not active_weapon.is_empty():request_enemy_action(attack)
 		return
-	if civilian or active_weapon.is_empty() or (skeleton_preview and posed_rest in ["Fall","Reanimate"]): return
+	if civilian or active_weapon.is_empty() or posed_rest=="Fall" or (skeleton_preview and posed_rest=="Reanimate"): return
 	attack_alternate=alternate
 	attack_cut=Cut.attack_cut(active_weapon,alternate,slash_index)
 	attack_duration=Cut.attack_duration(active_weapon,alternate)
@@ -294,6 +294,9 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		return
 	if leper:
 		elapsed+=dt
+		if posed_rest=="Fall":
+			rest_elapsed+=dt;pose_clip="Fall";pose_frame=preload("res://death_presentation.gd").human_frame(rest_elapsed)
+			queue_redraw();return
 		is_walking=motion.length_squared()>.01
 		if aim_valid:facing=_aim()
 		elif is_walking:facing=motion.normalized()
@@ -308,6 +311,12 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		return
 	if horse_preview:
 		elapsed+=dt
+		if posed_rest=="Fall":
+			if motion!=Vector2.ZERO and rest_elapsed>=1.5:posed_rest=""
+			else:
+				rest_elapsed+=dt;pose_clip="Fall";pose_frame=mini(11,floori(rest_elapsed*8.))
+				queue_redraw();return
+			pose_clip="Idle"
 		is_walking=motion!=Vector2.ZERO
 		if is_walking:facing=motion
 		elif aim_valid:facing=_aim()
@@ -336,6 +345,11 @@ func advance_preview(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->vo
 		if preview_censer_time>=CenserSwingArt.FRAMES*CenserSwing.FRAME_TIME:preview_censer_time=-1.
 		queue_redraw()
 		return
+	if posed_rest=="Fall" and not skeleton_preview:
+		rest_elapsed+=dt
+		pose_clip="Fall"
+		pose_frame=preload("res://death_presentation.gd").human_frame(rest_elapsed)
+		queue_redraw();return
 	if skeleton_preview and posed_rest in ["Fall","Reanimate"]:
 		rest_elapsed+=dt
 		pose_clip=posed_rest
@@ -476,10 +490,13 @@ func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	var ghost_state:int=int(preview_model.look.get("aetherial",0)) if angel_preview else Aetherial.State.NORMAL
 	if angel_preview and not Aetherial.active(ghost_state):
-		draw_texture_rect(AngelLight.texture(),AngelLight.bounds(player,AngelLight.WORLD_PITCH),false)
+		var death_shift:=Vector2(0.,30.*smoothstep(0.,7.,float(pose_frame)))+facing*Vector2(1.,.51)*16.*smoothstep(4.,7.,float(pose_frame)) if pose_clip=="Fall" else Vector2.ZERO
+		draw_texture_rect(AngelLight.texture(),AngelLight.bounds(player+death_shift,AngelLight.WORLD_PITCH),false)
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
-		if HorseArt.ACTION_FRAMES.has(pose_clip):
+		if pose_clip=="Fall":
+			HorseArt.draw(self,player,preview_model.visual_pose(HorseArt.fall_pose(facing,pose_frame,preview_model.look.coat)))
+		elif HorseArt.ACTION_FRAMES.has(pose_clip):
 			HorseArt.draw(self,player,preview_model.visual_pose(HorseArt.action_pose(facing,pose_clip,pose_frame,preview_model.look.coat)))
 		elif pose_clip in ["Graze","Walk"]:
 			var h:=posmod(roundi(facing.angle()*8./TAU),8)
@@ -532,12 +549,15 @@ func _add_action_buttons()->void:
 			if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
-	elif not bandit_preview and not leper:
-		if horse_preview:names=["Graze","Paw","Head shake","Tail flick"]
-		elif elderly:names=["Sit"]
-		elif female:names=["Pray","Sit"]+Devotion.FEMALE_CLIPS.keys()
+	elif bandit_preview:names=["Fall","Idle"]
+	elif leper:
+		if preview_model.MOTIONS.has("Fall"):names=["Fall","Idle"]
+	else:
+		if horse_preview:names=["Graze","Paw","Head shake","Tail flick","Fall","Idle"]
+		elif elderly:names=["Sit","Fall","Idle"]
+		elif female:names=["Pray","Sit","Fall","Idle"]+Devotion.FEMALE_CLIPS.keys()
 		elif skeleton_preview:names=["Fall","Reanimate"]
-		else:names=["Pray","Sit","Fall"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
+		else:names=["Pray","Sit","Fall","Idle"]+(Devotion.CLIPS.keys() if devotional_male else CynIdle.IDLE_CLIPS.keys() if CynIdle.active(preview_model.look) else [])
 	if devotional_male:names.append_array(LuteArt.CLIPS.keys())
 	if angel_preview:names.append_array(["WingSpread","WingFold","WingFlap","Protect"])
 	if not _preview_censer_hand().is_empty():names.append(CenserSwingArt.clip(_preview_censer_hand()))
@@ -605,7 +625,11 @@ func _trigger_pose_button(action:String)->void:
 		queue_redraw()
 		return
 	if angel_preview:pending_wing_action=""
-	if enemy_preview:request_enemy_action(action)
+	if enemy_preview or bandit_preview:request_enemy_action(action)
+	elif action=="Idle":posed_rest="";rest_elapsed=0.
+	elif action=="Fall" and not skeleton_preview:
+		praying=false;attack_left=0.;attack_hold=0.;jump_left=0.;guard_held=false
+		preview_censer_time=-1.;posed_rest="Fall";rest_elapsed=0.;pose_clip="Fall";pose_frame=0
 	elif horse_preview and HorseArt.ACTION_FRAMES.has(action):
 		posed_rest=action;rest_elapsed=0.;pose_clip=action;pose_frame=0
 	elif skeleton_preview and action in ["Fall","Reanimate"]:
@@ -647,7 +671,7 @@ func _trigger_pose_button(action:String)->void:
 
 func request_enemy_action(action:String)->void:
 	if not (enemy_preview or bandit_preview):return
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
 	if not motions.has(action):return
 	if action=="Idle":
 		enemy_down=false;enemy_action="";enemy_pending_action="";return
@@ -677,8 +701,8 @@ func request_enemy_action(action:String)->void:
 		if player.distance_to(enemy_mark)>3.:enemy_action_facing=player.direction_to(enemy_mark)
 
 func _enemy_duration(clip_name:String)->float:
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
-	return float(motions[clip_name])/preview_model.fps(clip_name) if enemy_preview else 1.02
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
+	return float(motions[clip_name])/preview_model.fps(clip_name) if enemy_preview else preload("res://death_presentation.gd").HUMAN_ANIMATION if clip_name=="Fall" else 1.02
 
 func _clamp_enemy_position(at:Vector2)->Vector2:
 	var minimum:=Vector2(50,100)
@@ -694,7 +718,7 @@ func _clamp_enemy_position(at:Vector2)->Vector2:
 func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void:
 	if (enemy_action.begins_with("Idle ") or enemy_action=="Peck") and (motion.length_squared()>.01 or (pose_clip!="Peck" and guard) or (pose_clip!="Peck" and holding_attack)):
 		enemy_action="";enemy_pending_action=""
-	if enemy_preview and preview_model.look.entity=="crow" and enemy_action.is_empty():
+	if enemy_preview and preview_model.look.entity=="crow" and enemy_action.is_empty() and not enemy_down:
 		var Flight=preload("res://crow_flight.gd")
 		elapsed+=dt
 		guard_held=false
@@ -714,7 +738,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			pose_clip="Idle";pose_frame=posmod(floori(elapsed*preview_model.fps("Idle")),int(preview_model.motions().Idle))
 		queue_redraw()
 		return
-	if enemy_preview and Kind.wildlife(preview_model.look.entity) and enemy_action.is_empty() and not (holding_attack and preview_model.look.entity=="stag"):
+	if enemy_preview and Kind.wildlife(preview_model.look.entity) and enemy_action.is_empty() and not enemy_down and not (holding_attack and preview_model.look.entity=="stag"):
 		# Wildlife locomotion never responds to a combat action; movement
 		# uses its only authored locomotion, and turns into the tangent.
 		guard_held=false
@@ -742,7 +766,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		queue_redraw()
 		return
 	elapsed+=dt
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14}
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
 	# Every implemented attack can be repeated after its authored recovery.
 	if not enemy_pending_action.is_empty() and enemy_action.is_empty() and not enemy_down:
 		if pose_clip!="Walk" or not Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):
@@ -751,10 +775,10 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			request_enemy_action(queued)
 	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
 	if not enemy_action.is_empty():
-		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") or enemy_action in ["Peck","Fly"] else float(test_settings.get("enemy_attack",1.)))
+		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") or enemy_action in ["Peck","Fly","Fall"] else float(test_settings.get("enemy_attack",1.)))
 		pose_clip=enemy_action
 		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
-		pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
+		pose_frame=preload("res://death_presentation.gd").human_frame(enemy_action_elapsed) if bandit_preview and pose_clip=="Fall" else mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
 		facing=enemy_action_facing
 		var step:=0.
 		if enemy_preview and pose_clip=="Fly" and preview_model.look.entity=="crow":
@@ -910,7 +934,7 @@ func _draw_enemy_sheet(heading:int)->void:
 	if preview_model.look.entity=="crow":
 		if pose_clip!="Fly" or not preload("res://crow_flight.gd").airborne(float(pose_frame)):
 			ContactShadow.draw(self,player,4.)
-	elif preview_model.look.entity not in ["bat_swarm","bee_swarm"] and not _draw_idle_contact(heading):ContactShadow.draw(self,player)
+	elif not (Kind.demon(preview_model.look.entity) and pose_clip=="Fall") and preview_model.look.entity not in ["bat_swarm","bee_swarm"] and not _draw_idle_contact(heading):ContactShadow.draw(self,player)
 	var foot:=player.snapped(Vector2(2,2))
 	var tongue:Array=[]
 	if preview_model.look.entity=="giant_toad" and pose_clip=="Strike" and not enemy_action.is_empty():

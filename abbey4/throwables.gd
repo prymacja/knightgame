@@ -273,7 +273,7 @@ func _explode(center:Vector2)->void:
 		if foe.hp<=0.:game._finish_enemy_death(foe,direction)
 		else:
 			foe.hurt=.12;foe.hit_stun=maxf(foe.hit_stun,.32)
-			if foe.creature!="idol":
+			if game.EnemyKind.bleeds(foe):
 				game.painting.bleed(foe.pos,1.,true)
 				game.painting.burst(foe.pos-Vector2(0,22),direction,false)
 	# Like spilled fire, the caster and companions are not immune to an

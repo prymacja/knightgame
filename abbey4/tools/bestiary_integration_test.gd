@@ -118,7 +118,11 @@ func player_contact(id:String)->bool:
 				game.swing=0.;game.attack_pose_hold=false
 				game._bind_actor_shadows()
 				var poses:PackedInt32Array=game.light.get_shader_parameter("actor_shadow_pose")
-				return d.hp<=0. and d.mode=="dead" and poses[0]==0
+				var expected_cast:bool=not Kind.demon(id)
+				var initial:bool=d.hp<=0. and d.mode=="dead" and d.timer>0. and ((poses[0]!=0)==expected_cast)
+				game._devil(d,d.timer+.01)
+				game._bind_actor_shadows()
+				return initial and game.light.get_shader_parameter("actor_shadow_count")==0
 	game.swing=0.;game.attack_pose_hold=false
 	return false
 func run()->void:
@@ -263,7 +267,8 @@ func run()->void:
 		check(actual.pose_clip=="Strike",id+" Sprite Studio Test attack after any necessary landing")
 		actual.queue_free();await process_frame
 	# Distinct broad/low/swarming shapes can all be struck and defeated by
-	# the actual native sword mask; killed shadows retire immediately.
+	# the actual native sword mask; corporeal shadows retire after Fall,
+	# demonic clouds never cast solid shadows.
 	var base_ids:Array=[]
 	for id:String in Kind.NEW_IDS:
 		if Kind.family(id) not in base_ids:base_ids.append(Kind.family(id))

@@ -533,6 +533,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if look.has("skeleton"):look.skeleton=false
 		if look.hair_color.to_html(false) not in AngelArt.HAIR_SWATCHES:look.hair_color=Color(AngelArt.HAIR_SWATCHES[0])
 		angel_wing_phase=AngelArt.motion(clip,frame,bool(look.get("wing_open",false)))
+		if clip=="Fall":angel_wing_phase=Vector2(.22*smoothstep(4.,7.,float(frame)),0.)
 	else:angel_wing_phase=Vector2.ZERO
 	if AngelArt.CLIPS.has(clip):
 		clip="Idle"
@@ -566,7 +567,8 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	if clip=="AtEase" and not (look.right_arm in WEAPONS or look.left_arm in WEAPONS or ceremonial):clip="Idle"
 	var devotional:=Devotion.CLIPS.has(clip)
 	var lute_pose:=LuteArt.CLIPS.has(clip)
-	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional or lute_pose
+	var dying:=clip=="Fall"
+	var resting:bool=(clip in REST_CLIPS and clip!="AtEase") or devotional or lute_pose or dying
 	var next_flame:=TorchFlame.frame_at(clock) if (not resting or clip==Devotion.TAUNT) and "torch" in [look.right_arm,look.left_arm] else 0
 	var next_censer:=ClericalArt.sway(clock) if not resting and clip not in CenserSwingArt.CLIPS and "censer" in [look.right_arm,look.left_arm] else 0
 	var directed:Vector2=aim.normalized() if clip.ends_with("Jab") and (look.left_arm in AIMED_WEAPONS or look.right_arm in AIMED_WEAPONS) else Vector2.ZERO
@@ -663,8 +665,10 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	depth_layer=BODY_LAYER
 	if lute_pose:lute_dress(clip,frame,heading*2)
 	elif devotional:devotional_dress(clip,frame,heading*2)
+	elif dying: rest_dress(fall_joints(frame,heading*2))
 	elif resting: rest_dress(rest_joints(clip,frame,heading*2))
 	else: pose(clip,frame,heading*2)
+	if dying:Devotion.clean_death_fragments(pixels,relief)
 	detail.fill(Color.TRANSPARENT)
 	for at in visible_stamps:
 		for i in 4:
@@ -930,7 +934,7 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 				for x in range(box.position.x,box.end.x):
 					var c:=sheet.get_pixel(x,y)
 					if c.a>0. and (not preserve_inlay or not FineArmorArt.is_inlay(surface.get_pixel(x,y))):sheet.set_pixel(x,y,c*color)
-		if j.has("bow") and Devotion.upper_part(name):
+		if j.has("bow") and (Devotion.upper_part(name) or (j.get("death",false) and (name.begins_with("angel white robe") or name.begins_with("angel wing")))):
 			Devotion.warp(sheet,surface,origin,j.bow,Devotion.head_part(name))
 			stamps.clear()
 		var before:=page.byte_size()
@@ -3375,7 +3379,7 @@ func rest_leg(side:int,lower_only:=false)->void:
 		stroke(root,knee,"n",3)
 		stroke(root+Vector2.LEFT,knee+Vector2.LEFT,"s")
 		stroke(root+Vector2.LEFT,root.lerp(knee,.45)+Vector2.LEFT,"t")
-	if j.seated or j.fore.y<.45 or not lower_only:
+	if j.seated or j.fore.y<.45 or not lower_only or j.get("death",false):
 		limb(knee,ankle,far)
 		stroke(ankle,toe,"n",2)
 		stroke(ankle+Vector2.LEFT,toe,"s")
@@ -3494,6 +3498,8 @@ func angel_root()->Vector2:
 func draw_angel_wings(front:bool)->void:
 	if not AngelArt.active(look):return
 	var root:=angel_root()
+	if j.get("death",false) and j.has("bow"):
+		root=Vector2(j.torso)+Vector2.UP*2.
 	if angel_wing_phase==AngelArt.PROTECT_PHASE:
 		# Protect wraps in front of and behind the actor in one actual
 		# pair; a scalar side order cannot describe chest crossings.
@@ -3642,6 +3648,7 @@ func rest_dress(joints:Dictionary)->void:
 		if skeletal():bone_neck()
 		else:stroke(j.torso,j.neck,"s",4),skin,true)
 	if AngelArt.active(look):
+		if j.get("death",false) and int(j.frame)>=2:part("death angel skirt",func():AngelRobe.fallen_skirt(sheet,surface,origin,j))
 		part("angel white robe"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():AngelRobe.body(sheet,surface,origin,j,mounted_heading>=0))
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
@@ -3671,7 +3678,7 @@ func rest_dress(joints:Dictionary)->void:
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
-	if float(j.rest_t)>.25 and (not AngelArt.active(look) or plate):
+	if float(j.rest_t)>.25 and (not AngelArt.active(look) or plate) and not (j.get("death",false) and int(j.frame)>=5):
 		if j.fore.y>.25:
 			for side:int in [-int(j.near),int(j.near)]:
 				part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)

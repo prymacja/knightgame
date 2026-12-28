@@ -718,6 +718,7 @@ func _draw() -> void:
 	for i in (0 if expedition else 3):
 		_diamond(Vector2(616+24*i,63),6,GOLD)
 		_diamond(Vector2(616+24*i,63),4,PARCHMENT if i<=game.wave else DARK)
+	if game.death_reveal_active():return
 	if game.phase in [game.Phase.DEAD,game.Phase.WON]:
 		draw_rect(Rect2(0,0,1280,720),Color(0.015,0.017,0.016,0.72))
 		if not game.paused:

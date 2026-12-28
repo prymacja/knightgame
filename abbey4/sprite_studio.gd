@@ -786,7 +786,9 @@ func _ready() -> void:
 	var turn:=button(playbar,"Auto turn",func(): turning=not turning)
 	turn.toggle_mode=true
 	turn.set_pressed_no_signal(turning)
-	var pause:=button(playbar,"Pause" if playing else "Play",func(): playing=not playing)
+	var pause:=button(playbar,"Pause" if playing else "Play",func():
+		if not playing and clip=="Fall" and is_instance_valid(scrub) and clock>=scrub.max_value:clock=0.
+		playing=not playing)
 	pause.pressed.connect(func(): pause.text="Pause" if playing else "Play")
 	var stage:=ColorRect.new()
 	preview_stage=stage
@@ -940,7 +942,9 @@ func _process(dt: float) -> void:
 	if playing: flame_clock+=dt
 	var count: int=CenserSwingArt.FRAMES if clip in CenserSwingArt.CLIPS else AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
-	elif is_enemy_sheet() and playing:clock=fposmod(clock+dt*enemy_model.fps(clip),count)
+	elif is_enemy_sheet() and playing:clock=minf(clock+dt*enemy_model.fps(clip),count-1.) if clip=="Fall" else fposmod(clock+dt*enemy_model.fps(clip),count)
+	elif body_type=="horse" and clip=="Fall" and playing:clock=minf(clock+dt*8.,count-1.)
+	elif playing and clip=="Fall" and body_type!="skeleton":clock=preload("res://death_presentation.gd").preview_clock(clock,dt)
 	elif body_type=="horse" and playing:clock=fposmod(clock+dt*(float(HorseRig.Art.ACTION_FPS[clip]) if HorseRig.Art.ACTION_FPS.has(clip) else 2. if clip=="Idle" else 2.4 if clip=="Graze" else 6. if clip=="Walk" else 12.),count)
 	elif body_type=="leper" and playing:clock=fposmod(clock+dt*(1.7 if clip=="Idle" else (6. if int(leper_look.variant) in [3,4,5] else 4.5)),count)
 	elif playing and body_type=="angel" and AngelArt.CLIPS.has(clip):
@@ -967,7 +971,7 @@ func _process(dt: float) -> void:
 		if angel_light.texture==null:angel_light.texture=AngelLight.studio_texture()
 		angel_light.modulate=Color(1.,1.,1.,AngelLight.STUDIO_OPACITY)
 		var field:=AngelLight.studio_bounds(preview_stage.size,float(zoom))
-		angel_light.position=field.position
+		angel_light.position=field.position+Vector2(0.,[0.,12.,32.,32.,35.,54.,82.,106.][clampi(frame,0,7)] if clip=="Fall" else 0.)
 		angel_light.size=field.size
 	if not is_enemy_sheet():
 		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,442)
@@ -978,7 +982,7 @@ func _process(dt: float) -> void:
 	if is_enemy_sheet():
 		var changed:=enemy_model.render(clip,frame,heading,flame_clock)
 		image.scale=Vector2.ONE*zoom
-		var bounds:Rect2i=enemy_model.extent
+		var bounds:Rect2i=enemy_model.display_bounds()
 		if body_type=="giant_toad":bounds=bounds.merge(ToadTongue.preview_ribbon_bounds())
 		# Oversized native creatures (e.g. Basilisk) need more stage, never
 		# smaller texels. Preserve the same pitch and fixed foot over all poses.

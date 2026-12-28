@@ -117,7 +117,7 @@ func run()->void:
 	var cells:Array=meta.get_meta("cells")
 	var anchors:PackedVector2Array=meta.get_meta("anchors")
 	var clips:Dictionary=meta.get_meta("clips")
-	check(clips=={"Idle":Vector2i(0,6),"Peck":Vector2i(6,12),"Fly":Vector2i(18,16)} and cells.size()==272 and anchors.size()==272 and meta.get_meta("directions")==8,"All 272 original cells have fixed pivot and exactly Idle/Peck/Fly")
+	check(clips=={"Idle":Vector2i(0,6),"Peck":Vector2i(6,12),"Fly":Vector2i(18,16),"Fall":Vector2i(34,12)} and cells.size()==368 and anchors.size()==368 and meta.get_meta("directions")==8,"All 368 native cells have fixed pivot and exactly Idle/Peck/Fly/Fall")
 	var exact:=true
 	var distinct:=true
 	var width:=0
@@ -206,9 +206,9 @@ func run()->void:
 	check(crops,"All spawner preview crops use direct native Idle texels")
 	var model:Resource=load("res://art/enemy_shadow_voxels.res")
 	var models:Dictionary=model.get_meta("models")
-	check(models.has("crow") and models.crow.bounds.size()==34,"All 34 exact physical lamp caster poses")
+	check(models.has("crow") and models.crow.bounds.size()==34 and models.has("crow_fall") and models.crow_fall.bounds.size()==12,"All 34 original and 12 death physical lamp caster poses")
 	var rays:=true
-	for f in 34:
+	for f in 46:
 		var data:=Solar.points("crow",f)
 		rays=rays and data.size()>10 and data.size()%3==0
 		for h in 8:
@@ -227,7 +227,7 @@ func run()->void:
 	root.add_child(spawner);spawner.configure("crow")
 	check(Kind.label("crow")=="Raven" and studio.body_picker.get_item_text(studio.entity_values.find("crow"))=="Raven" and spawner.tooltip_text=="Raven" and spawner.sprite_id=="crow","Visible Raven naming in real Studio and spawner retains the stable crow ID")
 	spawner.queue_free()
-	check(studio.motion_values==["Idle","Peck","Fly"],"Actual Studio selector shows exactly three authored motions")
+	check(studio.motion_values==["Idle","Peck","Fly","Fall"],"Actual Studio selector shows exactly four authored motions")
 	studio.set_process(false);studio.playing=false
 	for clip:String in ["Idle","Peck","Fly"]:
 		var pick:int=studio.motion_values.find(clip)

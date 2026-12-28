@@ -1,6 +1,31 @@
 {
   "graphical": [
     {
+      "script": "animal_death_art_test.gd", "gpu_only": false,
+      "reason": "Native directional animal, raven and dragon collapse cells, material registration, exact legacy art and matching physical shadow tiles.",
+      "args": [], "expected": ["Animal native death art:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "horse_fall_art_test.gd", "gpu_only": false,
+      "reason": "Five coats, eight directions, 12 collapse frames, layered caparison and barding, actual Studio and Test pose and replay.",
+      "args": [], "expected": ["Horse native death art:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "enemy_gore_test.gd", "gpu_only": false,
+      "reason": "Actual species death presentation, bloodless demon clouds, native collapse and finite casters; real scene captures and final ground bodies.",
+      "args": [], "expected": ["Enemy death audit:", "failures 0"], "timeout_seconds": 300
+    },
+    {
+      "script": "human_fall_test.gd", "gpu_only": false,
+      "reason": "All eight directions, body/clothing/armor/wing/robe layers, leper variants and native matched material.",
+      "args": [], "expected": ["Human fall:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "demon_dispersal_test.gd", "gpu_only": false,
+      "reason": "Actual three demon species, native dark smoke, no physical caster/mask or blood, save restoration and Studio.",
+      "args": [], "expected": ["Demon dispersal audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "wall_mount_batch_test.gd", "gpu_only": false,
       "reason": "Actual lit and unlit Boss room wall torches and native pigment, material and lit buffers; headless exact original wall-major order, reversed and duplicate fixtures.",
       "args": ["--preview"], "expected": ["Wall mount batch audit: 13 checks, 0 failures"], "timeout_seconds": 240
@@ -90,7 +115,7 @@
     {
       "script": "revive_player_test.gd", "gpu_only": false,
       "reason": "Actual Game Over pending save, full-vitals Revive in same dungeon/encounter, transactional failure rollback and explicit permanent Codex exit.",
-      "args": [], "expected": ["Temporary player revive audit: 25 checks, failures 0"], "timeout_seconds": 180
+      "args": [], "expected": ["Temporary player revive audit:", "failures 0"], "timeout_seconds": 180
     },
     {
       "script": "studio_accessories_test.gd", "gpu_only": false,

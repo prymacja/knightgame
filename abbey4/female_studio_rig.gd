@@ -2,7 +2,7 @@ extends "res://iron_rig.gd"
 
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
-const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1,"SignCross":20,"KneelingCross":20,"Prostration":17}
+const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1,"SignCross":20,"KneelingCross":20,"Prostration":17,"Fall":8}
 const Devotion=preload("res://devotional_pose.gd")
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
@@ -119,7 +119,9 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 	last=state
 	pixels.fill(Color.TRANSPARENT)
 	relief.fill(Color.TRANSPARENT)
-	if clip in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]:
+	if clip=="Fall":
+		dress(fall_joints(frame,heading*2,true))
+	elif clip in [Devotion.KNEEL_SIGN,Devotion.PROSTRATION]:
 		var joints:=rest_joints("Pray",0,heading*2)
 		joints.clip=clip
 		joints.frame=frame
@@ -130,6 +132,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.,_aim:=Vector2.ZERO
 		dress(lap_joints(frame,heading*2))
 	else:
 		pose(clip,frame,heading*2)
+	if clip=="Fall":Devotion.clean_death_fragments(pixels,relief)
 	art.update(pixels)
 	spec.update(relief)
 	return true
@@ -368,8 +371,17 @@ func standing_skirt(torso:Vector2,fore:Vector2,gait:float)->void:
 			var delta:=px-roundi(waist.x)
 			FineArt.dot(pixels,relief,ANCHOR,edge[px],2+int(delta<0)-int(delta>2)-int(posmod(delta,5)==1))
 
+func death_shoes()->void:
+	for side:int in [-int(j.near),int(j.near)]:
+		var leg:Dictionary=j.rest_legs[side]
+		var heel:=Vector2(leg.ankle)
+		var toe:=Vector2(leg.toe)
+		segment(heel,toe,1.25,SHOE,side!=j.near,LEATHER_MAT,.85)
+
 func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 	var waist:=torso+Vector2(0,6)
+	var death:bool=j.get("death",false)
+	if death and j.has("bow"):waist=Vector2(j.bow.dst_hip)
 	var gf:=fore*Vector2(1.,.51)
 	var gr:=right*Vector2(1.,.51)
 	# Draped weight flows across bent thighs, both knees and tucked heels.
@@ -385,11 +397,15 @@ func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 		points.append(ankle+gr*s*2.2+Vector2(0.,1.6))
 		points.append(toe-gf*-.5+gr*s*1.2+Vector2(0.,.4))
 	var polygon:=Geometry2D.convex_hull(points)
-	for y in range(roundi(waist.y),5):
-		for x in range(-14,15):
+	var bounds:=Rect2(Vector2(-14,roundi(waist.y)),Vector2(28,4-roundi(waist.y)))
+	if death:
+		bounds=Rect2(polygon[0],Vector2.ZERO)
+		for point:Vector2 in polygon:bounds=bounds.expand(point)
+	for y in range(floori(bounds.position.y),ceili(bounds.end.y)+1):
+		for x in range(floori(bounds.position.x),ceili(bounds.end.x)+1):
 			var p:=Vector2(x,y)
 			if not Geometry2D.is_point_in_polygon(p,polygon): continue
-			var width:=maxf(3.,7.8-absf(y)*.34)
+			var width:=maxf(3.,7.8-absf(y)*.34) if not death else 7.
 			var val:=skirt_fold(x-roundi(waist.x),y-roundi(waist.y),width,0.,fore)
 			if y>0 and posmod(x+2,4)!=0: val=val.darkened(.16)
 			dot(p,val)
@@ -403,8 +419,8 @@ func kneeling_skirt(torso:Vector2,fore:Vector2,right:Vector2)->void:
 	if is_fine():
 		# Trace the visible ground-facing edge of the draped skirt after
 		# the pleats. No floating edging beyond the existing convex hull.
-		for y in range(roundi(waist.y)+1,5):
-			for x in range(-14,15):
+		for y in range(floori(bounds.position.y)+1,ceili(bounds.end.y)+1):
+			for x in range(floori(bounds.position.x),ceili(bounds.end.x)+1):
 				var p:=Vector2(x,y)
 				if Geometry2D.is_point_in_polygon(p,polygon) and (y==4 or not Geometry2D.is_point_in_polygon(p+Vector2.DOWN,polygon)):
 					FineArt.dot(pixels,relief,ANCHOR,p,2+int(x<roundi(waist.x))-int(x>roundi(waist.x)+2))
@@ -543,6 +559,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if cloak:cape_j.cloak_shoulders=female_shoulders(torso,fore,right,resting)
 	var gesture:=j.has("gesture")
 	var bow:=j.has("bow")
+	var death:bool=j.get("death",false)
 	var head_fore:=Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
 	var down_face:=head_fore!=fore
 	var front_r:=Devotion.sign_arm_front(j,1) if gesture else right.y>.25 or fore.y>.3
@@ -555,7 +572,8 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 		if not front_r:dress_arm(1,torso,fore,right,resting,true)
 		if not front_l:dress_arm(-1,torso,fore,right,resting,true)
 		if bow:
-			draw_shoes(false,fore,right,0.)
+			if death:death_shoes()
+			else:draw_shoes(false,fore,right,0.)
 			kneeling_skirt(torso,fore,right)
 			lower_color=pixels
 			lower_material=relief
@@ -567,7 +585,9 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	# Hair descends away from the face. In front and profile views it is
 	# solved behind the shoulder/torso; the cap is applied at head depth.
 	if free_hair and not rear: paint_female_hair_back(neck,fore)
-	if not bow:draw_shoes(not resting,fore,right,float(j.gait))
+	if not bow:
+		if death:death_shoes()
+		else:draw_shoes(not resting,fore,right,float(j.gait))
 	# Both N/S arms are the same depth and must not occlude one another or
 	# be clipped under only one edge of the bodice.
 	var seated_rear:bool=resting and bool(j.seated) and rear
@@ -575,7 +595,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if not gesture and seated_rear: dress_arm(near_side,torso,fore,right,resting,false)
 	if resting and rear and not gesture: palms(fore)
 	if not bow:
-		if resting: kneeling_skirt(torso,fore,right)
+		if resting and (not death or float(j.rest_t)>.4): kneeling_skirt(torso,fore,right)
 		else: standing_skirt(torso,fore,float(j.gait))
 	segment(torso+Vector2(0,-2),neck+Vector2(0,2),1.35,skin_ramp(),false,SKIN_MAT)
 	# Reuse the north-facing back of the bodice for both rear diagonals.

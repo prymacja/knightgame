@@ -282,7 +282,10 @@ func run()->void:
 	check(demo.checkpoint(),"Actual injured dog checkpoint succeeds")
 	saved=demo.store.load_slot(demo.run.slot)
 	check(saved.followers[0].name=="Rufus" and saved.followers[0].hp==injured and saved.followers[0].look==offer.look,"Dog name, coat and HP preserved across checkpoint")
-	a.record.hp=0.
-	check(party.render_entries().is_empty() and party.target_for_enemy(attacker)==null,"Dead dog omitted from draw and enemy targets")
+	a.record.hp=.01;a.invulnerable=0.
+	party.receive(attacker,a)
+	check(not a.alive() and a.clip=="Fall" and not party.render_entries().is_empty() and party.target_for_enemy(attacker)==null,"Dead dog uses native collapse but cannot be targeted")
+	party.advance_deaths(a.death_remaining+.01)
+	check(party.render_entries().is_empty() and party.target_for_enemy(attacker)==null,"Completed dog fall retires from draw and enemy targets")
 	print("Dog hire audit: ",checks," checks, failures ",failures)
 	quit(failures)

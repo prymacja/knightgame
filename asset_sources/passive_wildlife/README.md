@@ -86,3 +86,11 @@ godot --headless --path . --script res://tools/tranes_test.gd
 ```
 
 The shadow append retained all 1,364 unrelated original poses byte-identically. The editable Tranes.blend and all registered native source sheets are separate from the ordinary Hare and Killer White Hare.
+
+## Grounded defeat animations
+
+The new append-only Fall bank retains every previously accepted texel, atlas cell, anchor and live shadow ID. Four 12-frame eight-heading sequences start from the exact authored standing pixels: forequarters yield and legs fold, head and ears/antlers lower, then the body rolls onto its flank. The raven briefly opens both articulated wings asymmetrically before they settle. Ground registration uses each actual mesh's lowest pose surface and terminal frames are stable; the stag shifts only its Fall UV anchor upward by exactly 12 native pixels to provide clearance (world pivot unchanged). Each new pose has registered pigment, material, palette, masks, lamp voxel geometry, and the raven has independent native solar sample sets.
+
+Reproduce the supplemental cells with `blender -b --python asset_sources/passive_wildlife/bake_deaths.py`. Pack the combined manifest `asset_sources/enemy_shadows/death_manifest.json` with `abbey4/tools/append_bestiary_shadows.gd`, extend `crow_solar_points.res` using `tools/pack_crow_solar_points.gd`, and regenerate the existing wildlife contact masks after import. Old mesh and locomotion resources are untouched.
+
+The bird's closing wings settle against its flank; the new underside and folded feather ramps have subtle ordered native pigment grain, retaining the original near-black appearance. Grounded raven caster height ends at 16 world units, versus 24 at rest.

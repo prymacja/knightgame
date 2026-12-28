@@ -1,0 +1,7 @@
+[
+  {
+    "id": "dragon_fall",
+    "tiles": "creature_tiles/dragon_fall.bin",
+    "bounds": "creature_tiles/dragon_fall.json"
+  }
+]

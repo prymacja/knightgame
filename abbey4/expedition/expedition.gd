@@ -2209,6 +2209,10 @@ func _process(delta: float) -> void:
 	_prefetch_floor()
 	if loading_floor: return
 	if _in_floor() and stage.hp<=0:
+		# Save the actual fatal outcome immediately; allow the native collapse
+		# to finish before the existing modal freezes the scene.
+		if not run.get("death_pending",false):checkpoint()
+		if stage.death_reveal_active():return
 		if not death_choice_active or not is_instance_valid(dialog):_finish_death()
 		return
 	if not suspended and not is_instance_valid(dialog) and _in_floor():

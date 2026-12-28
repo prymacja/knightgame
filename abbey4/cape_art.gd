@@ -144,7 +144,8 @@ static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,lo
 	var rest:float=float(j.get("rest_t",1.))
 	var start:=roundi(Vector2(j.torso).y-3.)
 	var end:=maxi(start+5,roundi(lerpf(-1.6+back.y*.9,-2.5,rest)))
-	var gf:=fore*Vector2(1.,.51)
+	var fall_axis:Vector2=g.get("fall_axis",fore)
+	var gf:=fall_axis*Vector2(1.,.51)
 	var neck:Vector2=g.dst_neck
 	var torso:Vector2=g.dst_torso
 	var hip:Vector2=g.dst_hip
@@ -153,6 +154,7 @@ static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,lo
 	var shoulder_top:=torso.lerp(neck,.32)+Vector2.UP*2.
 	var hip_fold:=hip-gf*1.6+Vector2.UP*1.8
 	var hem:=Vector2(hip.x, -1.6)-gf*5.7
+	if g.get("death",false):hem=hip-gf*13.+Vector2.DOWN*1.2
 	var armor:=not female and str(look.get("chest","")) in ["chestplate","reinforced_cuirass"]
 	var shoulder:=5.8 if armor else 4.7 if female else 5.2
 	if look.get("cloak_drape",false):shoulder+=1.8
@@ -164,6 +166,10 @@ static func bow_drape(image:Image,material:Image,origin:Vector2i,j:Dictionary,lo
 	# whole native texels. The transverse axis foreshortens and rotates
 	# into the ground plane for side-on bows.
 	var axis:=Vector2(1.-profile*.55,0.).lerp(Vector2(1.-profile*.65,fore.x*.43),b)
+	if g.get("death",false):
+		var side:=fall_axis.orthogonal()*Vector2(1.,.51)
+		if side.x<0.:side=-side
+		axis=Vector2(1.-profile*.55,0.).lerp(side,b)
 	var rows:=maxi(24,ceili((shoulder_top.distance_to(hip_fold)+hip_fold.distance_to(hem))*3.))
 	for row in range(rows+1):
 		var t:=float(row)/rows

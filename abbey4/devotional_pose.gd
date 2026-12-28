@@ -104,6 +104,32 @@ static func bow_geometry(j:Dictionary,torso:Vector2,neck:Vector2,female:=false)-
 		arms[side]={"shoulder":shoulder,"elbow":elbow,"wrist":wrist}
 	return {"bend":b,"hip":hip,"dst_hip":dst_hip,"torso":torso,"dst_torso":dst_torso,"neck":neck,"dst_neck":dst_neck,"fore":Vector2(j.fore),"arms":arms}
 
+# Death uses the actual tilted spine as its source coordinates. The
+# prostration's upright source approximation would detach the arms or hip
+# from a leaning, fully horizontal corpse, especially in the rear quarters.
+static func death_basis(g:Dictionary)->Dictionary:
+	var source_hip:Vector2=g.hip
+	var source_neck:Vector2=g.neck
+	var dst_hip:Vector2=g.dst_hip
+	var dst_neck:Vector2=g.dst_neck
+	var fore:Vector2=g.fall_axis
+	var span:=maxf(8.,source_hip.y-source_neck.y)
+	var source_y:Vector2=(source_hip-source_neck)/span
+	var target_y:Vector2=(dst_hip-dst_neck)/span
+	var cross_axis:=fore.orthogonal()*Vector2(1.,.51)
+	# Keep screen-right source ink on the appropriate side of the
+	# projected torso. Preserve actual rib-to-pelvis length when the new
+	# plane is nearly edge-on rather than arbitrarily moving the neck.
+	if cross_axis.x<-.001:cross_axis=-cross_axis
+	var x_axis:=Vector2.RIGHT.lerp(cross_axis,float(g.bend))
+	var det:=x_axis.cross(target_y)
+	if absf(det)<.24:
+		var normal:=Vector2(target_y.y,-target_y.x).normalized()
+		var direction:=signf(det) if absf(det)>.001 else signf(cross_axis.cross(target_y))
+		if direction==0.:direction=1.
+		x_axis+=normal*(direction*.24-det)/maxf(target_y.length(),.1)
+	return {"source":Transform2D(Vector2.RIGHT,source_y,source_hip),"target":Transform2D(x_axis,target_y,dst_hip),"head_angle":Vector2.UP.angle_to(dst_neck-dst_hip)}
+
 # Warp the already rasterized native material/pigment together. A local
 # inverse map samples whole texels, not a rescaled display texture. A
 # projected upper torso preserves its volume edge-on, while the head is
@@ -111,6 +137,7 @@ static func bow_geometry(j:Dictionary,torso:Vector2,neck:Vector2,female:=false)-
 static func warp(ink:Image,mat:Image,o:Vector2i,g:Dictionary,head_only:=false,combined:=false)->void:
 	var t:float=g.bend
 	if t<=.001:return
+	var death:bool=g.get("death",false)
 	var src:Image=ink.duplicate()
 	var sm:Image=mat.duplicate()
 	var rect:Rect2i=src.get_used_rect()
@@ -129,6 +156,12 @@ static func warp(ink:Image,mat:Image,o:Vector2i,g:Dictionary,head_only:=false,co
 		vy+=vx.orthogonal()*(.30 if vx.cross(vy)>=0. else -.30)
 	var body_basis:=Transform2D(vx,vy,dst_hip)
 	var head_basis:=Transform2D(signf(fore.x)*t*1.05, dst_neck)
+	var source_basis:=Transform2D(Vector2.RIGHT,Vector2.DOWN,src_hip)
+	if death:
+		var physical:=death_basis(g)
+		body_basis=physical.target
+		source_basis=physical.source
+		head_basis=Transform2D(float(physical.head_angle),dst_neck)
 	var inv_body:=body_basis.affine_inverse()
 	var inv_head:=head_basis.affine_inverse()
 	# Bound the native resampling to moving figure rather than whole viewport.
@@ -136,7 +169,7 @@ static func warp(ink:Image,mat:Image,o:Vector2i,g:Dictionary,head_only:=false,co
 	# Fabric below the hip drapes downward over the thighs instead of
 	# rotating with the spine. This is especially important for the
 	# long tunic hem: the bow must never produce a raised cloth spike.
-	if not head_only:
+	if not head_only and not death:
 		var low_scale:=lerpf(1.,.72,t)
 		for y in range(bounds.position.y,bounds.end.y):
 			for x in range(bounds.position.x,bounds.end.x):
@@ -150,11 +183,11 @@ static func warp(ink:Image,mat:Image,o:Vector2i,g:Dictionary,head_only:=false,co
 	for y in range(bounds.position.y,bounds.end.y):
 		for x in range(bounds.position.x,bounds.end.x):
 			var q:=Vector2(x,y)-Vector2(o)
-			var body_at:=src_hip+inv_body*q
+			var body_at:=source_basis*(inv_body*q)
 			# Preserve the hanging robe/skirt beneath the pelvis, compressed
 			# toward the bent knees rather than extending it into thin air.
 			var src_at:=src_neck+inv_head*q if head_only else body_at
-			if not head_only and src_at.y>src_hip.y+1.:continue
+			if not head_only and not death and src_at.y>src_hip.y+1.:continue
 			var sample:=o+Vector2i(src_at.round())
 			if not Rect2i(Vector2i.ZERO,src.get_size()).has_point(sample):continue
 			if combined and src_at.y<src_neck.y+2.:
@@ -174,6 +207,9 @@ static func warp(ink:Image,mat:Image,o:Vector2i,g:Dictionary,head_only:=false,co
 				mat.set_pixelv(Vector2i(x,y),sm.get_pixelv(sample))
 
 static func bow_point(p:Vector2,g:Dictionary)->Vector2:
+	if g.get("death",false):
+		var physical:=death_basis(g)
+		return physical.target*(physical.source.affine_inverse()*p)
 	var t:float=g.bend
 	var fore:Vector2=g.fore
 	var span:=maxf(8.,Vector2(g.hip).y-Vector2(g.neck).y)
@@ -187,3 +223,27 @@ static func head_part(name:String)->bool:
 
 static func upper_part(name:String)->bool:
 	return head_part(name) or name.begins_with("rest garment") or name.begins_with("rest tunic") or name.begins_with("rest plate") or name.begins_with("rest belt") or name.begins_with("rest quilt") or name.begins_with("rest mail") or name.begins_with("rest surcoat") or name.begins_with("rest cowl") or name.begins_with("rest neck") or name.begins_with("rest body") or name.begins_with("cape collar") or name.begins_with("worn ") or name.begins_with("mounted")
+
+
+# Inverse projection can leave a one-texel fleck at a rotated cuff or
+# scalloped cloth edge. Remove only fully isolated texels from death
+# poses, on the matched material plane as well. Connected anatomy,
+# armor, wings and the existing separate resting poses are unaffected.
+static func clean_death_fragments(ink:Image,mat:Image)->void:
+	var area:=ink.get_used_rect()
+	var isolated:Array[Vector2i]=[]
+	for y in range(area.position.y,area.end.y):
+		for x in range(area.position.x,area.end.x):
+			var p:=Vector2i(x,y)
+			if ink.get_pixelv(p).a<=0.:continue
+			var connected:=false
+			for dx in [-1,0,1]:
+				for dy in [-1,0,1]:
+					if dx==0 and dy==0:continue
+					var q:=p+Vector2i(dx,dy)
+					if area.has_point(q) and ink.get_pixelv(q).a>0.:connected=true;break
+				if connected:break
+			if not connected:isolated.append(p)
+	for p in isolated:
+		ink.set_pixelv(p,Color.TRANSPARENT)
+		mat.set_pixelv(p,Color.TRANSPARENT)

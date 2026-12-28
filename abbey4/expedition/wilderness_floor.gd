@@ -711,7 +711,7 @@ func _ram_contacts(from:Vector2,to:Vector2)->void:
 		d.timer=.27
 		d.stagger_time=.27
 		d.velocity=(horse_drive.heading*.6+from.direction_to(d.pos)*.4).normalized()*190.
-		painting.bleed(d.pos,.7,true)
+		if EnemyKind.bleeds(d):painting.bleed(d.pos,.7,true)
 
 func _bash_move(dt:float,travel_time:float,movement:Vector2)->void:
 	if not player_mounted():

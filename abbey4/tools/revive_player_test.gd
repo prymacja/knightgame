@@ -70,6 +70,9 @@ func kill()->void:
 	game._apply_hit_damage(1000.,Vector2.RIGHT,foe)
 	check(game.hp==0 and game.phase==game.Phase.DEAD,"Actual lethal unblocked hit reaches dead combat phase")
 	demo._process(0.)
+	check(game.death_reveal_active() and not demo.death_choice_active and saved().death_pending,"Lethal injury saves immediately, but the fall plays before the modal")
+	for i in range(ceili(preload("res://death_presentation.gd").HUMAN_ANIMATION*60.)+9):game._combat_step(1./60.)
+	demo._process(0.)
 	await frames()
 
 func saved()->Dictionary:

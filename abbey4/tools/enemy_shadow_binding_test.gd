@@ -36,7 +36,7 @@ func run()->void:
 	var data:Resource=game.SHADOW_VOXELS
 	var models:Dictionary=data.get_meta("models")
 	check(game.light.get_shader_parameter("actor_shadow_count")==5 and bodies.size()==12 and axes.size()==12 and poses.size()==12,"all five actual species and fixed slot count")
-	var required:Array=["penitent","cantor","dragon","drake","wolf_actions","dog_actions"]
+	var required:Array=["penitent","cantor","dragon","drake","wolf_actions","dog_actions","hare_fall","doe_fall","stag_fall","crow_fall","dragon_fall"]
 	for family:String in game.AmbientIdle.SHADOW_START:required.append(family+"_idle")
 	for id:String in game.EnemyKind.NEW_IDS+game.EnemyKind.WILDLIFE_IDS:
 		var family:String=game.EnemyKind.family(id)

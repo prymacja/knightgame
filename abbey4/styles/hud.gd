@@ -279,6 +279,7 @@ func draw(canvas: Node2D,game,title: String,show_vitals:=true) -> void:
 		c._draw_throw_slots()
 		text_at(level,640,36,17,bright,true)
 		if g.god_mode():text_at("God mode",1149,142 if g.is_wilderness() or c.uses_dungeon_clock() else 91,16,bright,true)
+	if g.death_reveal_active():return
 	if g.phase in [g.Phase.DEAD,g.Phase.WON]:
 		c.draw_rect(Rect2(0,0,1280,720),Color(INK,.76))
 		if not g.paused:

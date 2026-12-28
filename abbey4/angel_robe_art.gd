@@ -58,3 +58,30 @@ static func body(ink:Image,mat:Image,o:Vector2i,j:Dictionary,mounted:bool)->void
 			elif absf(u)>.9 or y==0:tone=2
 			if posmod(x*11+y*7,29)==1:tone-=1
 			Garment.dot(ink,mat,o,center+Vector2(x,0),RAMP[clampi(tone,0,4)])
+
+
+# In death the long inner robe pools over the actual thighs and ankles,
+# not the upright hem. This is separate from the bent upper linen and is
+# drawn first, so a colored tunic or armor still overlays the right place.
+static func fallen_skirt(ink:Image,mat:Image,o:Vector2i,j:Dictionary)->void:
+	var tips:=PackedVector2Array()
+	var axis:Vector2=j.bow.fall_axis if j.has("bow") else j.fore
+	var side:=axis.orthogonal()*Vector2(1.,.51)
+	var pivot:Vector2=j.bow.dst_hip if j.has("bow") else j.hip
+	tips.append(pivot+side*3.4)
+	tips.append(pivot-side*3.4)
+	for k:int in [-1,1]:
+		var leg:Dictionary=j.rest_legs[k]
+		tips.append(Vector2(leg.knee)+side*k*3.5+Vector2.DOWN)
+		tips.append(Vector2(leg.ankle)+side*k*2.4+Vector2.DOWN*.6)
+	var poly:=Geometry2D.convex_hull(tips)
+	var box:=Rect2(poly[0],Vector2.ZERO)
+	for p in poly:box=box.expand(p)
+	for y in range(floori(box.position.y),ceili(box.end.y)+1):
+		for x in range(floori(box.position.x),ceili(box.end.x)+1):
+			var p:=Vector2(x,y)
+			if not Geometry2D.is_point_in_polygon(p,poly):continue
+			var across:=roundi((p-pivot).dot(side.normalized()))
+			var tone:=clampi(2+int(across<0)-int(posmod(across,4)==1)-int(posmod(x*11+y*7,29)==1),0,4)
+			if not Geometry2D.is_point_in_polygon(p+Vector2.DOWN,poly):tone=maxi(0,tone-1)
+			Garment.dot(ink,mat,o,p,RAMP[tone])

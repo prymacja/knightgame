@@ -28,8 +28,8 @@ func run()->void:
 		var pigment:Image=(load(base+".png") as Texture2D).get_image()
 		var relief:Image=(load(base+"_spec.png") as Texture2D).get_image()
 		var native_mask:BitMap=load(base+"_hit_mask.res")
-		var expected_clips:Array=["Idle","Run","Charge","Idle Paw"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert"] if id=="hare" else ["Idle","Run","Idle Paw"]
-		var expected_cells:=368 if id=="stag" else 304 if id=="hare" else 224
+		var expected_clips:Array=["Idle","Run","Charge","Idle Paw","Fall"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert","Fall"] if id=="hare" else ["Idle","Run","Idle Paw","Fall"]
+		var expected_cells:=464 if id=="stag" else 400 if id=="hare" else 320
 		check(metadata.get_meta("clips").keys()==expected_clips and metadata.get_meta("directions")==8 and metadata.get_meta("cells").size()==expected_cells,id+" exact native Idle/Run and optional Charge cells")
 		var exact:=true
 		var varied:=false
@@ -108,7 +108,7 @@ func run()->void:
 	await process_frame
 	for id:String in ["hare","doe","stag"]:
 		studio._set_body_type(id)
-		var expected:Array=["Idle","Run","Charge","Idle Paw"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert"] if id=="hare" else ["Idle","Run","Idle Paw"]
+		var expected:Array=["Idle","Run","Charge","Idle Paw","Fall"] if id=="stag" else ["Idle","Run","Idle Dig","Idle Alert","Fall"] if id=="hare" else ["Idle","Run","Idle Paw","Fall"]
 		check(studio.motion_values.size()==expected.size() and expected.all(func(clip):return clip in studio.motion_values),id+" Studio exposes only authored animation list")
 		for motion:String in expected:
 			if not motion.begins_with("Idle "):continue
@@ -161,6 +161,7 @@ func run()->void:
 		game.enemies.append(d)
 		check(models.has(id) and models[id].bounds.size()==(36 if id=="stag" else 18),id+" exact physical base shadow poses")
 		check(models.has(id+"_idle") and models[id+"_idle"].bounds.size()==(20 if id=="hare" else 10),id+" independent authored idle shadow frames")
+		check(models.has(id+"_fall") and models[id+"_fall"].bounds.size()==12,id+" independent native death shadow frames")
 		var before:Vector2=d.pos
 		for i in 30:game._devil(d,1./60.)
 		check(d.pos.distance_to(center)>before.distance_to(center) and d.mode=="walk" and game.hp==100. and d.strike==Vector2.ZERO,id+" distant threat actually flees, no gratuitous attack")

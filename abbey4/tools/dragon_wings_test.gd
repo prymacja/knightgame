@@ -59,7 +59,7 @@ func run()->void:
 		var cells:Array=atlas.get_meta("cells")
 		var anchors:PackedVector2Array=atlas.get_meta("anchors")
 		var n:=16 if kind=="dragon" else 8
-		var count:=92 if kind=="dragon" else 78
+		var count:=104 if kind=="dragon" else 78
 		var attack_start:=60 if kind=="dragon" else 28
 		check(cells.size()==count*n and anchors.size()==count*n,"%s complete original pivots and headings"%kind)
 		check(color.get_size()==normal.get_size() and mask.get_size()==Vector2i(color.get_size()),"%s paired native material and hit mask size"%kind)

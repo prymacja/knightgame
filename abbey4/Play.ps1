@@ -433,7 +433,7 @@ try {
         Invoke-GodotCheck 'Native chapel, open cells and legacy gate persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/special_rooms_test.gd') 'Special room checks 99 failures 0'
         Invoke-GodotCheck 'Breakable loot rarity and locked chest check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/prop_loot_balance_test.gd') 'failures 0'
         Invoke-GodotCheck 'Tattered loot marker pulse and hint check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/loot_marker_test.gd') 'failures 0'
-        Invoke-GodotCheck 'Enemy-sized species-pigment bursts and save persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_gore_test.gd') 'failures 0'
+        Invoke-GodotCheck 'Species death animation, blood and once-only reward check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/enemy_gore_test.gd') 'failures 0'
         Invoke-GodotCheck 'Selective loot tooltip and partial persistence check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/selective_loot_test.gd') 'failures 0'
         Invoke-GodotCheck 'Fresh process enemy loot resume check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/corpse_loot_test.gd', '--', 'resume') 'Corpse loot resume audit failures 0'
         Invoke-GodotCheck 'Combat polish check' @('--headless', '--fixed-fps', '60', '--script', 'res://tools/combat_polish_test.gd') '0 failures'
