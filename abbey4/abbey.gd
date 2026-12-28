@@ -1573,45 +1573,43 @@ func _clear_path(a: Vector2, b: Vector2, margin := 0.0) -> bool:
 
 func _walls_clear(a: Vector2, b: Vector2, margin := 0.) -> bool:
 	var axis := b-a
-	if absf(axis.x)<0.0001:
-		axis.x = 0.0001
-	if absf(axis.y)<0.0001:
-		axis.y = 0.0001
+	if absf(axis.x)<0.0001:axis.x=0.0001
+	if absf(axis.y)<0.0001:axis.y=0.0001
 	var broad:=Rect2(a,b-a).abs().grow(.01)
-	var pads:=[Vector2(margin,0),Vector2(0,margin)]
-	var blockers:=walls+voids
-	for index in blockers.size():
-		var box:Rect2=blockers[index]
-		if not box.grow(margin+.01).intersects(broad):continue
-		if diagonal_walls.has(index) and index<walls.size():
-			var local_a:=wall_local_point(a,index)
-			var local_b:=wall_local_point(b,index)
-			var local_axis:=local_b-local_a
-			if absf(local_axis.x)<.0001:local_axis.x=.0001
-			if absf(local_axis.y)<.0001:local_axis.y=.0001
-			var local_box:=wall_local_bounds(index)
-			for pad in pads:
-				var p0:Vector2=(local_box.position-pad-local_a)/local_axis
-				var p1:Vector2=(local_box.end+pad-local_a)/local_axis
-				var low:=p0.min(p1);var high:=p0.max(p1)
-				if maxf(0.,maxf(low.x,low.y))<minf(1.,minf(high.x,high.y)):return false
-			if margin>0.:
-				for corner in [local_box.position,local_box.end,Vector2(local_box.position.x,local_box.end.y),Vector2(local_box.end.x,local_box.position.y)]:
-					if Geometry2D.get_closest_point_to_segment(corner,local_a,local_b).distance_to(corner)<margin:return false
-			continue
-		# A swept circle has rounded corners, just like _push_box. Using
-		# a fully grown rectangle here trapped large actors at wall tips.
-		for pad in pads:
-			var start: Vector2 = (box.position-pad-a)/axis
-			var end: Vector2 = (box.end+pad-a)/axis
-			var lo := start.min(end)
-			var hi := start.max(end)
-			if maxf(0,maxf(lo.x,lo.y)) < minf(1,minf(hi.x,hi.y)):
-				return false
-		if margin>0:
+	var wall_count:=walls.size()
+	var padding:=margin+.01
+	# No concatenated blocker array, and a point ray needs only one slab
+	# test (the old two rounded-rectangle pads are identical at zero).
+	for index in wall_count+voids.size():
+		var box:Rect2=walls[index] if index<wall_count else voids[index-wall_count]
+		if not box.grow(padding).intersects(broad):continue
+		var origin:=a
+		var delta:=axis
+		var target:=b
+		if index<wall_count and diagonal_walls.has(index):
+			origin=wall_local_point(a,index)
+			target=wall_local_point(b,index)
+			delta=target-origin
+			if absf(delta.x)<.0001:delta.x=.0001
+			if absf(delta.y)<.0001:delta.y=.0001
+			box=wall_local_bounds(index)
+		var pad:=Vector2(margin,0.)
+		var start:Vector2=(box.position-pad-origin)/delta
+		var end:Vector2=(box.end+pad-origin)/delta
+		var lo:=start.min(end)
+		var hi:=start.max(end)
+		if maxf(0.,maxf(lo.x,lo.y))<minf(1.,minf(hi.x,hi.y)):return false
+		if margin==0.:continue
+		pad=Vector2(0.,margin)
+		start=(box.position-pad-origin)/delta
+		end=(box.end+pad-origin)/delta
+		lo=start.min(end)
+		hi=start.max(end)
+		if maxf(0.,maxf(lo.x,lo.y))<minf(1.,minf(hi.x,hi.y)):return false
+		# Retain the rounded corners, including local rotated geometry.
+		if margin>0.:
 			for corner in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
-				if Geometry2D.get_closest_point_to_segment(corner,a,b).distance_to(corner)<margin:
-					return false
+				if Geometry2D.get_closest_point_to_segment(corner,origin,target).distance_to(corner)<margin:return false
 	return true
 
 func _build_routes() -> void:

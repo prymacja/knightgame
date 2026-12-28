@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:22:27+01:00 — Exact wall ray CPU work reduction
+
+- `abbey4/abbey.gd`: avoid concatenating walls and voids and duplicate zero-radius slabs; preserve identical diagonal, margin, corner and epsilon arithmetic. `tools/navigation_path_audit_test.gd` 63/63 with exact previous production and independent geometry oracle over eight live stages, paired point-ray median 13–27% faster (not whole-frame FPS). Real Compatibility pairs all 12 native wall-mount images byte-identical (13/13 each), projected occlusion 9/9, persistent bodies 63/63. No shader edits or gameplay/save changes. Updated guides.
+
 ## 2026-12-28T14:18:25+01:00 — Female Studio Idle verification
 
 - `abbey4/tools/female_apron_idle_test.gd`: include the intentional articulated Fall motion in the exact Female Studio menu contract. The original four-frame Idle, scrub, clothing and apron assertions remain unchanged. Actual launcher-equivalent headless 10/10 and Compatibility 12/12; Female Studio, neckline, clothing, hair, pose and human Fall regressions pass. Windows full Verify must rerun. No production changes.

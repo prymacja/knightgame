@@ -72,6 +72,49 @@ func old_walls(stage,a:Vector2,b:Vector2,margin:=0.)->bool:
 			for corner in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
 				if Geometry2D.get_closest_point_to_segment(corner,a,b).distance_to(corner)<margin:return false
 	return true
+func previous_walls(stage,a: Vector2, b: Vector2, margin := 0.) -> bool:
+	var axis := b-a
+	if absf(axis.x)<0.0001:
+		axis.x = 0.0001
+	if absf(axis.y)<0.0001:
+		axis.y = 0.0001
+	var broad:=Rect2(a,b-a).abs().grow(.01)
+	var pads:=[Vector2(margin,0),Vector2(0,margin)]
+	var blockers:Array=stage.walls+stage.voids
+	for index in blockers.size():
+		var box:Rect2=blockers[index]
+		if not box.grow(margin+.01).intersects(broad):continue
+		if stage.diagonal_walls.has(index) and index<stage.walls.size():
+			var local_a:Vector2=stage.wall_local_point(a,index)
+			var local_b:Vector2=stage.wall_local_point(b,index)
+			var local_axis:=local_b-local_a
+			if absf(local_axis.x)<.0001:local_axis.x=.0001
+			if absf(local_axis.y)<.0001:local_axis.y=.0001
+			var local_box:Rect2=stage.wall_local_bounds(index)
+			for pad in pads:
+				var p0:Vector2=(local_box.position-pad-local_a)/local_axis
+				var p1:Vector2=(local_box.end+pad-local_a)/local_axis
+				var low:=p0.min(p1);var high:=p0.max(p1)
+				if maxf(0.,maxf(low.x,low.y))<minf(1.,minf(high.x,high.y)):return false
+			if margin>0.:
+				for corner in [local_box.position,local_box.end,Vector2(local_box.position.x,local_box.end.y),Vector2(local_box.end.x,local_box.position.y)]:
+					if Geometry2D.get_closest_point_to_segment(corner,local_a,local_b).distance_to(corner)<margin:return false
+			continue
+		# A swept circle has rounded corners, just like _push_box. Using
+		# a fully grown rectangle here trapped large actors at wall tips.
+		for pad in pads:
+			var start: Vector2 = (box.position-pad-a)/axis
+			var end: Vector2 = (box.end+pad-a)/axis
+			var lo := start.min(end)
+			var hi := start.max(end)
+			if maxf(0,maxf(lo.x,lo.y)) < minf(1,minf(hi.x,hi.y)):
+				return false
+		if margin>0:
+			for corner in [box.position,box.end,Vector2(box.position.x,box.end.y),Vector2(box.end.x,box.position.y)]:
+				if Geometry2D.get_closest_point_to_segment(corner,a,b).distance_to(corner)<margin:
+					return false
+	return true
+
 func old_base(stage,a:Vector2,b:Vector2,margin:=0.)->bool:
 	if stage.has_regent and stage.North.blocks(a,b,margin):return false
 	for rock in stage.obstacles:
@@ -153,6 +196,36 @@ func compare(stage,label:String)->void:
 							var along:=Vector2(-outward.y,outward.x)
 							var center:=Vector2(side*form.z,corner_side*form.w)+outward*(margin+eps)
 							queries.append([box.get_center()+(center-along).rotated(angle),box.get_center()+(center+along).rotated(angle),margin])
+	# Production baseline, including exact epsilon, margin and diagonal
+	# behaviour. Compare every ray, plus repeated live sight-point queries.
+	var sight_queries:Array=[]
+	for q:Array in queries:
+		sight_queries.append([q[0],q[1],0.])
+	for box:Rect2 in stage.walls+stage.voids:
+		for p:Vector2 in [box.position,box.end,box.get_center()]:
+			for offset:float in [-.0101,-.0001,0.,.0001,.0101]:
+				var a:=p+Vector2(offset,0.)
+				sight_queries.append([a,a,0.])
+				sight_queries.append([a,a+Vector2(0.,100.),0.])
+				sight_queries.append([a,a+Vector2(100.,0.),0.])
+	var same:=true
+	for q:Array in queries+sight_queries:
+		same=same and previous_walls(stage,q[0],q[1],q[2])==stage._walls_clear(q[0],q[1],q[2])
+	check(same,label+" exact previous production ray arithmetic, including tangent and zero-length contacts")
+	var ray_old:Array[int]=[];var ray_new:Array[int]=[]
+	for repeat:int in range(7):
+		for mode:int in [repeat%2,1-repeat%2]:
+			var start_time:=Time.get_ticks_usec()
+			var total:=0
+			for q:Array in sight_queries:
+				if mode==0:total+=int(previous_walls(stage,q[0],q[1],q[2]))
+				else:total+=int(stage._walls_clear(q[0],q[1],q[2]))
+			var elapsed:=Time.get_ticks_usec()-start_time
+			if repeat>0:
+				if mode==0:ray_old.append(elapsed)
+				else:ray_new.append(elapsed)
+	ray_old.sort();ray_new.sort()
+	print(label," point ray median us ",ray_old[3]," / ",ray_new[3]," for ",sight_queries.size()," queries")
 	var old:=PackedByteArray();old.resize(queries.size())
 	var newer:=PackedByteArray();newer.resize(queries.size())
 	var wall_equal:=true

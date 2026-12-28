@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 334 discovered test scripts, 325 headless-capable and nine graphical-only.
+has 340 discovered test scripts, 331 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -93,7 +93,10 @@ segment-to-edge distance for swept circles. The 35,066 paired rays include
 three actual diagonal floor themes, direct crossings, AABB-only corner
 clearances, and near-face/end/rounded-corner margins on either side of the
 physical boundary. All compared sight and full route booleans must match
-across five repetitions. Timings remain diagnostic, not FPS promises.
+across five repetitions. The December 28 extension also compares every ray with
+the exact previous production solver and tests zero-length, cardinal and
+near-tangent point rays. Alternating repeated median timings remain diagnostic,
+not FPS promises.
 
 `tools/randomizer_test.gd` still checks all randomized colors against the
 exact finite basic Studio swatches. The optional unworn cape and cloak are

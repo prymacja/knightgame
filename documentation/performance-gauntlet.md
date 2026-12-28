@@ -329,3 +329,21 @@ not 0.98ms every rendered frame. The final independent rerun confirms gains
 and rubble removal, invalidation, checkpoint/re-entry, irregular geometry
 693/693 and floor persistence 52/52. Map data/sequence, UI, geometry,
 visibility and saves unchanged; no rendering engine edits.
+
+
+## December 28 exact finite wall rays
+
+The shared sight/path solver no longer allocates a concatenated wall/void
+array or tests the same zero-radius slab twice. Nonzero margins retain both
+axis pads and rounded-corner distance, including the original local diagonal
+transform, broad-phase epsilon, near-zero axis sign handling and strict
+finite-ray comparisons. No geometry cache or invalidation assumption. The
+existing independent geometry oracle and a separate exact prior-production
+oracle agree in all eight real arenas/floors and both axis-degenerate and
+near-tangent probes. The eight point-ray batches (4,887–5,431 queries each)
+measured 13–27% lower median CPU time: Floor 1 11.561→10.044ms, Floor 5
+7.536→6.238ms, Boss 9.099→7.846ms, forest 9.089→7.404ms. These are isolated
+ray batches, not whole-frame or Windows GPU timings. Actual Compatibility
+wall-mount before/after 13/13 each with all 12 native pigment/material/lit
+PNGs byte-identical; projected actor occlusion 9/9 and persistent corpses
+63/63. No shader, lighting, shadow, path geometry or save changes.
