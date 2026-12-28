@@ -66,7 +66,19 @@ func run()->void:
 				for clip in ["Idle","Walk","Guard","AtEase","Jump","Fall","Across","Reverse","Rise","RiseReverse","FallCut","FallReverse","AirAcross","AirReverse","AirRise","AirRiseReverse","AirFallCut","AirFallReverse"]:
 					var frame:=6 if clip.trim_prefix("Air") in Blade.CLIPS else 0
 					r.render(clip,frame,heading)
-					check(r.primary==item and r.mirror==hand,"Correct weapon hand %s %s %s %s"%[item,hand,heading,clip])
+					if clip=="Fall":
+						var armed_fall:=r.pixels.get_data()
+						var equipped:=r.look.duplicate(true)
+						check(r.primary.is_empty() and r.secondary.is_empty() and not r.mirror,"Death releases both hands without reflecting the body")
+						r.look.right_arm=""
+						r.look.left_arm=""
+						r.render(clip,frame,heading)
+						check(armed_fall==r.pixels.get_data(),"Released equipment cannot appear on death pose")
+						r.look=equipped
+						r.render("Idle",0,heading)
+						check(r.primary==item and r.mirror==hand,"Original weapon hand returns on Idle")
+						r.render(clip,frame,heading)
+					else:check(r.primary==item and r.mirror==hand,"Correct weapon hand %s %s %s %s"%[item,hand,heading,clip])
 					check(aligned(r),"Pigment/material native alignment %s %s %s %s"%[item,hand,heading,clip])
 					if clip=="AtEase":
 						var pose:Dictionary=r.primary_arm_pose

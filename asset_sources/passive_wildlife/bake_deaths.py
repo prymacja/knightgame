@@ -11,6 +11,7 @@ import numpy as np
 from math import sin, cos, pi
 
 SRC=Path(__file__).resolve().parent
+sys.path.insert(0,str(SRC))
 ROOT=SRC.parents[1]
 ART=ROOT/'abbey4'/'art'
 
@@ -25,112 +26,18 @@ mammal_mats=native.MATS.copy()
 raven=load_module('raven_source',SRC/'bake_crow.py')
 bird_mats=native.MATS.copy()
 
+# Shared pure pose builder is also used by the mythical-hare full bakes.
+from death_choreography import mammal,bird
 N=12
-FOLD=[0.,.20,.57,.91,1.,1.,1.,1.,1.,1.,1.,1.]
-ROLL=[0.,.00,.03,.13,.36,.67,.91,1.02,1.0,1.0,1.,1.]
-TWITCH=[0.,0.,0.,.0,.07,-.04,.02,.025,-.018,.0,0.,0.]
-
-def rx(a):return np.array([[1.,0.,0.],[0.,cos(a),-sin(a)],[0.,sin(a),cos(a)]])
-def ry(a):return np.array([[cos(a),0.,sin(a)],[0.,1.,0.],[-sin(a),0.,cos(a)]])
 
 def mammal_fall(kind,i):
-    # Forelegs fold first; the chest drops, neck bends forward and the
-    # hindquarters yield only afterwards. The body then rolls onto its
-    # flank. A damped recoil moves the raised legs, followed by rest.
-    parts=animals.rig(kind,'Idle',0)
-    if i==0:return parts
-    hare=kind=='hare'; size=1.1 if kind=='stag' else 1.
-    fold=FOLD[i]; roll=ROLL[i]; twitch=TWITCH[i]
-    foredrop=(2.0 if hare else 7.5*size)*fold
-    hinddrop=(1.65 if hare else 5.3*size)*fold
-    transformed={}
-    for key,(v,faces,mat) in parts.items():
-        vv=v.copy()
-        if key.startswith(('fore','hind')):
-            # Bend the chain rather than shrinking the animal. This
-            # continuous displacement follows the leg's hip and folds
-            # the lower leg towards its own body; all mesh joints and
-            # overlap remain connected.
-            fore=key.startswith('fore'); sign=1 if key.split(' ')[0].endswith('1') and not key.split(' ')[0].endswith('-1') else -1
-            h=6.8 if hare and fore else 6.0 if hare else 19.1*size
-            u=np.clip(vv[:,2]/h,0.,1.)
-            vv[:,2]-=(foredrop if fore else hinddrop)*u
-            shift=(-1.8 if hare else -5.8*size) if fore else (2.1 if hare else 5.6*size)
-            vv[:,1]+=(1.-u)**1.35*shift*fold
-            vv[:,0]+=(1.-u)*sign*(.55 if hare else 1.65*size)*fold
-            vv[:,1]+=(1.-u)*twitch*(1 if fore else -1)*(2. if hare else 5.)
-        else:
-            # Smooth through shoulders and hips without breaking the
-            # existing torso pieces or changing the ground registration.
-            q=np.clip((vv[:,1]+(4. if hare else 8.5*size))/(8. if hare else 15.3*size),0,1)
-            vv[:,2]-=hinddrop+(foredrop-hinddrop)*q
-            if key.startswith(('Head','Muzzle','Long muzzle','Nose','Lower lip','Eye','Ear','Dark ear tip','Antler','Neck','Throat')):
-                origin=np.array([0.,3.0,6.8-foredrop]) if hare else np.array([0.,7.5*size,21.*size-foredrop])
-                theta=(-.47 if hare else -.76)*fold
-                # The rack and skin follow the real head/neck bend, not
-                # independent sprite stretching. Long antlers therefore
-                # do not prop the fallen deer upright.
-                mapped=(vv-origin)@rx(theta).T+origin
-                if hare and key.startswith(('Ear','Dark ear tip')):
-                    # Fold the long ears against the crown as the
-                    # muscles release. Keep their root attached at the
-                    # native skull joint, not the ear tip.
-                    ep=np.array([0.,4.55,10.58-foredrop])
-                    ep=(ep-origin)@rx(theta).T+origin
-                    mapped=(mapped-ep)@rx(.85*fold).T+ep
-                w=np.clip((v[:,1]-origin[1]+1.)/(3. if hare else 6.),0.,1.) if key.startswith(('Neck','Throat')) else 1.
-                vv=vv*(1.-np.asarray(w)[...,None])+mapped*np.asarray(w)[...,None]
-        transformed[key]=(vv,faces,mat)
-    # Roll around the chest/hip centre. Shift laterally just a few model
-    # units, not an entire body length; collision/loot stays at the pivot.
-    center=np.array([0.,0.,(5.5 if hare else 17.8*size)-(foredrop+hinddrop)*.5])
-    theta=roll*pi*.48
-    for key,(v,f,m) in transformed.items():
-        transformed[key]=((v-center)@ry(theta).T+center,f,m)
-    floor=min(v[:,2].min() for v,_,_ in transformed.values())
-    for key,(v,f,m) in transformed.items():
-        v[:,2]-=floor;v[:,0]+=roll*(1.7 if hare else 4.*size)
-        # A dead eye retains shape/shading but no living bright gleam.
-        if i>=6 and m=='eye':m='nose'
-        transformed[key]=(v,f,m)
-    return transformed
+    return mammal(animals.rig(kind,'Idle',0),kind,i)
 
 def bird_fall(i):
-    # A last asymmetric wing flutter catches the fall; the feet fold,
-    # the head droops, and the wings settle partly open against ground.
-    parts=raven.pose('Idle',0)
-    if i==0:return parts
-    extended=raven.pose('Fly',6)
-    flight,phase=raven.flight_pose(6)
-    altitude=(7.1+.65*cos(phase))*flight*1.1
-    stage=FOLD[i];roll=ROLL[i]
-    for key,(v,f,m) in parts.items():
-        if key.startswith(('Head','Bill','Neck','Throat','Eye')):
-            p=np.array([0.,1.7,5.0])*1.1
-            q=(v-p)@rx(-.68*stage).T+p
-            w=np.clip((v[:,2]-p[2])*.7,0.,1.) if key.startswith('Neck') else np.ones(len(v))
-            v=v*(1.-w[:,None])+q*w[:,None]
-        elif key.startswith(('Shoulder','Wing wrist','Primary','Secondary','Covert')):
-            # Wing roots remain glued to shoulders. Opposed hinges open
-            # unevenly and relax as the body rolls onto its right flank.
-            sign=1 if ' 1' in key else -1
-            p=np.array([sign*1.42,.9,5.12])*1.1
-            flap=[0.,.25,.78,.95,.56,.27,.12,.04,0.,0.,0.,0.][i]
-            spread=[0.,.22,.45,.6,.70,.60,.38,.16,0.,0.,0.,0.][i]
-            target=extended[key][0].copy();target[:,2]-=altitude
-            mix=spread*(1.0 if sign==1 else .58)
-            v=v*(1.-mix)+target*mix
-            v=(v-p)@rx(sign*.18*flap).T+p
-        elif key.startswith(('Thigh','Shank','Toe')):
-            # Claw tips draw toward the belly while the femur stays
-            # attached, then relax on the side. No isolated talon pixels.
-            u=np.clip((3.45*1.1-v[:,2])/(3.45*1.1),0.,1.)
-            v=v+np.stack((np.zeros(len(v)), -u*1.6*stage, u*1.5*stage),axis=1)
-        v=(v-np.array([0.,0.,4.0]))@ry(roll*pi*.49).T+np.array([0.,0.,4.0])
-        parts[key]=(v,f,'hoof' if i>=6 and m=='eye' else m)
-    floor=min(v[:,2].min() for v,_,_ in parts.values())
-    for v,_,_ in parts.values():v[:,2]-=floor
-    return parts
+    def fly(f):
+        flight,phase=raven.flight_pose(f)
+        return raven.pose('Fly',f),(7.1+.65*cos(phase))*flight*1.1
+    return bird(raven.pose('Idle',0),fly,i)
 
 def solar(tris):
     points=tris*.5

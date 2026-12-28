@@ -48,5 +48,55 @@
     "id": "drake_fall",
     "tiles": "creature_tiles/drake_fall.bin",
     "bounds": "creature_tiles/drake_fall.json"
+  },
+  {
+    "id": "wolf",
+    "tiles": "../canine/wolf-shadow.bin",
+    "bounds": "../canine/wolf-shadow.json"
+  },
+  {
+    "id": "dog",
+    "tiles": "../canine/dog-shadow.bin",
+    "bounds": "../canine/dog-shadow.json"
+  },
+  {
+    "id": "giant_rat",
+    "tiles": "../beasts/giant_rat_shadow.bin",
+    "bounds": "../beasts/giant_rat_shadow.json"
+  },
+  {
+    "id": "bat_swarm",
+    "tiles": "creature_tiles/bat_swarm.bin",
+    "bounds": "creature_tiles/bat_swarm.json"
+  },
+  {
+    "id": "giant_snake",
+    "tiles": "creature_tiles/giant_snake.bin",
+    "bounds": "creature_tiles/giant_snake.json"
+  },
+  {
+    "id": "two_legged_snake",
+    "tiles": "creature_tiles/two_legged_snake.bin",
+    "bounds": "creature_tiles/two_legged_snake.json"
+  },
+  {
+    "id": "winged_snake",
+    "tiles": "creature_tiles/winged_snake.bin",
+    "bounds": "creature_tiles/winged_snake.json"
+  },
+  {
+    "id": "king_cobra",
+    "tiles": "creature_tiles/king_cobra.bin",
+    "bounds": "creature_tiles/king_cobra.json"
+  },
+  {
+    "id": "killer_hare",
+    "tiles": "../passive_wildlife/killer_hare-shadow.bin",
+    "bounds": "../passive_wildlife/killer_hare-shadow.json"
+  },
+  {
+    "id": "tranes",
+    "tiles": "../passive_wildlife/tranes-shadow.bin",
+    "bounds": "../passive_wildlife/tranes-shadow.json"
   }
 ]

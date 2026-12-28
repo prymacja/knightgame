@@ -4,6 +4,7 @@ extends "res://travel_view.gd"
 # No inventory, expedition, game-flow host, enemies or save callbacks exist.
 signal return_to_studio
 signal return_to_game
+const HumanDeathMotion=preload("res://human_fall_motion.gd")
 const Devotion=preload("res://devotional_pose.gd")
 const CenserSwingArt=preload("res://censer_swing_art.gd")
 const CenserSwing=preload("res://censer_swing.gd")
@@ -490,7 +491,10 @@ func _draw()->void:
 	draw_rect(Rect2(Vector2.ZERO,TEST_EXTENT),Color("686868"))
 	var ghost_state:int=int(preview_model.look.get("aetherial",0)) if angel_preview else Aetherial.State.NORMAL
 	if angel_preview and not Aetherial.active(ghost_state):
-		var death_shift:=Vector2(0.,30.*smoothstep(0.,7.,float(pose_frame)))+facing*Vector2(1.,.51)*16.*smoothstep(4.,7.,float(pose_frame)) if pose_clip=="Fall" else Vector2.ZERO
+		var death_shift:=Vector2.ZERO
+		if pose_clip=="Fall":
+			var physical:=HumanDeathMotion.pose(pose_frame,"angel")
+			death_shift=(HumanDeathMotion.projected(physical.torso,facing)-Vector2(0.,-30.))*2.
 		draw_texture_rect(AngelLight.texture(),AngelLight.bounds(player+death_shift,AngelLight.WORLD_PITCH),false)
 	if horse_preview:
 		HorseArt.draw_surface_shadow(self,player,facing)
@@ -516,7 +520,9 @@ func _draw()->void:
 		preview_model.render(pose_clip,pose_frame,heading,elapsed)
 		ContactShadow.draw(self,player)
 		var leper_foot:Vector2=player.snapped(Vector2.ONE*2.)
+		_draw_human_death_blood(leper_foot,heading,true)
 		draw_texture_rect(preview_model.art,Rect2(leper_foot-Vector2(preview_model.ANCHOR)*2.,Vector2(preview_model.art.get_size())*2.),false)
+		_draw_human_death_blood(leper_foot,heading,false)
 		return
 	if not civilian: preview_model.charged_mace=attack_alternate and Cut.charged_weapon(active_weapon)
 	var settle:=clampf(attack_left/.03,0.,1.) if pose_frame==13 else 1.
@@ -533,7 +539,9 @@ func _draw()->void:
 	if (attack_left>0. or bandit_preview and pose_clip in ["Across","Jab"]) and not civilian and active_weapon!="torch" and not pose_clip.ends_with("Jab"):
 		var fade:=1.-smoothstep(.705,1.,float(pose_frame)/13. if bandit_preview else _attack_phase())
 		draw_texture_rect(preview_model.sweep_texture,dest,false,Color(1,1,1,maxf(.24,fade)))
+	_draw_human_death_blood(foot,heading,true)
 	draw_texture_rect(preview_texture,dest,false)
+	_draw_human_death_blood(foot,heading,false)
 	if not civilian:
 		censer_smoke.draw(self,elapsed,foot,preview_model)
 		for hand in held_embers:
@@ -541,6 +549,17 @@ func _draw()->void:
 			var core:=foot+Vector2(preview_model.torch_cores.get(hand,Vector2.ZERO))*2.
 			for spark in held_embers[hand].update(elapsed,core,visible,player.y):
 				draw_texture_rect_region(TorchFlame.SPARKS,Rect2(spark.position,Vector2(2,2)),Rect2(Vector2(spark.tone,0),Vector2.ONE))
+func _draw_human_death_blood(foot:Vector2,heading:int,behind:bool)->void:
+	if pose_clip!="Fall" or skeleton_preview or horse_preview or enemy_preview:return
+	if angel_preview and Aetherial.active(int(preview_model.look.get("aetherial",0))):return
+	var profile:="leper" if leper else "female" if female else "elderly" if elderly else "angel" if angel_preview else "cynocephalus" if preview_model.look.get("cynocephalus",false) else "male"
+	# Bandit preview's separate enemy clock is measured in authored age;
+	# other humanoid action buttons share the same rest clock.
+	var age:=rest_elapsed if not bandit_preview else enemy_action_elapsed
+	for drop:Dictionary in HumanDeathMotion.blood_particles(age,heading,profile,preload("res://leper_art.gd").variant_index(preview_model.look.get("variant",0)),int(preview_model.look.get("missing_side",-1))):
+		if bool(drop.behind)!=behind:continue
+		draw_rect(Rect2((foot+Vector2(drop.at)*2.).snapped(Vector2.ONE*2.),Vector2.ONE*2.*float(drop.size)),drop.color)
+
 func _add_action_buttons()->void:
 	var names:Array=[]
 	if enemy_preview:
@@ -671,7 +690,7 @@ func _trigger_pose_button(action:String)->void:
 
 func request_enemy_action(action:String)->void:
 	if not (enemy_preview or bandit_preview):return
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":HumanDeathMotion.FRAMES}
 	if not motions.has(action):return
 	if action=="Idle":
 		enemy_down=false;enemy_action="";enemy_pending_action="";return
@@ -691,7 +710,7 @@ func request_enemy_action(action:String)->void:
 	elif enemy_down:return
 	enemy_action=action
 	enemy_action_elapsed=0.
-	enemy_action_duration=float(motions[action])/preview_model.fps(action) if enemy_preview else 1.02 if action in ["Across","Jab"] else .46
+	enemy_action_duration=float(motions[action])/preview_model.fps(action) if enemy_preview else HumanDeathMotion.DURATION if action=="Fall" else 1.02 if action in ["Across","Jab"] else .46
 	enemy_action_facing=_aim()
 	enemy_mark=player+enemy_action_facing*110.
 	if aim_valid:enemy_mark=aim_local*TEST_EXTENT/size
@@ -701,7 +720,7 @@ func request_enemy_action(action:String)->void:
 		if player.distance_to(enemy_mark)>3.:enemy_action_facing=player.direction_to(enemy_mark)
 
 func _enemy_duration(clip_name:String)->float:
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":HumanDeathMotion.FRAMES}
 	return float(motions[clip_name])/preview_model.fps(clip_name) if enemy_preview else preload("res://death_presentation.gd").HUMAN_ANIMATION if clip_name=="Fall" else 1.02
 
 func _clamp_enemy_position(at:Vector2)->Vector2:
@@ -766,7 +785,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 		queue_redraw()
 		return
 	elapsed+=dt
-	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":8}
+	var motions:Dictionary=preview_model.motions() if enemy_preview else {"Idle":4,"Walk":8,"Guard":8,"Across":14,"Jab":14,"Fall":HumanDeathMotion.FRAMES}
 	# Every implemented attack can be repeated after its authored recovery.
 	if not enemy_pending_action.is_empty() and enemy_action.is_empty() and not enemy_down:
 		if pose_clip!="Walk" or not Kind.hop_landing_pending(enemy_move_clock*preview_model.fps("Walk")/float(motions.Walk)):

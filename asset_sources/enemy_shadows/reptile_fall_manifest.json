@@ -1,0 +1,27 @@
+[
+  {
+    "id": "giant_snake",
+    "tiles": "creature_tiles/giant_snake.bin",
+    "bounds": "creature_tiles/giant_snake.json"
+  },
+  {
+    "id": "two_legged_snake",
+    "tiles": "creature_tiles/two_legged_snake.bin",
+    "bounds": "creature_tiles/two_legged_snake.json"
+  },
+  {
+    "id": "winged_snake",
+    "tiles": "creature_tiles/winged_snake.bin",
+    "bounds": "creature_tiles/winged_snake.json"
+  },
+  {
+    "id": "king_cobra",
+    "tiles": "creature_tiles/king_cobra.bin",
+    "bounds": "creature_tiles/king_cobra.json"
+  },
+  {
+    "id": "basilisk",
+    "tiles": "../basilisk/basilisk_tiles.bin",
+    "bounds": "../basilisk/basilisk_bounds.json"
+  }
+]

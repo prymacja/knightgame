@@ -37,7 +37,7 @@ def pose(kind,clip,i):
     assert count==len(samples),'Shared lengthened snake ring topology changed'
     # Wide high hood beneath narrow crown, feather back into the neck.
     profile=np.interp(samples,[0,.63,.70,.76,.83,.89,.94,.98,1.], [0,0,.04,.48,.87,1.,.96,.50,0.])
-    extent=flare*(1-fall)
+    extent=bake.DEATH_HOOD[i] if clip=='Fall' else flare*(1-fall)
     if clip in ('Idle','Walk'):extent=0.
     center=rings.mean(axis=1)
     for j in range(count):

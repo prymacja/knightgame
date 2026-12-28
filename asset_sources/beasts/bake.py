@@ -311,35 +311,74 @@ def pose(clip,i):
             r=rng.uniform(.36,.86)
             ell('Wart '+str(k),v,(r,r*.87,r*.68),'wart' if k%4 else 'wartdark',5,8)
     if fall and KIND=='giant_toad':
-        # A toad has no elevated stance to topple like a large mammal.
-        # It sinks onto the abdomen, head drops forward, hind and front
-        # feet extend out asymmetrically as muscular tension releases.
-        settle=[0.,.20,.52,.78,1.,1.,1.,1.][i]
+        # The abdomen sinks; a final small breath expands then escapes,
+        # feet extend independently and eyes close without turning the body.
+        low=[0.,.20,.69,.88,1.0,.90,1.,1.][i]
+        splay=[0.,.10,.42,.80,.95,1.,1.,1.][i]
         for name,(v,f,m) in list(parts.items()):
             v=v.copy()
-            u=np.clip(v[:,2]/7.,0.,1.)
-            v[:,2]-=2.65*settle*u
             if name.startswith(('Fore','Hind')):
                 sign=-1. if ' -1' in name else 1.
-                weight=(1.-np.clip(v[:,2]/5.,0.,1.))**1.25
-                v[:,0]+=sign*settle*4.4*weight
-                v[:,1]+=(-4.3 if name.startswith('Hind') else 4.1)*settle*weight
-            elif name.startswith(('Wide flat skull','Snout','Gular sac','Mouth line','Tongue root','Brow dome','Amber eye','Horizontal pupil','Eye catch','Nostril')):
-                v[:,2]-=settle*.9;v[:,1]+=settle*.7
-                if i>=4 and m in ('eye_gold','pupil','tooth'):m='olive'
+                fore=name.startswith('Fore')
+                u=np.clip(v[:,2]/(6. if fore else 5.),0.,1.)
+                release=min(1.,splay*(1.15 if sign<0 else .87)+(.13 if i>=6 else 0))
+                v[:,2]-=low*3.1*u
+                v[:,0]+=sign*release*3.8*(1-u)**1.2
+                v[:,1]+=release*(4.8 if fore else -5.7)*(1-u)**1.2
+                v[:,2]+=max(0.,[0,.1,.7,.25,0,.35,0,0][i])*(1-u)
+            else:
+                # Broad wet belly flattens under its own mass and widens;
+                # features and warts move with the skin instead of sliding.
+                v[:,2]*=1.-.40*low
+                v[:,0]*=1.+.11*low
+                if name.startswith(('Wide flat skull','Snout','Gular sac','Mouth line','Tongue root','Brow dome','Amber eye','Horizontal pupil','Eye catch','Nostril')):
+                    v[:,2]-=1.15*low;v[:,1]+=1.7*low
+                    if i>=4 and m in ('eye_gold','pupil','tooth'):m='olive'
             parts[name]=(v,f,m)
         floor=min(v[:,2].min() for v,_,_ in parts.values())
-        for v,_,_ in parts.values():v[:,2]-=floor
+        for v,_,_ in parts.values():v[:,2]-=min(0.,floor)
     elif fall:
-        ang=fall*pi*.46
-        rot=np.array([[cos(ang),0,sin(ang)],[0,1,0],[-sin(ang),0,cos(ang)]])
+        # Rat convulses into a tight uneven curl. Its spine curves in the
+        # ground plane; alternating feet kick and the tail follows late.
+        crouch=[0,.18,.52,.73,.60,.92,1.,1.][i]
+        curl=[0,.15,.46,.74,.87,.94,1.,1.][i]
+        kick=[0,.2,1.,-.7,.45,-.18,0,0][i]
+        tail_lag=[0,.00,.16,.42,.63,.88,1.,1.][i]
+        flank=[0,0,.03,.35,.60,.83,1.,1.][i]
         for name,(v,f,m) in list(parts.items()):
-            v=v@rot.T
+            v=v.copy()
+            if name.startswith('Tail'):
+                u=np.clip((-v[:,1]-8.7)/16.8,0.,1.)
+                # Tail reels inward behind the folded hindquarter.
+                v[:,0]+=tail_lag*(9.0*np.sin(pi*u)-7.2*u*u)
+                v[:,1]+=tail_lag*9.5*u*u
+                v[:,2]*=1.-.45*tail_lag
+            elif name.startswith(('Fore','Hind')):
+                fore=name.startswith('Fore');sign=-1 if name.split(' ')[0].endswith('-1') else 1
+                u=np.clip(v[:,2]/7.,0.,1.)
+                v[:,2]-=crouch*4.3*u
+                v[:,0]+=sign*(2.0+sign*.7)*curl*(1-u)+curl*(1.2 if fore else .6)
+                v[:,1]+=curl*(-3.0 if fore else 3.6)*(1-u)
+                v[:,1]+=kick*sign*(1-u)*(1.8 if fore else -2.0)
+                v[:,2]+=max(0.,kick*sign)*(1-u)*2.
+                v[:,0]+=flank*(3.3 if fore else 2.8)*(1-u)
+                v[:,2]+=flank*(1.9 if sign>0 else .7)*(1-u)
+            else:
+                forward=np.clip((v[:,1]+3.)/12.,0.,1.)
+                rear=np.clip((-v[:,1]-2.)/8.,0.,1.)
+                v[:,2]*=1.-.62*crouch
+                # Curled torso tips just enough to expose the belly, but
+                # paw/tail/neck motions retain their independent timing.
+                v[:,2]-=v[:,0]*.37*flank
+                v[:,0]+=flank*.40*v[:,2]
+                v[:,2]-=1.5*forward*flank
+                v[:,0]+=curl*(5.2*forward**2-1.6*rear)+curl*.16*v[:,2]
+                v[:,1]-=curl*3.4*forward**1.5
+                v[:,1]+=curl*1.1*rear
+                if i>=5 and m in ('eye','glint'):m='nose'
             parts[name]=(v,f,m)
         floor=min(v[:,2].min() for v,_,_ in parts.values())
-        for name,(v,f,m) in list(parts.items()):
-            v[:,2]-=floor
-            parts[name]=(v,f,m)
+        for v,_,_ in parts.values():v[:,2]=np.maximum(v[:,2],0.)
     return parts
 
 def voxel_tile(parts):

@@ -57,6 +57,7 @@ static func sign_arm(j:Dictionary,torso:Vector2,neck:Vector2,female:=false)->Dic
 # around the *front* of the chest, away from the viewer. Keep the whole
 # moving limb behind the torso in both standing and kneeling gestures.
 static func sign_arm_front(j:Dictionary,side:int)->bool:
+	if j.get("death",false):return bool(j.death_arm_front[side])
 	var front:bool=float(j.right.y)*side>.25 or j.fore.y>.3
 	if j.clip in [SIGN,KNEEL_SIGN] and side==1 and j.fore.x>.5 and j.fore.y<-.3:
 		return false
@@ -109,26 +110,28 @@ static func bow_geometry(j:Dictionary,torso:Vector2,neck:Vector2,female:=false)-
 # from a leaning, fully horizontal corpse, especially in the rear quarters.
 static func death_basis(g:Dictionary)->Dictionary:
 	var source_hip:Vector2=g.hip
-	var source_neck:Vector2=g.neck
+	var source_ribs:Vector2=g.torso
 	var dst_hip:Vector2=g.dst_hip
-	var dst_neck:Vector2=g.dst_neck
+	var dst_ribs:Vector2=g.dst_torso
 	var fore:Vector2=g.fall_axis
-	var span:=maxf(8.,source_hip.y-source_neck.y)
-	var source_y:Vector2=(source_hip-source_neck)/span
-	var target_y:Vector2=(dst_hip-dst_neck)/span
-	var cross_axis:=fore.orthogonal()*Vector2(1.,.51)
-	# Keep screen-right source ink on the appropriate side of the
-	# projected torso. Preserve actual rib-to-pelvis length when the new
-	# plane is nearly edge-on rather than arbitrarily moving the neck.
+	var span:=maxf(5.,source_hip.distance_to(source_ribs))
+	var source_y:Vector2=(source_hip-source_ribs)/span
+	var target_y:Vector2=(dst_hip-dst_ribs)/span
+	var cross_axis:Vector2=g.get("target_across",fore.orthogonal()*Vector2(1.,.51))
+	# Keep the torso cross section on the correct side. A nearly edge-on
+	# ribcage still has physical thickness; preserve that projected plane
+	# without shifting its shoulder, pelvic or head contact.
 	if cross_axis.x<-.001:cross_axis=-cross_axis
-	var x_axis:=Vector2.RIGHT.lerp(cross_axis,float(g.bend))
+	var x_axis:=Vector2.RIGHT.lerp(cross_axis,smoothstep(.22,.96,float(g.bend)))
+	if x_axis.length()<.22:x_axis=Vector2.RIGHT*.32
+	if target_y.length()<.24:
+		target_y=target_y.normalized()*.24 if target_y.length()>.01 else Vector2.DOWN*.24
 	var det:=x_axis.cross(target_y)
 	if absf(det)<.24:
 		var normal:=Vector2(target_y.y,-target_y.x).normalized()
-		var direction:=signf(det) if absf(det)>.001 else signf(cross_axis.cross(target_y))
-		if direction==0.:direction=1.
+		var direction:=signf(det) if absf(det)>.001 else 1.
 		x_axis+=normal*(direction*.24-det)/maxf(target_y.length(),.1)
-	return {"source":Transform2D(Vector2.RIGHT,source_y,source_hip),"target":Transform2D(x_axis,target_y,dst_hip),"head_angle":Vector2.UP.angle_to(dst_neck-dst_hip)}
+	return {"source":Transform2D(Vector2.RIGHT,source_y,source_hip),"target":Transform2D(x_axis,target_y,dst_hip),"head_angle":float(g.get("head_angle",0.))}
 
 # Warp the already rasterized native material/pigment together. A local
 # inverse map samples whole texels, not a rescaled display texture. A
@@ -231,19 +234,27 @@ static func upper_part(name:String)->bool:
 # armor, wings and the existing separate resting poses are unaffected.
 static func clean_death_fragments(ink:Image,mat:Image)->void:
 	var area:=ink.get_used_rect()
-	var isolated:Array[Vector2i]=[]
+	var remaining:Dictionary={}
 	for y in range(area.position.y,area.end.y):
 		for x in range(area.position.x,area.end.x):
 			var p:=Vector2i(x,y)
-			if ink.get_pixelv(p).a<=0.:continue
-			var connected:=false
+			if ink.get_pixelv(p).a>0.:remaining[p]=true
+	while not remaining.is_empty():
+		var queue:Array=[remaining.keys()[0]]
+		remaining.erase(queue[0])
+		var at:=0
+		while at<queue.size():
+			var p:Vector2i=queue[at]
+			at+=1
 			for dx in [-1,0,1]:
 				for dy in [-1,0,1]:
-					if dx==0 and dy==0:continue
 					var q:=p+Vector2i(dx,dy)
-					if area.has_point(q) and ink.get_pixelv(q).a>0.:connected=true;break
-				if connected:break
-			if not connected:isolated.append(p)
-	for p in isolated:
-		ink.set_pixelv(p,Color.TRANSPARENT)
-		mat.set_pixelv(p,Color.TRANSPARENT)
+					if remaining.has(q):
+						queue.append(q)
+						remaining.erase(q)
+		# Only raster flecks (not entire head/arm components or weapons)
+		# may disappear. Intentional blood is composited separately.
+		if queue.size()<=3:
+			for p:Vector2i in queue:
+				ink.set_pixelv(p,Color.TRANSPARENT)
+				mat.set_pixelv(p,Color.TRANSPARENT)

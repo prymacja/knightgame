@@ -4,7 +4,7 @@ extends RefCounted
 # changing camera heading; the default wooden cane uses the right hand.
 # The optional bishop’s crozier may replace it in either hand.
 const ANCHOR:=Vector2i(72,90)
-const MOTIONS:={"Walk":8,"Idle":4,"Sit":1,"Fall":8}
+const MOTIONS:={"Walk":8,"Idle":4,"Sit":1,"Fall":16}
 const FallRig=preload("res://iron_rig.gd")
 const Devotion=preload("res://devotional_pose.gd")
 var fall_source:FallRig
@@ -552,7 +552,7 @@ func paint_falling(frame:int,heading:int)->void:
 		relief=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
 	var front:Dictionary={}
 	for side:int in [-near,near]:
-		front[side]=right.y*side>.25 or fore.y>.25
+		front[side]=death.death_arm_front[side]
 		if not front[side]:
 			var a:Dictionary=death.rest_arms[side]
 			if death.has("bow"):
@@ -577,7 +577,7 @@ func paint_falling(frame:int,heading:int)->void:
 		if fore.y>=-.4:dot(hip+Vector2.UP+f,WOOD[2],LEATHER)
 	segment(neck,head,1.7,skin,FLESH,false,.8)
 	var style:=str(look.get("hairstyle","thinning"))
-	var face:=Vector2.UP if death.has("bow") and float(death.bow.bend)>.65 and fore.y>.3 else fore
+	var face:Vector2=death.death_head_fore
 	if LongHair.STYLES.has(style) and not headwear_covers_hair():
 		LongHair.front_drape(pixels,relief,ANCHOR,(head+Vector2.DOWN).round(),face,style,look.hair_color,0.,shoulder+f*1.75,hip+f*1.35)
 	if not Headwear.covers_face(look):head_plate(head,face,skin)
@@ -586,6 +586,11 @@ func paint_falling(frame:int,heading:int)->void:
 	if death.has("bow"):
 		Devotion.warp(pixels,relief,ANCHOR,death.bow,false,true)
 		var box:=Rect2i(Vector2i.ZERO,pixels.get_size())
+		var upper_ink:=pixels
+		var upper_mat:=relief
+		pixels=base_ink;relief=base_mat
+		segment(Vector2(death.bow.dst_torso),Vector2(death.bow.dst_neck),1.55,skin,FLESH,false,.88)
+		pixels=upper_ink;relief=upper_mat
 		base_ink.blit_rect_mask(pixels,pixels,box,Vector2i.ZERO)
 		base_mat.blit_rect_mask(relief,pixels,box,Vector2i.ZERO)
 		pixels=base_ink;relief=base_mat

@@ -92,7 +92,7 @@ func run()->void:
 	check(is_instance_valid(picker),"Actual Elder staff selector")
 	if is_instance_valid(picker):
 		picker.select(1);picker.item_selected.emit(1)
-	check(studio.elderly_model.look.garment=="bishop_vestments" and studio.elderly_model.look.staff=="crozier" and studio.motion_values==["Walk","Idle","Sit"],"Actual clothing and staff are independent of combat")
+	check(studio.elderly_model.look.garment=="bishop_vestments" and studio.elderly_model.look.staff=="crozier" and studio.motion_values==["Walk","Idle","Sit","Fall"],"Actual clothing and staff are independent of combat")
 	check(not studio.layer_selectors.elderly_body.quick_dyers.cloth.visible,"Fixed bishop palette hides coat-only dye")
 	for h in [0,2,5,6,7]:
 		studio.heading=h

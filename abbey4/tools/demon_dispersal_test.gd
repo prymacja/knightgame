@@ -37,6 +37,18 @@ func alpha_sum(img:Image)->float:
 	for c in range(3,data.size(),4):sum+=float(data[c])/255.
 	return sum
 
+func alpha_center(img:Image)->Vector2:
+	var raw:=img.get_data()
+	var centroid:=Vector2.ZERO
+	var mass:=0.
+	for i in range(3,raw.size(),4):
+		var alpha:=float(raw[i])/255.
+		if alpha<=0.:continue
+		var index:=(i-3)/4
+		centroid+=Vector2(index%img.get_width(),index/img.get_width())*alpha
+		mass+=alpha
+	return centroid/maxf(.001,mass)
+
 func native_frames()->void:
 	for species:String in SPECIES:
 		var root_path:="res://art/%s_turn"%species
@@ -48,7 +60,7 @@ func native_frames()->void:
 			var i:=clip.x*dirs+heading*dirs/8
 			var rect:Rect2i=meta.get_meta("cells")[i]
 			var origin:Vector2=meta.get_meta("anchors")[i]
-			var cloud:=Mist.prepare(source.get_region(rect),origin,8841+heading)
+			var cloud:=Mist.prepare(source.get_region(rect),origin,8841+heading,species)
 			var start:=Mist.frame(cloud,0.)
 			var middle:=Mist.frame(cloud,.46)
 			var late:=Mist.frame(cloud,.84)
@@ -58,7 +70,26 @@ func native_frames()->void:
 			var finale:=alpha_sum(late)
 			check(start.get_used_rect().has_area() and middle.get_used_rect().has_area() and late.get_used_rect().has_area() and not end.get_used_rect().has_area() and initial>0. and mass>0. and finale<mass, species+" heading %d gives a finite rising cloud"%heading)
 			check(middle.get_data()==Mist.frame(cloud,.46).get_data() and cloud.anchor==origin+Vector2.ONE*Mist.PAD, species+" heading %d seed and physical ground anchor stable"%heading)
-			check(middle.get_used_rect().position.y<start.get_used_rect().position.y and middle.get_used_rect().position.x>0 and middle.get_used_rect().end.x<middle.get_width(),species+" heading %d expands upward without clipping"%heading)
+			var early:=Mist.frame(cloud,.19)
+			var first_crop:=start.get_region(Rect2i(Vector2i.ONE*Mist.PAD,rect.size))
+			check(first_crop.get_data()==source.get_region(rect).get_data(),species+" heading %d preserves complete fatal cell byte-exact"%heading)
+			var first_bounds:=start.get_used_rect()
+			var early_bounds:=early.get_used_rect()
+			var mid_bounds:=middle.get_used_rect()
+			check(mid_bounds.position.x>0 and mid_bounds.end.x<middle.get_width() and mid_bounds.position.y>0 and mid_bounds.end.y<middle.get_height(),species+" heading %d expands without clipping"%heading)
+			var first_center:=alpha_center(start)
+			var early_center:=alpha_center(early)
+			var middle_center:=alpha_center(middle)
+			match species:
+				"small_demon":
+					check(early_center.y>first_center.y+2. and early_bounds.size.y<first_bounds.size.y*.86,species+" heading %d visibly compresses before sputtering"%heading)
+					check(middle_center.y>=first_center.y-3.,species+" heading %d sputters close to its original ground anchor"%heading)
+				"cantor":
+					check(early_center.y<first_center.y-2. and early_bounds.position.y<first_bounds.position.y,species+" heading %d stretches up through a trailing hem"%heading)
+					check(middle_center.y<first_center.y-9.,species+" heading %d produces a sustained elevated narrow plume"%heading)
+				_:
+					check(early_center.y>first_center.y+2. and early_bounds.size.x>=first_bounds.size.x,species+" heading %d crumples while limbs stretch laterally"%heading)
+					check(mid_bounds.size.x>=first_bounds.size.x,species+" heading %d disperses sideways beyond the corpse silhouette"%heading)
 			var model:=StudioRig.new();model.look.entity=species
 			model.render("Idle",0,heading)
 			model.render("Fall",9,heading)
@@ -67,8 +98,8 @@ func native_frames()->void:
 			check(not model.display_pixels().get_used_rect().has_area(),species+" heading %d Studio ends fully dispersed"%heading)
 			model.render("Idle",0,heading)
 			check(model.display_pixels().get_used_rect().has_area(),species+" heading %d Studio can restore the untouched living sprite"%heading)
-			if preview and heading in [1,3,6]:
-				for phase:float in [0.,.20,.46,.70,.84]:
+			if preview:
+				for phase:float in [0.,.10,.19,.29,.46,.60,.70,.84]:
 					Mist.frame(cloud,phase).save_png(output.path_join("native-%s-%d-%02d.png"%[species,heading,int(phase*100.)]))
 
 func clean_arena(game)->void:
@@ -113,7 +144,7 @@ func real_combat(game)->void:
 		d.hp=0.
 		var gold:int=game.inventory.gold
 		game._finish_enemy_death(d,Vector2.RIGHT)
-		check(d.mode=="dead" and d.timer==Mist.DURATION and not d.demon_disperse.is_empty() and d.velocity.is_zero_approx(),species+" captures final actual live cell and starts death cloud")
+		check(d.mode=="dead" and d.timer==Mist.DURATION and not d.demon_disperse.is_empty() and d.demon_disperse.species==species and d.velocity.is_zero_approx(),species+" captures final actual live cell and starts death cloud")
 		check(game.inventory.gold>gold and game.painting.snapshot_remains().is_empty() and game.painting.chunks.is_empty(),species+" once-only ordinary arena reward without blood or fragments")
 		var paid:int=game.inventory.gold
 		game._finish_enemy_death(d,Vector2.LEFT)
@@ -126,7 +157,7 @@ func real_combat(game)->void:
 		for i in ceili(Mist.DURATION*60.):
 			game._devil(d,1./60.)
 			game.painting.advance(1./60.)
-			if graphical and i in [16,34,51,65]:
+			if graphical and i in [5,11,16,22,28,34,40,46,51,58,65,70]:
 				await settle(game);capture(species+"-%02d"%i)
 		game._devil(d,1./60.)
 		check(d.timer<=0. and game.painting.chunks.is_empty() and game.painting.snapshot_remains().is_empty(),species+" finite cloud leaves no ground marks")

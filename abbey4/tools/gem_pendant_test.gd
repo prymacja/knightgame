@@ -182,9 +182,9 @@ func run()->void:
 	for slot in gear.body:gear.body[slot]=""
 	gear.body.under="tunic"
 	for clip in ["Walk","Guard","Jab","AtEase","Pray","Sit","Fall","ThrowRight","ThrowLeft"]:
-		var frame_count:int=Rig.REST_CLIPS.get(clip,Rig.CLIPS.get(clip,8))
+		var frame_count:int=Rig.HUMAN_FALL_FRAMES if clip=="Fall" else Rig.REST_CLIPS.get(clip,Rig.CLIPS.get(clip,8))
 		for heading in range(8):
-			for frame in [0,maxi(0,frame_count/2),maxi(0,frame_count-1)]:
+			for frame in (range(frame_count) if clip=="Fall" else [0,maxi(0,frame_count/2),maxi(0,frame_count-1)]):
 				gear.body.right_arm="sword" if clip in ["Guard","Jab","AtEase"] else ""
 				gear.body.left_arm="shield" if clip=="Guard" else ""
 				rig.equip(gear.body,[])

@@ -355,6 +355,10 @@ func run()->void:
 	for i in range(-2,10 if not graphical else 5):
 		seed(87+i)
 		pose_for(game,weapon,chosen,12,true)
+		# A historical marker must survive a mass demon defeat without
+		# creating any new blood, corpse fragments or persisted smoke.
+		var old_mark:Dictionary={"rect":Rect2(base-Vector2(4,4),Vector2(2,2)),"color":Color("452622"),"decorative":true}
+		game.painting.paving.remains.append(old_mark)
 		game.player=base
 		game.actor_by_id.clear();game.enemy_source_by_id.clear();game.floor_state.corpses.clear()
 		# Register real actor IDs so every physical kill takes the actual loot path.
@@ -401,7 +405,7 @@ func run()->void:
 		var all_dead:=true
 		for id in game.actor_by_id:
 			all_dead=all_dead and float(saved_actors.get(id,{}).get("hp",1.))<=0.
-		check(not saved.is_empty() and all_dead and not saved_marks.is_empty() and saved_marks==game.floor_state.marks,"Reload retains killed actors and the exact settled stain ledger")
+		check(not saved.is_empty() and all_dead and saved_marks==[old_mark] and saved_marks==game.floor_state.marks,"Reload retains killed demons and prior stain exactly, with no new demon blood")
 		if i>=0:
 			timings.trace.append(t);timings.sweep.append(sw);timings.particles_first.append(first);timings.particles_worst.append(worst);timings.particles_total.append(total);timings.checkpoint.append(cp);timings.render.append(render);timings.impact_render.append(first_render)
 	for k in timings:print("DUNGEON halberd lethal 12 ",k," ",stats(timings[k]))

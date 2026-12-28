@@ -6,6 +6,8 @@ const Studio=preload("res://sprite_studio.gd")
 const Rig=preload("res://enemy_studio_rig.gd")
 const Area=preload("res://sprite_test_area.gd")
 const Tongue=preload("res://toad_tongue.gd")
+const Kind=preload("res://enemy_kind.gd")
+const Mist=preload("res://demon_dispersal.gd")
 var checks:=0
 var failures:=0
 var graphical:=false
@@ -31,6 +33,70 @@ func framebuffer_matches(screen:Image,art:Image,origin:Vector2,pitch:float)->boo
 			if absf(c.r-actual.r)>.012 or absf(c.g-actual.g)>.012 or absf(c.b-actual.b)>.012:return false
 	return true
 
+# Demon Fall has a procedural native pigment texture, not an authored
+# atlas crop. Test it separately without relaxing any living clip witness.
+# Witness the actual preceding pose (different attack/idle frames in every
+# heading), the correct profile, and the independently prepared vapor.
+func demon_fall_studio(studio,model,kind:String)->int:
+	var geometry:=true
+	var registration:=true
+	var unmodified:=true
+	var stage_ok:=true
+	var gpu_ok:=true
+	var tested:=0
+	var atlas_bytes:PackedByteArray=model.sheet.get_data()
+	var relief_bytes:PackedByteArray=model.relief.get_data()
+	var canvas_id:int=model.stable_preview.get_instance_id()
+	for h:int in 8:
+		studio.heading=h
+		studio.clip=model.action() if h%2==0 else "Idle"
+		studio.clock=float((h*3)%int(model.motions()[studio.clip]))
+		studio._process(0.)
+		var live:Image=model.native_pixels.duplicate()
+		var relief:PackedByteArray=model.native_material.get_data()
+		var pivot:Vector2=model.anchor
+		var cell:Rect2i=model.region
+		var expected:=Mist.prepare(live,pivot,hash([kind,h]),kind)
+		studio.clip="Fall";studio.clock=0.;studio._process(0.)
+		# Cloud stage reserves additional height; allow the real container
+		# its normal layout pass, then measure the fixed cloud ground pivot.
+		await settle()
+		studio._process(0.)
+		var shown:Texture2D=studio.image.texture
+		var rid:=shown.get_rid()
+		var foot:Vector2=studio.image.position+model.display_anchor()*4.
+		for f:int in Mist.FRAMES:
+			studio.clock=float(f);studio._process(0.)
+			var image:=Mist.frame(expected,float(f)/(Mist.FRAMES-1))
+			var actual:Image=model.display_pixels()
+			var bounds:=actual.get_used_rect()
+			geometry=geometry and actual.get_data()==image.get_data() and actual.get_size()==Vector2i(expected.size) and model.display_anchor()==Vector2(expected.anchor)
+			if f==0:
+				geometry=geometry and actual.get_region(Rect2i(Vector2i.ONE*Mist.PAD,live.get_size())).get_data()==live.get_data() and bounds.has_area()
+			elif f==Mist.FRAMES-1:geometry=geometry and not bounds.has_area()
+			registration=registration and studio.image.texture==shown and shown is ImageTexture and shown.get_rid()==rid and studio.image.scale==Vector2.ONE*4. and studio.image.position+model.display_anchor()*4.==foot
+			unmodified=unmodified and model.region==cell and model.anchor==pivot and model.native_pixels.get_data()==live.get_data() and model.native_material.get_data()==relief
+			if bounds.has_area():
+				var art_region:=Rect2(studio.image.position+Vector2(bounds.position)*4.,Vector2(bounds.size)*4.)
+				stage_ok=stage_ok and Rect2(Vector2.ZERO,studio.preview_stage.size).encloses(art_region)
+			if graphical and f in [0,Mist.FRAMES/2,Mist.FRAMES-1]:
+				await settle()
+				gpu_ok=gpu_ok and shown.get_image().get_data()==image.get_data()
+				# At the opaque fatal key the actual Studio framebuffer
+				# must carry the exact original native source at its pivot.
+				if f==0:gpu_ok=gpu_ok and framebuffer_matches(root.get_texture().get_image(),image,studio.image.get_global_rect().position,4.)
+			tested+=1
+		studio.clip="Idle";studio.clock=0.;studio._process(0.)
+		registration=registration and studio.image.texture==model.preview_atlas and model.stable_preview.get_instance_id()==canvas_id
+		await settle()
+		studio._process(0.)
+	check(tested==8*Mist.FRAMES and geometry,kind+" all dynamic Fall frames reproduce the correct native fatal cell, species-specific smoke and transparent end")
+	check(registration,kind+" dynamic Fall owns one reusable upload per heading with a fixed native ground pivot; Idle restores original atlas")
+	check(stage_ok,kind+" all actual dynamic Fall silhouettes fit the settled native Studio stage")
+	check(unmodified and atlas_bytes==model.sheet.get_data() and relief_bytes==model.relief.get_data(),kind+" dissolving pigment never modifies its captured native source, material or complete atlases")
+	if graphical:check(gpu_ok,kind+" actual Studio uploads and fatal-frame framebuffer match the independent dynamic smoke oracle")
+	return tested
+
 func run()->void:
 	graphical=DisplayServer.get_name()!="headless"
 	var studio:=Studio.new()
@@ -39,6 +105,7 @@ func run()->void:
 	studio.set_process(false);studio.playing=false
 	if graphical:root.warp_mouse(Vector2(30,40))
 	var frame_total:=0
+	var vapor_total:=0
 	for kind:String in Rig.ids():
 		if kind=="skeleton":continue # the modular wardrobe is not an enemy atlas
 		studio._set_body_type(kind)
@@ -57,8 +124,8 @@ func run()->void:
 		# dictionary-access exception that hangs the runner until timeout.
 		if not registered:continue
 		if kind in ["hare","doe"]:
-			var expected_passive:Array=["Idle","Idle Dig","Idle Alert","Run"] if kind=="hare" else ["Idle","Idle Paw","Run"]
-			check(motions.keys()==expected_passive and action.is_empty(),kind+" passive contract includes only Idle/Run and authored ambient actions, no attack")
+			var expected_passive:Array=["Idle","Idle Dig","Idle Alert","Run","Fall"] if kind=="hare" else ["Idle","Idle Paw","Run","Fall"]
+			check(motions.keys()==expected_passive and action.is_empty(),kind+" passive contract includes Idle/Run, authored ambient actions and terminal Fall, no attack")
 		var canvas_id:=model.stable_preview.get_instance_id()
 		var texture_id:=RID()
 		var fixed_foot:=Vector2.INF
@@ -67,6 +134,7 @@ func run()->void:
 		var inside:=true
 		var all_frames:=0
 		for clip:String in model.motions():
+			if Kind.demon(kind) and clip=="Fall":continue # independently verified dynamic pigment below
 			studio.clip=clip
 			for h:int in 8:
 				studio.heading=h
@@ -98,9 +166,12 @@ func run()->void:
 					inside=inside and Rect2(Vector2.ZERO,studio.preview_stage.size).encloses(art_region)
 					all_frames+=1
 		frame_total+=all_frames
-		check(crop_ok and all_frames>0,kind+" every Studio native body crop reconstructs exact production pigment/material")
+		check(crop_ok and all_frames>0,kind+" every Studio registered atlas body crop reconstructs exact production pigment/material")
 		check(ok,kind+" original-palette poses share one source atlas RID, integer margin, fixed native pitch and ground pivot")
-		check(inside,kind+" all registered silhouettes (including special effects) fit Studio stage")
+		check(inside,kind+" all registered atlas silhouettes (including tongue) fit Studio stage")
+		if Kind.demon(kind):
+			check(int(motions.Fall)==Mist.FRAMES and studio.motion_values.has("Fall") and is_equal_approx(model.fps("Fall"),float(Mist.FRAMES)/Mist.DURATION),kind+" actual Fall entry uses the dynamic smoke clock")
+			vapor_total+=await demon_fall_studio(studio,model,kind)
 		# The palette editor only changes pigment. A physical mask remains
 		# identical, custom palette reuses one stable upload, restoration
 		# returns to the original source AtlasTexture.
@@ -174,5 +245,5 @@ func run()->void:
 			check(view_ok,kind+" actual Test drawing samples the registered atlas directly")
 		area.queue_free()
 		await settle()
-	print("Enemy Studio atlas registration: ",checks," checks, ",failures," failures; ",frame_total," poses")
+	print("Enemy Studio atlas registration: ",checks," checks, ",failures," failures; ",frame_total," atlas poses, ",vapor_total," dynamic vapor poses")
 	quit(failures)

@@ -73,7 +73,7 @@ func run()->void:
 			var open_pixels:=0
 			for k in cells.size():
 				var pose:=k/8
-				var folded:=pose<28 or pose>=58 or pose in [28,57]
+				var folded:=pose<28 or (pose>=58 and pose<=66) or pose>=75 or pose in [28,57]
 				var rect:Rect2i=cells[k]
 				for y in rect.size.y:
 					for x in rect.size.x:
@@ -81,7 +81,7 @@ func run()->void:
 						if p.a>.5 and roundi(p.r*255.)==3:
 							if folded:resting_pixels+=1
 							else:open_pixels+=1
-			check(resting_pixels==0 and open_pixels>1000,"Drake no visible membrane in any resting pose or closed endpoints; distinct flared membranes on attack")
+			check(resting_pixels==0 and open_pixels>1000,"Drake no visible membrane in any resting pose or closed endpoints; distinct flared membranes on attack and reflexive death flare")
 		var bounds:Array=models[kind].bounds
 		var quiet_max:=0.
 		var open_max:=0.

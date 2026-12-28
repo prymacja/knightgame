@@ -313,7 +313,7 @@ func render(clip:String,frame:int,heading:int,_clock:float=0.)->bool:
 				render("Idle",0,heading,_clock)
 			var ink:=native_pixels
 			if Aetherial.active(aetherial_state()):ink=Aetherial.image(ink,aetherial_state())
-			_demon_cloud=DemonDispersal.prepare(ink,anchor,hash([look.entity,heading]))
+			_demon_cloud=DemonDispersal.prepare(ink,anchor,hash([look.entity,heading]),look.entity)
 			_demon_key=key
 		_demon_preview=true
 		last=signature

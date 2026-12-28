@@ -121,6 +121,7 @@ for s,label in [(-1,'R'),(1,'L')]:
 def fold_amount(clip,index):
     t=index/(CLIPS[clip]-1)
     if clip=='Strike':return 1-hump(.03,.34,.61,.94,t)
+    if clip=='Fall':return [1.,.88,.55,.42,.52,.62,.75,.80,.90,1.,1.,1.][index]
     return 1.
 
 def segment(a,z,new_a,new_z):
@@ -136,7 +137,74 @@ def segment(a,z,new_a,new_z):
             scale[i][j]+=(target/length-1)*axis[i]*axis[j]
     return T(new_a)@rotation@scale@T(-a)
 
+# Death is a separate pose-to-pose action, not the live rig tipped around
+# its anchor. Forequarters give way while the rear feet catch the weight;
+# one wing flares for balance, the skull lands, the hips follow, and the
+# tail and jaw release last. Each joint has an independent authored track.
+def death_pose(i):
+    if i==0:return pose('Idle',0)
+    i=min(i,10)
+    front=[0,.03,.18,.38,.64,.77,.82,.83,.80,.83,.83,.83][i]
+    rear=[0,0,.03,.12,.19,.38,.60,.71,.76,.76,.76,.76][i]
+    neck=[0,-.12,.06,.36,.78,1.08,1.13,1.05,1.11,1.12,1.12,1.12][i]
+    twist=[0,-.06,.08,.19,.35,.55,.76,.98,.90,.94,.94,.94][i]
+    lunge=[0,-.05,-.10,-.18,-.24,-.31,-.34,-.35,-.35,-.35,-.35,-.35][i]
+    # Tilt only the torso around its anatomical centre; the limbs are solved
+    # to independent ground targets in world coordinates, not rotated with it.
+    body=T((-.14*twist,lunge,-(front+rear)*.42))@around((0,0,1.05),R('X',(front-rear)*.60)@R('Y',-twist))
+    frames={'Body':body,'Spines':body}
+    neck_mat=body@around((0,-.35,1.05),R('X',neck*.88)@R('Z',-.43*front))
+    frames['Neck']=neck_mat
+    head=neck_mat@around((0,-.66,1.7),R('X',[0,-.14,-.24,.05,.22,.38,.48,.39,.45,.46,.46,.46][i])@R('Y',.58*front))
+    frames['Head']=head;frames['Face']=head
+    jaw=[0,.20,.43,.70,.82,.64,.34,.48,.20,.16,.16,.16][i]
+    frames['Jaw']=head@around((0,-.85,1.61),R('X',jaw))
+    chain=[v(p) for p in [(0,.45,1),(.1,1.1,.6),(.6,1.58,.29),(1.2,1.65,.18),(1.7,1.32,.37)]]
+    start=body@chain[0]
+    for k in range(4):
+        delay=max(0,i-k)
+        q=[0,.03,.13,.31,.52,.71,.86,.97,1.,1.,1.,1.][delay]
+        # Preserve joint continuity and length while gravity settles the
+        # detached distal mass one joint at a time.
+        original=chain[k+1]-chain[k]
+        rest_dir=(body.to_3x3()@original).normalized()
+        ground_dir=v((.22+.26*k,.84-.13*k,-.05-.12*(k==0))).normalized()
+        axis=rest_dir.lerp(ground_dir,q).normalized()
+        end=start+axis*original.length
+        end.z=max(.12,end.z)
+        frames[f'Tail{k}']=segment(chain[k],chain[k+1],start,end)
+        start=end
+    for s,label in [(-1,'R'),(1,'L')]:
+        wing=[0,.20,.65,.82,.65,.35,.15,.08,.04,.05,.05,.05][i]
+        # One wing catches the falling body and drags along the floor; far
+        # side folds only after the rear legs have yielded.
+        pivot=(s*.32,.02,1.34)
+        frames['Wing'+label]=body@around(pivot,R('Z',s*(.55 if s<0 else -.30)*wing)@R('Y',s*(.38 if s<0 else -.62)*wing)@R('X',-.22*wing+.12*rear))
+        for j,y in enumerate([-.53,.39]):
+            shoulder=v((s*.3,y,1.07));knee=v((s*.6,y+.15,.5));foot=v((s*.54,y,.09))
+            q=front if j==0 else rear
+            # Fore claws skid forward and outward then curl under the chest;
+            # rear paws take a short bracing step before their knees fold.
+            step=([0,0,-.05,-.16,-.33,-.40,-.43,-.43,-.43,-.43,-.43,-.43] if j==0 else [0,.03,.13,.21,.23,.17,.02,-.08,-.09,-.09,-.09,-.09])[i]
+            side_shift=(.43 if s<0 else -.23)*q
+            new_shoulder=body@shoulder
+            new_foot=foot+v((s*side_shift-.15*q,step+(.13*q if s>0 else -.09*q),.04*q if s>0 else 0.))
+            new_knee=knee+v((s*(.24*q if j==0 else .30*q),(.15 if j==0 else -.22)*q,-.36*q))
+            # Keep knee below shoulder and above the foot; adjust for the
+            # falling shoulder without crushing or stretching the shin.
+            new_knee.z=max(.12,min(new_shoulder.z+.11,new_knee.z))
+            tag=label+str(j)
+            frames['Upper'+tag]=segment(shoulder,knee,new_shoulder,new_knee)
+            frames['Shin'+tag]=segment(knee,foot,new_knee,new_foot)
+            frames['Claws'+tag]=T(new_foot-foot)@around(foot,R('X',-.20*q)@R('Z',s*.18*q))
+    result={name:mat@T(parts[name][1]) for name,mat in frames.items()}
+    amount=fold_amount('Fall',i)
+    low=min(float((np.array(mat,dtype=np.float32)[2,:3]@(parts[name][2]+(wing_folded[name]-parts[name][2])*amount if name in wing_folded else parts[name][2]).T+mat[2][3]).min()) for name,mat in result.items())
+    # Clip only tiny penetration; do not make an airborne wing carry the torso.
+    return {name:T((0,0,.025-low))@mat for name,mat in result.items()}
+
 def pose(clip,index):
+    if clip=='Fall':return death_pose(index)
     n=CLIPS[clip];t=index/(n-1);phase=tau*index/n
     walk=clip=='Walk';idle=clip=='Idle'
     wind=hump(.05,.35,.37,.52,t) if clip=='Strike' else 0

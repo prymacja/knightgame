@@ -1,6 +1,7 @@
 extends SceneTree
 const Art=preload("res://aetherial_art.gd")
 const Light=preload("res://angel_light.gd")
+const Mist=preload("res://demon_dispersal.gd")
 var checks:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()
@@ -64,6 +65,46 @@ func expected_enemy(rig,state:int)->Image:
 	expected.blit_rect(crop,Rect2i(Vector2i.ZERO,crop.get_size()),Vector2i(rig.display_anchor()-rig.anchor))
 	return expected
 
+# Fall converts the last selected Dark live cell into a dynamic smoke
+# image. The fatal key must preserve exactly the 35% outline / 40% native
+# pigment oracle. Once smoke grows it no longer has an actor's contour or
+# atlas material registration; compare to the independently seeded plume.
+func check_dark_fall(studio,rig)->void:
+	var fatal_ok:=true
+	var vapor_ok:=true
+	var gpu_ok:=true
+	var source_ok:=true
+	var tested:=0
+	for heading in 8:
+		studio.clip="Strike" if heading%2==0 else "Idle"
+		studio.heading=heading;studio.clock=float((heading*3)%int(rig.motions()[studio.clip]));studio._process(0.)
+		var source:Image=rig.native_pixels.duplicate()
+		var material:PackedByteArray=rig.native_material.get_data()
+		var anchor:Vector2=rig.anchor
+		var region:Rect2i=rig.region
+		var dark:=Art.image(source,Art.State.DARK)
+		var cloud:=Mist.prepare(dark,anchor,hash(["penitent",heading]),"penitent")
+		studio.clip="Fall";studio.clock=0.;studio._process(0.)
+		var reuse:Texture2D=rig.display_texture()
+		for f in Mist.FRAMES:
+			studio.clock=float(f);studio._process(0.)
+			var expected:=Mist.frame(cloud,float(f)/(Mist.FRAMES-1))
+			var shown:Image=rig.display_pixels()
+			vapor_ok=vapor_ok and shown.get_data()==expected.get_data() and rig.display_anchor()==Vector2(cloud.anchor) and studio.image.scale==Vector2(4.,4.) and rig.display_texture()==reuse and reuse is ImageTexture
+			source_ok=source_ok and rig.region==region and rig.anchor==anchor and rig.native_pixels.get_data()==source.get_data() and rig.native_material.get_data()==material
+			if f==0:
+				fatal_ok=fatal_ok and audit(source,Art.State.DARK) and shown.get_region(Rect2i(Vector2i.ONE*Mist.PAD,dark.get_size())).get_data()==dark.get_data()
+			elif f==Mist.FRAMES-1:vapor_ok=vapor_ok and not shown.get_used_rect().has_area()
+			if DisplayServer.get_name()!="headless" and f in [0,Mist.FRAMES/2,Mist.FRAMES-1]:
+				gpu_ok=gpu_ok and studio.image.texture.get_image().get_data()==expected.get_data()
+			tested+=1
+		studio.clip="Idle";studio.clock=0.;studio._process(0.)
+		source_ok=source_ok and rig.display_pixels().get_data()==expected_enemy(rig,Art.State.DARK).get_data()
+	check(fatal_ok,"Every directional Dark fatal cell preserves the exact original 35% contour and 40% interior alpha and geometry")
+	check(vapor_ok and tested==8*Mist.FRAMES,"All %d Dark dynamic smoke frames reproduce the registered fatal source, native pivot and fully transparent final frame"%tested)
+	check(source_ok,"Dynamic smoke leaves captured source pigment/material immutable and restores exact living Dark transform")
+	if DisplayServer.get_name()!="headless":check(gpu_ok,"Actual Studio uploaded Dark Fall endpoints and plume midpoint match the independent smoke oracle")
+
 func check_enemy(tuning,demo)->void:
 	var studio=tuning.studio
 	studio.set_process(false)
@@ -87,6 +128,7 @@ func check_enemy(tuning,demo)->void:
 	var translucent:=true
 	var reused:Texture2D=rig.display_texture()
 	for motion in rig.motions():
+		if motion=="Fall":continue # captured fatal Dark key and dynamic plume checked separately
 		for heading in 8:
 			for frame in rig.motions()[motion]:
 				studio.clip=motion;studio.heading=heading;studio.clock=float(frame);studio._process(0.)
@@ -96,11 +138,12 @@ func check_enemy(tuning,demo)->void:
 				if DisplayServer.get_name()!="headless" and (frame==0 or frame==rig.motions()[motion]-1):
 					gpu_matched=gpu_matched and studio.image.texture.get_image().get_data()==expected.get_data()
 				tested+=1
-	check(matched and tested==848,"All %d authored Leaping Demon frames in eight headings preserve exact source geometry, native pitch, Dark pixels and reusable texture"%tested)
-	check(translucent,"All authored Demon frames use 35% black contours and 40% original interior; no opaque texels or filled holes")
+	check(matched and tested==832,"All %d authored living Leaping Demon frames in eight headings preserve exact source geometry, native pitch, Dark pixels and reusable texture"%tested)
+	check(translucent,"All authored living Demon frames use 35% black contours and 40% original interior; no opaque texels or filled holes")
+	check_dark_fall(studio,rig)
 	check(source_bytes==rig.sheet.get_data() and source_relief==rig.relief.get_data(),"Every authored pigment and material atlas byte remains untouched")
 	if DisplayServer.get_name()!="headless":
-		check(gpu_matched,"Actual Studio uploaded Dark pixels match the native oracle at the endpoints of every directional motion")
+		check(gpu_matched,"Actual Studio uploaded Dark pixels match the native oracle at the endpoints of every living directional motion")
 	studio.clip="Idle";studio.heading=2;studio.clock=0.;studio._process(0.)
 	studio.palette_pickers.Flesh.color_changed.emit(Color("8e5c4a"));studio._process(0.)
 	var tinted:Image=rig.native_pixels.duplicate()

@@ -8,7 +8,7 @@ const CELL:=Vector2i(42,48)
 const PIVOT:=Vector2i(21,40)
 const FALL_CELL:=Vector2i(52,60)
 const FALL_PIVOT:=Vector2i(26,42)
-const MOTIONS:={"Idle":4,"Walk":8,"Fall":8}
+const MOTIONS:={"Idle":4,"Walk":8,"Fall":16}
 const VARIANT_IDS:=[
 	"one_leg_l","one_leg_r","one_leg_alt",
 	"one_arm_l","one_arm_r","one_arm_alt",
@@ -35,7 +35,7 @@ static func variant_index(value:Variant)->int:
 
 static func atlas_cell(variant:int,missing_side:int,clip:String,frame:int,heading:int)->Rect2i:
 	var group:=variant*2+int(missing_side>0) if variant<6 else 12+variant-6
-	if clip=="Fall":return Rect2i(Vector2i(group%4*8+posmod(heading,8),group/4*8+posmod(frame,8))*FALL_CELL,FALL_CELL)
+	if clip=="Fall":return Rect2i(Vector2i(group%4*8+posmod(heading,8),group/4*16+posmod(frame,16))*FALL_CELL,FALL_CELL)
 	var row:=group/4*12+posmod(frame,8 if clip=="Walk" else 4)+(4 if clip=="Walk" else 0)
 	var column:=group%4*8+posmod(heading,8)
 	return Rect2i(Vector2i(column,row)*CELL,CELL)

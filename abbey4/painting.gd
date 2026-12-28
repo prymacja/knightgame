@@ -8,6 +8,7 @@ const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
 const DeathPose=preload("res://death_presentation.gd")
+const MortalBlood=preload("res://human_fall_motion.gd")
 
 const REGENT = preload("res://art/regent.png")
 const KNIGHT = preload("res://art/knight.png")
@@ -1050,7 +1051,7 @@ func begin_demon_dispersal(d)->void:
 	if source.is_empty():return
 	var native:Image=source.image.get_region(source.region)
 	if native.is_compressed():native.decompress()
-	d.demon_disperse=DemonDispersal.prepare(native,source.anchor,hash([d.pos,d.wound_seed]))
+	d.demon_disperse=DemonDispersal.prepare(native,source.anchor,hash([d.pos,d.wound_seed]),game._enemy_sprite(d))
 
 func _draw_demon_dispersal(d)->void:
 	if mask_only or d.demon_disperse.is_empty():return
@@ -2026,6 +2027,7 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 	var throw_clip:=tex==IRON and clip in Wardrobe.THROW_CLIPS
 	var span:Vector2i=Vector2i(0,Wardrobe.CenserSwingArt.FRAMES) if tex==IRON and clip in Wardrobe.CenserSwingArt.CLIPS else Vector2i(0,8) if throw_clip else Vector2i(0,Wardrobe.GROUND_CLIPS[clip]) if tex==IRON and Wardrobe.GROUND_CLIPS.has(clip) else Vector2i(0,Wardrobe.REST_CLIPS[clip]) if rest_clip else atlas.get_meta("clips")[clip]
 	var heading:=posmod(roundi(facing.angle()*DIRECTIONS/TAU),DIRECTIONS)
+	if tex==IRON and clip=="Fall":span=Vector2i(0,MortalBlood.FRAMES)
 	var frame:=clampi(floori(phase*span.y),0,span.y-1)
 	if tex==IRON:
 		var model:=knight
@@ -2084,7 +2086,12 @@ func _turn(tex: Texture2D, p: Vector2, facing: Vector2, clip: String, phase: flo
 				game.zoom.set_shader_parameter("crest_sweep_mask",model.shield_cover_texture)
 				game.zoom.set_shader_parameter("crest_sweep_ink",model.sweep_texture)
 			game.zoom.set_shader_parameter("crest_sweep_alpha",trail_alpha if covers_shield else 0.)
+		var drops:Array=[]
+		if clip=="Fall" and model==knight and not mask_only:
+			drops=MortalBlood.blood_particles(game.phase_time,heading,_mortal_profile(model.look))
+			_draw_mortal_blood(p,drops,true,tag)
 		_pose(p+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,tint,1.,0.,tag,model.spec)
+		_draw_mortal_blood(p,drops,false,tag)
 		return
 	var sides:int=atlas.get_meta("directions",ATLAS_STRIDE)
 	var side:=heading*sides/DIRECTIONS
@@ -2110,7 +2117,7 @@ func _hero_self_lamp(foot:Vector2,hand:int,item:String,use_rig:bool) -> Vector4:
 	var native_offset:=Vector2(fore.x*10.+hand*3.,-17.+fore.y*3.)
 	if item=="torch": native_offset.y-=12.
 	if hand==0: native_offset=Vector2(0,-43.)
-	if game.hp<=0.:native_offset.y*=1.-.72*smoothstep(.4,1.56,game.phase_time)
+	if game.hp<=0.:native_offset.y*=1.-.72*smoothstep(.4,2.15,game.phase_time)
 	var origin:Vector2=knight.self_light_cores.get(hand,native_offset) if use_rig else native_offset
 	var core:Vector2=foot+origin*2.
 	var depth:=5.+fore.y*17. if hand!=0 else 3.
@@ -2156,7 +2163,7 @@ func _bind_lamps(p: Vector2,use_rig:=true) -> void:
 	var count:=hero_sources.size()
 	var own_extra:=-1
 	if count>0:
-		var center:=foot-Vector2(0,lerpf(BODY_LIGHT_HEIGHT,10.,smoothstep(.4,1.56,game.phase_time)) if game.hp<=0. else BODY_LIGHT_HEIGHT)
+		var center:=foot-Vector2(0,lerpf(BODY_LIGHT_HEIGHT,10.,smoothstep(.4,2.15,game.phase_time)) if game.hp<=0. else BODY_LIGHT_HEIGHT)
 		carried=Vector4(center.x,center.y,game.player.x,game.player.y)
 		# Retain the energy of a second equipped world light at the same
 		# center. It is not a second self-light; the hero sources own that.
@@ -2206,7 +2213,14 @@ func _draw_follower(entry:Dictionary)->void:
 	var ink:=Color.WHITE
 	var burning:bool=Burn.active(entry.actor)
 	if burning:ink.b+=Burn.OVERLAY_MARKER
+	var drops:Array=[]
+	var actor=entry.actor
+	if not actor.dog() and not actor.alive() and actor.death_remaining>0. and not mask_only:
+		var heading:=posmod(roundi(actor.facing.angle()*8./TAU),8)
+		drops=MortalBlood.blood_particles(DeathPose.elapsed("human",actor.death_remaining),heading,_mortal_profile(model.look,str(actor.record.get("body","male"))))
+	_draw_mortal_blood(foot,drops,true,tag)
 	_pose(foot+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,ink,1.,0.,tag,model.spec)
+	_draw_mortal_blood(foot,drops,false,tag)
 	if burning:
 		var fire:=Burn.texture()
 		for i in 3:
@@ -2323,7 +2337,7 @@ func _iron_knight(p: Vector2) -> void:
 		facing = Vector2(1.,.43)
 	if game.hp<=0:
 		clip = "Fall"
-		phase = (float(DeathPose.human_frame(game.phase_time))+.01)/8.
+		phase = (float(DeathPose.human_frame(game.phase_time))+.01)/float(MortalBlood.FRAMES)
 	elif game.throwables.active():
 		clip=game.throwables.pose();phase=game.throwables.progress();facing=game.throwables.axis
 	elif game.censer_swing.active():
@@ -2575,10 +2589,32 @@ func creature_pose(d)->Dictionary:
 			if d.tactic_facing.length_squared()>.01:facing=d.tactic_facing
 	return {"clip":clip,"phase":clampf(phase,0.,.999999),"facing":game.EnemyFacing.presented(d,facing)}
 
+# Wound fluid belongs to one native pixel grid and the same projected
+# masonry/lighting receiver as the victim. It is not a new mask or caster.
+func _mortal_profile(look:Dictionary,body:="male")->String:
+	if bool(look.get("angel",false)):return "angel"
+	if bool(look.get("cynocephalus",false)):return "cynocephalus"
+	return "elderly" if body=="elder" else body
+
+func _draw_mortal_blood(foot:Vector2,drops:Array,behind:bool,tag:float)->void:
+	if mask_only:return
+	for drop:Dictionary in drops:
+		if bool(drop.behind)!=behind:continue
+		var rect:=Rect2(foot.snapped(Vector2.ONE*2.)+Vector2(drop.at)*2.,Vector2.ONE*float(drop.size)*2.)
+		draw_rect(rect,view_clip_tint(drop.color))
+		RenderingServer.canvas_item_add_rect(surface_canvas,rect,view_clip_tint(Color(.10,.24,tag,1.)))
+
 func _draw_bandit(d)->void:
 	var model=Bandits.render(d,game.clock)
 	var cell:=Rect2(Vector2.ZERO,model.art.get_size())
-	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,game.actor_tag(d),model.spec)
+	var drops:Array=[]
+	var tag:float=game.actor_tag(d)
+	if d.mode=="dead" and not mask_only:
+		var info:=Bandits.pose(d,game.clock)
+		drops=MortalBlood.blood_particles(DeathPose.human_age(DeathPose.elapsed("bandit",d.timer),d.death_start_frame),info.heading,_mortal_profile(model.look))
+	_draw_mortal_blood(d.pos,drops,true,tag)
+	_pose(d.pos+Vector2(0,2.*(cell.size.y-model.ANCHOR.y)),model.art,cell,model.ANCHOR.x,2.,1.,Color.WHITE,1.,0.,tag,model.spec)
+	_draw_mortal_blood(d.pos,drops,false,tag)
 	if d.hp>0. and (mask_only or game.swing>0. or game.attack_pose_hold):
 		var origin:Vector2=bandit_probe_origin if bandit_probe_origin.is_finite() else game.player
 		var guard_shield:bool=d.mode=="guard" and Bandits.shield(d)!="" and game._guard_ray_distance(d.pos.direction_to(origin),11.,d.bandit_data.face,Bandits.shield(d))>0.

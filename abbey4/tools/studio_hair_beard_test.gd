@@ -33,6 +33,7 @@ func run()->void:
 	for h in range(8):
 		var fore:=Vector2.from_angle(h*TAU/8.)
 		for clip in Elder.MOTIONS:
+			if clip=="Fall":continue # Upright/rest beard length uses the head-to-ground axis; collapse flexes that axis.
 			for frame in Elder.MOTIONS[clip]:
 				elder.look.beard_length="none"
 				elder.render(clip,frame,h)

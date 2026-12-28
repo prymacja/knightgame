@@ -100,8 +100,24 @@ func frame(phase:float,swell:float,recoil:float,fall:float)->void:
 		var center:=Vector3(cos(angle)*radial,sin(angle)*radial*.90,maxf(2.,(b.h+bob)*(1.-fall)))
 		var forward:=Vector2(-sin(angle),cos(angle)).normalized()
 		var flap:=sin(TAU*phase*b.flaps+b.p)
-		if fall>.01:flap=lerpf(flap,-.5,fall)
-		draw_bat(center,forward,b.s,flap,b.p,i,fall)
+		var loss:=0.
+		if fall>.0:
+			# Every bat loses flight on its own staggered beat, carries a
+			# little tangent momentum, then crumples one membrane followed
+			# by the other. The grounded flock does not continue orbiting.
+			var delay:=float(posmod(i*7,11))*.019
+			var f:=clampf((fall-delay)/(.72-delay),0.,1.)
+			var landing:=smoothstep(.0,.82,f)
+			var a0:float=b.a+TAU*minf(phase,delay*.46)*b.n
+			var travel:=sin(landing*PI*.5)*(9.+float(i%3)*3.)
+			var r0:float=b.r*(1.+.12*sin(2.*a0+b.p))
+			var drift:=Vector2(-sin(a0),cos(a0))*travel
+			center=Vector3(cos(a0)*r0+drift.x,sin(a0)*r0*.90+drift.y*.75,lerpf(b.h+sin(2.*a0+b.p)*3.2,1.3,landing*landing))
+			forward=Vector2(-sin(a0),cos(a0)).rotated(float(i%3-1)*landing*.85)
+			loss=smoothstep(.35,1.,f)
+			flap=lerpf(flap,.05,loss)
+		draw_bat(center,forward,b.s,flap,b.p,i,loss)
+
 func v(center:Vector3,forward:Vector2,s:float,x:float,y:float,z:float)->Vector3:
 	var across:=Vector2(forward.y,-forward.x)
 	return center+Vector3((across.x*x+forward.x*y*1.65)*s,(across.y*x+forward.y*y*1.65)*s,z*s)
@@ -134,8 +150,9 @@ func draw_bat(center:Vector3,forward:Vector2,s:float,flap:float,phase:float,seed
 	# and the nose, ears and abdomen are their own articulated forms.
 	for side in [-1.,1.]:
 		var angle:=flap*.78+.08*sin(phase+side)
-		var lateral:=cos(angle)
-		var rise:=sin(angle)
+		if fall>0.:angle=lerpf(angle,0.,fall)
+		var lateral:=cos(angle)*(1.-fall*(.28 if (seed%2==0)==(side>0.) else .52))
+		var rise:=sin(angle)*(1.-fall)
 		var root:=v(center,forward,s,side*.6,.1,.1)
 		var wrist:=v(center,forward,s,side*3.5*lateral,1.3,3.5*rise+.25)
 		var leading:=v(center,forward,s,side*7.4*lateral,.2,7.4*rise-.18)

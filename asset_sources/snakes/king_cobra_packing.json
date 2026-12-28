@@ -5,10 +5,10 @@
   ],
   "after": [
     768,
-    1137
+    1140
   ],
   "exact_reconstruction_frames": 400,
   "registered_pages": 3,
   "padding": 2,
-  "texel_reduction_pct": 82.6
+  "texel_reduction_pct": 82.55
 }

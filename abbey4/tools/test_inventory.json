@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "reptile_fall_test.gd", "gpu_only": false,
+      "reason": "Articulated serpent and Basilisk death key poses, material and shadow agreement, actual Sprite Studio and Test playback.",
+      "args": [], "expected": ["Reptile Fall audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "animal_death_art_test.gd", "gpu_only": false,
       "reason": "Native directional animal, raven and dragon collapse cells, material registration, exact legacy art and matching physical shadow tiles.",
       "args": [], "expected": ["Animal native death art:", "0 failures"], "timeout_seconds": 300

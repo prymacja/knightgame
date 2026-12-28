@@ -3,6 +3,8 @@ Blender 5.3: blender -b --python asset_sources/canine/bake.py
 Coordinates are native texels, front +Y, height +Z. One texel = 2 world units.
 """
 import bpy, math, numpy as np, struct, zlib, pathlib, json, sys
+sys.path.insert(0,str(pathlib.Path(__file__).resolve().parent))
+from fall_pose import pose as articulated_fall
 from math import sin, cos, pi
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 SRC=ROOT/'asset_sources'/'canine'; ART=ROOT/'abbey4'/'art'
@@ -202,6 +204,7 @@ def pose(clip,i,dog=False):
     for j in range(3):
         widths=[1.55,1.7,1.18,.15] if not dog else [.95,.88,.78,.28]
         T('tail'+str(j),tail[j],tail[j+1],widths[j],widths[j+1],'saddle' if j==2 else 'fur',8)
+    if clip=='Fall':parts=articulated_fall(parts,i,dog)
     # Scale the short-haired dog geometry from the same joint solutions;
     # dog ears/ruff/tail and muzzle proportions differ structurally.
     if dog:
@@ -209,12 +212,9 @@ def pose(clip,i,dog=False):
     else:
         # Slightly broader chest, cheeks and stance for the mature wolf.
         for n,(vv,f,m) in list(parts.items()):parts[n]=(vv*V((1.13,1.,1.)),f,m)
-    if clip=='Fall':
-        t=i/(CLIPS[clip]-1); t=t*t*(3-2*t)
-        R=np.array([[cos(t*pi*.49),0,sin(t*pi*.49)],[0,1,0],[-sin(t*pi*.49),0,cos(t*pi*.49)]])
-        allv=np.concatenate([vv@R.T for vv,f,m in parts.values()]); lowest=allv[:,2].min()
-        for n,(vv,f,m) in list(parts.items()):
-            vv=vv@R.T;vv[:,2]-=lowest;parts[n]=(vv,f,m)
+    if clip=='Fall' and i==0:
+        low=min(v[:,2].min() for v,_,_ in parts.values())
+        for n,(v,f,m) in list(parts.items()):parts[n]=(v-V((0,0,low)),f,m)
     return parts
 
 def png(path,im):

@@ -533,7 +533,10 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 		if look.has("skeleton"):look.skeleton=false
 		if look.hair_color.to_html(false) not in AngelArt.HAIR_SWATCHES:look.hair_color=Color(AngelArt.HAIR_SWATCHES[0])
 		angel_wing_phase=AngelArt.motion(clip,frame,bool(look.get("wing_open",false)))
-		if clip=="Fall":angel_wing_phase=Vector2(.22*smoothstep(4.,7.,float(frame)),0.)
+		if clip=="Fall":
+			# Independent wing catch, flutter and a limp grounded fan.
+			var i:=clampi(frame,0,HUMAN_FALL_FRAMES-1)
+			angel_wing_phase=Vector2([.08,.42,.55,.32,.28,.22,.35,.20,.28,.46,.58,.40,.37,.31,.42,.42][i],[.10,.28,.12,-.2,.0,-.16,.22,-.18,.06,.10,-.31,-.23,-.08,.10,-.13,-.13][i])
 	else:angel_wing_phase=Vector2.ZERO
 	if AngelArt.CLIPS.has(clip):
 		clip="Idle"
@@ -665,7 +668,7 @@ func render(clip: String,frame: int,heading: int,clock:float=0.,aim:=Vector2.ZER
 	depth_layer=BODY_LAYER
 	if lute_pose:lute_dress(clip,frame,heading*2)
 	elif devotional:devotional_dress(clip,frame,heading*2)
-	elif dying: rest_dress(fall_joints(frame,heading*2))
+	elif dying: rest_dress(fall_joints(frame,heading*2,false,false,"angel" if AngelArt.active(look) else "cynocephalus" if CynocephalusArt.active(look) else "male"))
 	elif resting: rest_dress(rest_joints(clip,frame,heading*2))
 	else: pose(clip,frame,heading*2)
 	if dying:Devotion.clean_death_fragments(pixels,relief)
@@ -934,7 +937,7 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 				for x in range(box.position.x,box.end.x):
 					var c:=sheet.get_pixel(x,y)
 					if c.a>0. and (not preserve_inlay or not FineArmorArt.is_inlay(surface.get_pixel(x,y))):sheet.set_pixel(x,y,c*color)
-		if j.has("bow") and (Devotion.upper_part(name) or (j.get("death",false) and (name.begins_with("angel white robe") or name.begins_with("angel wing")))):
+		if j.has("bow") and (Devotion.upper_part(name) or (j.get("death",false) and name.begins_with("angel white robe"))):
 			Devotion.warp(sheet,surface,origin,j.bow,Devotion.head_part(name))
 			stamps.clear()
 		var before:=page.byte_size()
@@ -948,6 +951,21 @@ func part(name: String,draw: Callable,color := Color.WHITE,cloth := false,shield
 		_assembly_part(page,cell,name)
 		return
 	var covered:=Rect2i(cell[1],cell[0].size)
+	# Fall warps cached upper-body plates into their physical collapsed
+	# silhouette. Clip neckwear only after that projection, to the actual
+	# assembled chest, not to the unrelated upright source coordinates.
+	# This operation stays out of the shared part cache so a different
+	# coat or a different render order cannot leave a detached jewel.
+	if j.get("death",false) and name.begins_with("worn ") and not skeletal():
+		for y in range(covered.position.y,covered.end.y):
+			for x in range(covered.position.x,covered.end.x):
+				var at:=Vector2i(x,y)
+				var src:Vector2i=at-covered.position+cell[0].position
+				if pixels.get_pixelv(at).a>0. and page.ink.get_pixelv(src).a>0.:
+					pixels.set_pixelv(at,page.ink.get_pixelv(src))
+					relief.set_pixelv(at,page.map.get_pixelv(src))
+					visible_stamps.erase(at)
+		return
 	for at in visible_stamps.keys():
 		if covered.has_point(at) and page.ink.get_pixelv(at-covered.position+cell[0].position).a>0.:
 			visible_stamps.erase(at)
@@ -1541,7 +1559,15 @@ func head() -> void:
 	# Deep forward flexion presents the crown and nape to an elevated
 	# viewer. In frontal quarters the actual face points at the floor,
 	# so it must not be visible as an upright face looking at the camera.
-	if j.has("bow") and j.bow.bend>.65 and j.fore.y>.3:
+	if j.get("death",false):
+		var old_fore:Vector2=j.fore
+		var old_flip:int=j.flip
+		j.fore=j.death_head_fore
+		j.flip=1 if j.fore.x>=-.001 else -1
+		paint_head()
+		j.fore=old_fore
+		j.flip=old_flip
+	elif j.has("bow") and j.bow.bend>.65 and j.fore.y>.3:
 		var old_fore:Vector2=j.fore
 		var old_flip:int=j.flip
 		j.fore=Vector2.UP
@@ -1718,7 +1744,7 @@ func draw_worn_neckwear()->void:
 			# Skeletons may naturally suspend a chain across rib gaps;
 			# their reanimation uses the same canonical idle part before
 			# scattering it. Never clip that shared part against the heap.
-			if not skeletal():
+			if not skeletal() and not j.get("death",false):
 				var box:=sheet.get_used_rect()
 				for y in range(box.position.y,box.end.y):
 					for x in range(box.position.x,box.end.x):
@@ -3497,9 +3523,12 @@ func angel_root()->Vector2:
 
 func draw_angel_wings(front:bool)->void:
 	if not AngelArt.active(look):return
+	if j.get("death",false):
+		for side:int in [-int(j.near),int(j.near)]:
+			if AngelArt.front_side(j.fore,j.right,side)==front:
+				part("angel death wing "+str(side),func():AngelArt.paint_death_wing(sheet,surface,origin,j.fore,side,j.frame,angel_wing_phase))
+		return
 	var root:=angel_root()
-	if j.get("death",false) and j.has("bow"):
-		root=Vector2(j.torso)+Vector2.UP*2.
 	if angel_wing_phase==AngelArt.PROTECT_PHASE:
 		# Protect wraps in front of and behind the actor in one actual
 		# pair; a scalar side order cannot describe chest crossings.
@@ -3648,7 +3677,7 @@ func rest_dress(joints:Dictionary)->void:
 		if skeletal():bone_neck()
 		else:stroke(j.torso,j.neck,"s",4),skin,true)
 	if AngelArt.active(look):
-		if j.get("death",false) and int(j.frame)>=2:part("death angel skirt",func():AngelRobe.fallen_skirt(sheet,surface,origin,j))
+		if j.get("death",false) and int(j.frame)>=3:part("death angel skirt",func():AngelRobe.fallen_skirt(sheet,surface,origin,j))
 		part("angel white robe"+("#ride"+str(mounted_heading) if mounted_heading>=0 else ""),func():AngelRobe.body(sheet,surface,origin,j,mounted_heading>=0))
 	if look.tunic:
 		if GarmentArt.special(garment_id()):
@@ -3678,7 +3707,7 @@ func rest_dress(joints:Dictionary)->void:
 		draw_mounted_lantern()
 	# Near/front bent knee and shins cross the draped hem. Only repaint
 	# below the knee, never cut the torso or replace its heraldry.
-	if float(j.rest_t)>.25 and (not AngelArt.active(look) or plate) and not (j.get("death",false) and int(j.frame)>=5):
+	if float(j.rest_t)>.25 and (not AngelArt.active(look) or plate) and not (j.get("death",false) and int(j.frame)>=10):
 		if j.fore.y>.25:
 			for side:int in [-int(j.near),int(j.near)]:
 				part("rest front leg"+str(side)+str(plate),func():rest_leg(side,true),leg_color,not plate)
@@ -3706,6 +3735,7 @@ func rest_dress(joints:Dictionary)->void:
 # and its steel contact at the exact same height; only shoulder elevation
 # changes. Jabs derive their own mask from the actual projected wrist.
 func _cynocephalus_landmarks(pose_joints:Dictionary)->void:
+	if pose_joints.get("death",false):return # Already physically solved tall/short leg lengths.
 	if not CynocephalusArt.active(look) and not AngelArt.active(look):return
 	var rest:bool=pose_joints.get("rest",false)
 	var height:=5. if AngelArt.active(look) else CYN_BODY_LIFT

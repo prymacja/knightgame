@@ -62,3 +62,40 @@ The generated compressed `abbey4/art/snake_solar_points.res` stores 50 frames
 per species, in canonical east-facing native coordinates; runtime rotates and
 projects geometric height into the common sun-shadow mask. Existing color
 atlases and dungeon lamp-shadow voxels are not overwritten.
+
+### Articulated terminal poses (2026-12-28)
+
+The serpents' Fall actions are individually staged. The giant snake snaps its
+neck back, sends a fading lateral contraction through the tail, and relaxes
+into a loose curl; the two-legged variant loses one forelimb before the other,
+drags both paws, then lowers its muzzle. The winged variant makes one
+asymmetric frantic wingbeat before both spars droop onto the floor, still
+partially spread. The king cobra first spreads its hood in a last high arch,
+then folds the cervical ribs as the head and tail settle separately. Eyes
+narrow and jaws relax late. These are separate jointed curves, not transformed
+living images. The final two frames are held on the same native pivot.
+
+The motion uses the measured cervical-to-posterior deformation wave in
+[Fu et al. (2019), *Journal of Experimental Biology*](https://doi.org/10.1242/jeb.185991)
+and the staged mass/appendage follow-through principle described in the
+[Game Animator's guide to overlapping action](https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/).
+
+Rebuild only Fall without touching the 336 approved living cells per species:
+
+    blender -b --python asset_sources/snakes/rebake_falls.py -- /tmp/serpent-fall
+    blender -b --python asset_sources/snakes/bake_solar_points.py -- /tmp/serpent-solar
+    godot --headless --path abbey4 --script res://tools/pack_snake_solar_points.gd -- /tmp/serpent-solar --fall-only
+    godot --headless --editor --path abbey4 --import
+    godot --headless --path abbey4 --script res://tools/bake_snake_masks.gd
+    godot --headless --path abbey4 --script res://tools/append_bestiary_shadows.gd -- asset_sources/enemy_shadows/reptile_fall_manifest.json
+    godot --headless --path abbey4 --script res://tools/reptile_fall_test.gd
+
+The manifest also includes the Basilisk's matching eight replacement caster
+frames. Its model-specific Fall rebake is asset_sources/basilisk/rebake_fall.py;
+follow it with receiver_depth.py and the mask baker's --basilisk-only
+option. The Basilisk reacts with a wing flare, buckles one leg, drops its
+chest, and then drapes the neck, bill, tongue and wings near the floor. All
+native pigment/material/alpha, registered geometry, source timeline and
+actual Studio views describe the same poses. The original 168 living solar
+surface-point frames and all 210 living lamp caster tiles across the five
+families are unchanged.

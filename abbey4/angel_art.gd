@@ -88,9 +88,13 @@ static func _poly(ink:Image,mat:Image,poly:PackedVector2Array,tone:int,texture:=
 			ink.set_pixel(x,y,FEATHER[clampi(level,0,FEATHER.size()-1)])
 			mat.set_pixel(x,y,FEATHER_MAT)
 
-static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fore:Vector2,side:int,stroke:float,down:float,tone:int,cover:=false,spread:=0.,pivot:=PIVOT)->void:
-	var b:=Vector2(pivot)+_project(_bend(base,stroke,down),fore,side)
-	var t:=Vector2(pivot)+_project(_bend(tip,stroke,down),fore,side)
+static func _wing_project(p:Vector3,fore:Vector2,side:int,projector:Callable)->Vector2:
+	if projector.is_valid():return projector.call(p,side)
+	return _project(p,fore,side)
+
+static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fore:Vector2,side:int,stroke:float,down:float,tone:int,cover:=false,spread:=0.,pivot:=PIVOT,projector:=Callable())->void:
+	var b:=Vector2(pivot)+_wing_project(_bend(base,stroke,down),fore,side,projector)
+	var t:=Vector2(pivot)+_wing_project(_bend(tip,stroke,down),fore,side,projector)
 	if b.distance_to(t)<1.:return
 	# Broad vane is projected from the local wing plane. The center
 	# shaft curves slightly outwards; outer remiges taper to a clear
@@ -100,9 +104,9 @@ static func _feather(ink:Image,mat:Image,base:Vector3,tip:Vector3,width:float,fo
 	var open_normal:=d.cross(Vector3(0.,1.,.25)).normalized()
 	var normal:=folded_normal.lerp(open_normal,spread).normalized()
 	var mid_3:=base.lerp(tip,.52)+normal*.40
-	var mid:=Vector2(pivot)+_project(_bend(mid_3,stroke,down),fore,side)
+	var mid:=Vector2(pivot)+_wing_project(_bend(mid_3,stroke,down),fore,side,projector)
 	var w3:=normal*width*.5
-	var w:=_project(_bend(mid_3+w3,stroke,down),fore,side)-_project(_bend(mid_3,stroke,down),fore,side)
+	var w:=_wing_project(_bend(mid_3+w3,stroke,down),fore,side,projector)-_wing_project(_bend(mid_3,stroke,down),fore,side,projector)
 	# Keep real folded feather thickness, but the broad opened
 	# remiges twist independently along their shafts. Even from a
 	# foreshortened side view they retain a readable curved vane.
@@ -148,9 +152,9 @@ static func _extended(p:Vector3)->Vector3:
 	var forward_wrap:=10.*u*u
 	return Vector3(1.6+(p.x-1.6)*1.87,-2.4+(p.y+2.4)*1.62+forward_wrap,p.z*1.50+arch)
 
-static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:float)->Array:
-	var cell:=Vector2i(86,92) if spread==0. else CELL
-	var pivot:=Vector2i(43,38) if spread==0. else PIVOT
+static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:float,projector:=Callable())->Array:
+	var cell:=Vector2i(86,92) if spread==0. and not projector.is_valid() else CELL
+	var pivot:=Vector2i(43,38) if spread==0. and not projector.is_valid() else PIVOT
 	var ink:=Image.create_empty(cell.x,cell.y,false,Image.FORMAT_RGBA8)
 	var mat:=ink.duplicate()
 	# The elbow/wrist shelf is a thick feathered shoulder plane, with
@@ -160,7 +164,7 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 	var opened:=[Vector3(1.6,-2.4,0.),Vector3(5.,-2.7,4.),Vector3(11.,-3.8,9.),Vector3(16.,-.6,10.5),Vector3(19.2,4.9,9.5),Vector3(16.7,1.8,-1.),Vector3(5.,-2.,-5.)]
 	var shelf:=PackedVector2Array()
 	for i in folded.size():
-		shelf.append(Vector2(pivot)+_project(_bend(Vector3(folded[i]).lerp(_extended(opened[i]),spread),stroke,down),fore,side))
+		shelf.append(Vector2(pivot)+_wing_project(_bend(Vector3(folded[i]).lerp(_extended(opened[i]),spread),stroke,down),fore,side,projector))
 	# Outermost primaries are longer and overlap the inner secondary
 	# row. Folded length follows the ground clearance of the pose.
 	var far:=fore.y>.3 or Vector2(-fore.y,fore.x).y*side<-.2
@@ -179,21 +183,21 @@ static func _wing_geometry(fore:Vector2,side:int,spread:float,stroke:float,down:
 		var w:=lerpf(3.7,7.8,spread)*(1.-lerpf(.20,.12,spread)*u)
 		# The downward-facing row is slightly warmer grey; preserve
 		# whites and upper-plane highlight on the near back feathers.
-		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread,pivot)
+		_feather(ink,mat,b,t,w,fore,side,stroke,down,1+int(not far)+int(i%3==1),false,spread,pivot,projector)
 	_poly(ink,mat,shelf,2+int(not far),true)
 	# Layer shorter greater coverts over the primary/secondary roots.
 	for i in range(11):
 		var u:=float(i)/10.
 		var b:=Vector3(2.4+7.0*sin(u*PI*.58),-3.6-7.5*u,3.+10.3*sin(u*PI*.78)).lerp(_extended(Vector3(3.+15.2*u,-2.3+7.4*u*u,3.2+5.6*sin(u*PI*.74))),spread)
 		var t:=Vector3(3.2+7.6*sin(u*PI*.71),-4.7-8.5*u,-4.-7.7*u).lerp(_extended(Vector3(4.4+18.6*u,-3.0+9.1*u*u,-2.7+6.2*u)),spread)
-		_feather(ink,mat,b,t,lerpf(2.9,5.8,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot)
+		_feather(ink,mat,b,t,lerpf(2.9,5.8,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot,projector)
 	# Small overlapping marginal coverts and scapular feathers round
 	# the upper leading edge instead of producing a flat polygon fan.
 	for i in range(8):
 		var u:=float(i)/7.
 		var b:=Vector3(2.4+6.6*u,-3.0-7.3*u,3.+10.0*sin(u*PI*.66)).lerp(_extended(Vector3(2.6+16.9*u,-2.5+7.1*u*u,2.4+7.9*sin(u*PI*.7))),spread)
 		var t:=b+Vector3(lerpf(1.3,2.7,spread),0.,lerpf(-3.6,-5.4,spread))
-		_feather(ink,mat,b,t,lerpf(3.0,5.2,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot)
+		_feather(ink,mat,b,t,lerpf(3.0,5.2,spread),fore,side,stroke,down,3+int(not far),true,spread,pivot,projector)
 	_connected_wing(ink,mat)
 	var bounds:=ink.get_used_rect()
 	var unclipped:=bounds.position.x>0 and bounds.position.y>0 and bounds.end.x<cell.x and bounds.end.y<cell.y
@@ -458,6 +462,48 @@ static func paint_wing(ink:Image,mat:Image,anchor:Vector2i,root:Vector2,fore:Vec
 			var p:Vector2i=at-cached[2]
 			if reflected:p.x=-p.x
 			var dst:=base+p
+			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(dst):continue
+			ink.set_pixelv(dst,c)
+			mat.set_pixelv(dst,response.get_pixelv(at))
+
+# Death wings are physically articulated and individually yield to the
+# floor instead of rotating a standing bitmap with the trunk. Native
+# feather geometry is rebuilt around the actual scapular pivot. The left
+# wing catches and settles first, while the other completes its flutter.
+static func paint_death_wing(ink:Image,mat:Image,anchor:Vector2i,fore:Vector2,side:int,frame:int,phase:Vector2)->void:
+	var Motion=preload("res://human_fall_motion.gd")
+	var pose:Dictionary=Motion.pose(frame,"angel")
+	var spine:Vector3=pose.spine
+	var across:Vector3=pose.across
+	var forward:Vector3=-across.cross(spine).normalized()
+	var root_3:Vector3=pose.torso+spine*1.6
+	var root:=Motion.projected(root_3,fore)
+	var weight:=smoothstep(8.,13.,float(frame))
+	var delay:float=1.0 if side==-1 else .68
+	# Feathers fan outward as wings lose tension, not into a vertical
+	# tail. Tilt the outer wrist toward the actual resting plane.
+	var spread:=clampf(phase.x+weight*(.11 if side==-1 else .19),.04,.74)
+	var stroke:=phase.y-weight*.31*delay
+	var projector:=func(p:Vector3,k:int)->Vector2:
+		var offset:=across*(p.x*k)+forward*p.y+spine*p.z
+		var distal:=smoothstep(2.,21.,absf(p.x))
+		# Distal tips can continue sliding after the shoulder hits.
+		# Physical ground contact caps each vane, never its whole sprite.
+		var settled:=offset
+		settled.z=maxf(-root_3.z+.58,offset.z*(1.-weight*.75*distal*delay)-root_3.z*weight*.20*distal)
+		settled.x+=weight*distal*k*2.7
+		return Motion.projected(settled,fore)
+	var bank:=_wing_geometry(fore,side,spread,stroke,1.,projector)
+	var native:Image=bank[0]
+	var response:Image=bank[1]
+	var bounds:=native.get_used_rect()
+	var base:=anchor+Vector2i(root.round())
+	for y in range(bounds.position.y,bounds.end.y):
+		for x in range(bounds.position.x,bounds.end.x):
+			var at:=Vector2i(x,y)
+			var c:=native.get_pixelv(at)
+			if c.a<=0.:continue
+			var dst:=base+at-Vector2i(bank[2])
 			if not Rect2i(Vector2i.ZERO,ink.get_size()).has_point(dst):continue
 			ink.set_pixelv(dst,c)
 			mat.set_pixelv(dst,response.get_pixelv(at))

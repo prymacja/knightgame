@@ -7,6 +7,7 @@ eyes, teeth and whiskers retain the original registered pixels.
 Run after bake.py with Python + Pillow + NumPy.
 """
 from pathlib import Path
+import sys
 from shutil import copyfile
 from PIL import Image
 import numpy as np
@@ -27,6 +28,7 @@ coats = {
     "black": [(40,39,35), (32,31,28), (76,72,65), (55,50,45)],
     "white": [(164,157,137), (145,141,127), (176,168,146), (160,149,130)],
 }
+fall_only = "--fall-only" in sys.argv
 for variant, ramps in coats.items():
     out = original.copy()
     for (response, source), target in zip(materials.values(), ramps):
@@ -36,6 +38,14 @@ for variant, ramps in coats.items():
         shade = np.mean(original[mask,:3].astype(float) / source, axis=1)
         out[mask,:3] = np.clip(np.round(shade[:,None] * target / 7) * 7, 8, 232).astype(np.uint8)
     dest = ART / f"giant_rat_{variant}_turn"
+    if fall_only:
+        for ext, page in ((".png",out),("_spec.png",spec),("_palette.png",np.asarray(Image.open(str(BASE)+"_palette.png").convert("RGBA")))):
+            old=np.array(Image.open(str(dest)+ext).convert("RGBA"))
+            for j in range(30*8,38*8):
+                x,y=j%16*64,j//16*64
+                old[y:y+64,x:x+64]=page[y:y+64,x:x+64]
+            Image.fromarray(old).save(str(dest)+ext,optimize=True)
+        continue
     Image.fromarray(out).save(str(dest)+".png", optimize=True)
     for ext in ("_spec.png", "_palette.png", ".tres"):
         copyfile(str(BASE)+ext, str(dest)+ext)

@@ -14,56 +14,24 @@ import bake_coats as C
 import bake_gear as Gear
 V=B.V
 N=12
-FOLD=[0.,.20,.55,.88,1.,1.,1.,1.,1.,1.,1.,1.]
-ROLL=[0.,0.,.02,.08,.28,.59,.84,1.02,1.,1.,1.,1.]
-
-def rx(a):return np.array([[1.,0.,0.],[0.,cos(a),-sin(a)],[0.,sin(a),cos(a)]])
-def ry(a):return np.array([[cos(a),0.,sin(a)],[0.,1.,0.],[-sin(a),0.,cos(a)]])
-
-def bend(vertices,name,i,gear=False):
-    v=vertices.copy();fold=FOLD[i]
-    if i==0:return v
-    # Forelegs buckle before the haunches, with shared skin/cloth/steel
-    # transforms and subtle independent leg fold. No body part is scaled
-    # in the raster. The original joints remain joined through the fall.
-    front=np.clip((v[:,1]+11.)/20.,0.,1.)
-    drop=(5.4+3.4*front)*fold*np.clip(v[:,2]/19.,0.,1.)
-    v[:,2]-=drop
-    if name.startswith(('Fore ','Hind ')):
-        fore=name.startswith('Fore ');sign=-1 if name.endswith('-1') else 1
-        weight=(1.-np.clip(vertices[:,2]/19.,0.,1.))**1.25
-        v[:,1]+=(-7.4 if fore else 6.1)*weight*fold*(.81 if sign==-1 else 1.)
-        v[:,0]+=sign*weight*2.4*fold
-        v[:,1]+=weight*[0,0,0,0,.0,.15,-.20,.22,-.13,0,0,0][i]
-    # The poll droops towards the chest before the body rolls. This
-    # same continuous transform also moves the steel and linen hood,
-    # bridle, withers and attached mane without overlay clipping.
-    p=V((0.,11.,22.-8.8*fold))
-    weight=np.clip((vertices[:,1]-10.)/10.,0.,1.)*np.clip((vertices[:,2]-8.)/12.,0.,1.)
-    mapped=(v-p)@rx(-.8*fold).T+p
-    v+=(mapped-v)*weight[:,None]
-    # Tail follows the croup, resting loosely on the ground.
-    if name.startswith('Tail'):
-        weight=np.clip((-vertices[:,1]-15.)/8.,0.,1.)
-        v[:,1]-=weight*fold*.6
-    center=V((0.,0.,20.-7.3*fold))
-    v=(v-center)@ry(ROLL[i]*pi*.49).T+center
-    v[:,0]+=ROLL[i]*4.4
-    return v
+from fall_articulation import Death
 
 def pose(i):
     body,foreground,rider=B.pose('Idle',0)
     cloth=Gear.cloth(body,rider,'Idle',0);armor=Gear.armor(body,rider,'Idle',0)
-    body={k:(bend(v,k,i),f,m) for k,(v,f,m) in body.items()}
-    cloth={k:(bend(v,k,i,True),f,m,front,uv if uv is not None else np.stack((np.clip((v[:,1]+17.)/32.,0,1),np.clip((29.-v[:,2])/22.,0,1)),axis=1)) for k,(v,f,m,front,uv) in cloth.items()}
-    armor={k:(bend(v,k,i,True),f,m,front,uv) for k,(v,f,m,front,uv) in armor.items()}
-    if i:
-        floor=min(v[0][:,2].min() for parts in (body,cloth,armor) for v in parts.values())
-        for parts in (body,cloth,armor):
-            for v,*_ in parts.values():v[:,2]-=floor
-        # Rider is never drawn in this Studio-only clip; retain a valid
-        # reference for the canonical tack raster offsets.
-        rider=bend(np.array([rider]),'Seat',i)[0];rider[2]-=floor
+    if i==0:return body,foreground,rider,cloth,armor
+    death=Death(i)
+    limbs=death.limbs(dict(body))
+    body={k: limbs[k] if k.startswith(('Fore ','Hind ')) else (death.bend(v,k),f,m) for k,(v,f,m) in body.items()}
+    cloth={k:(death.bend(v,k,True),f,m,front,uv if uv is not None else np.stack((np.clip((v[:,1]+17.)/32.,0,1),np.clip((29.-v[:,2])/22.,0,1)),axis=1)) for k,(v,f,m,front,uv) in cloth.items()}
+    armor={k:(death.bend(v,k,True),f,m,front,uv) for k,(v,f,m,front,uv) in armor.items()}
+    # The body bears the weight. Loose caparison and plates cannot hold
+    # the horse up above the floor; fold their ground-facing vertices.
+    floor=min(p[0][:,2].min() for p in body.values())
+    for v,*_ in body.values():v[:,2]-=floor
+    for parts in (cloth,armor):
+        for v,*_ in parts.values():v[:,2]=np.maximum(.05,v[:,2]-floor)
+    rider=death.bend(np.array([rider]),'Seat')[0];rider[2]-=floor
     return body,foreground,rider,cloth,armor
 
 def main():

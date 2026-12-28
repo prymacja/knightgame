@@ -70,7 +70,7 @@ func run()->void:
 		await frames()
 	check(section_titles(studio),"All six representative entity views use plain section headings with no Roman numeral markers")
 	choose(studio.body_picker,studio.entity_values.find("leper"))
-	check(studio.entity_values.count("leper")==1 and studio.leper_figure.visible and not studio.variant_row.visible and studio.leper_type_picker.item_count==9 and studio.motion_values==["Idle","Walk"],"One Leper entry; nine distinct authored types and only native Idle/Walk")
+	check(studio.entity_values.count("leper")==1 and studio.leper_figure.visible and not studio.variant_row.visible and studio.leper_type_picker.item_count==9 and studio.motion_values==["Idle","Walk","Fall"],"One Leper entry; nine distinct authored types and native Idle, Walk and Fall")
 	var native_ok:=true
 	var visual_ok:=true
 	for variant in 9:
@@ -86,8 +86,10 @@ func run()->void:
 					studio._process(0.)
 					var rig=studio.leper_model
 					var cell:=Leper.atlas_cell(variant,side,clip,Leper.MOTIONS[clip]-1,heading)
-					var crop:=Rect2i(Leper.ANCHOR-Leper.PIVOT,Leper.CELL)
-					native_ok=native_ok and rig.look.variant==variant and (variant>=6 or rig.look.missing_side==side) and rig.pixels.get_region(crop).get_data()==Leper.pigment_atlas.get_region(cell).get_data() and rig.relief.get_region(crop).get_data()==Leper.material_atlas.get_region(cell).get_data() and studio.image.texture==rig.art and studio.image.scale==Vector2.ONE*4.
+					var crop:=Rect2i(Leper.ANCHOR-Leper.FALL_PIVOT,Leper.FALL_CELL) if clip=="Fall" else Rect2i(Leper.ANCHOR-Leper.PIVOT,Leper.CELL)
+					var pigment:=Leper.fall_pigment_atlas if clip=="Fall" else Leper.pigment_atlas
+					var material:=Leper.fall_material_atlas if clip=="Fall" else Leper.material_atlas
+					native_ok=native_ok and rig.look.variant==variant and (variant>=6 or rig.look.missing_side==side) and rig.pixels.get_region(crop).get_data()==pigment.get_region(cell).get_data() and rig.relief.get_region(crop).get_data()==material.get_region(cell).get_data() and studio.image.texture==rig.art and studio.image.scale==Vector2.ONE*4.
 				if graphical:
 					await frames()
 					visual_ok=visual_ok and framebuffer_matches(root.get_texture().get_image(),studio.leper_model.pixels,studio.image.get_global_rect().position,4.)
@@ -96,7 +98,7 @@ func run()->void:
 						studio._process(0.)
 						await frames()
 						root.get_texture().get_image().save_png(OS.get_temp_dir().path_join("studio-leper-type-%d.png"%variant))
-	check(native_ok,"All fifteen appearance-side combinations render the exact settlement pigment and material cells, all headings")
+	check(native_ok,"All fifteen appearance-side combinations render the exact original settlement and separate Fall pigment and material cells, all headings")
 	if graphical:check(visual_ok,"Actual Studio framebuffer matches native pixels at the standard pitch")
 
 	choose(studio.leper_type_picker,2)

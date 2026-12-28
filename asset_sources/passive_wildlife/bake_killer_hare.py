@@ -2,9 +2,10 @@
 Render native pigment, material, contact geometry and voxel poses together.
 blender -b --python asset_sources/passive_wildlife/bake_killer_hare.py
 """
-import importlib.util, math, pathlib, json, numpy as np
+import importlib.util, math, pathlib, json, sys, numpy as np
 ROOT=pathlib.Path(__file__).resolve().parents[2]
 SRC=ROOT/'asset_sources'/'passive_wildlife'
+sys.path.insert(0,str(SRC))
 spec=importlib.util.spec_from_file_location('wildlife_source',SRC/'bake.py')
 base=importlib.util.module_from_spec(spec);spec.loader.exec_module(base)
 native=base.native
@@ -93,13 +94,8 @@ def rig(clip,i,decorate=None):
             weight=np.clip(v[:,2]/8.,0.,1.)
             parts[name]=(v+weight[:,None]*V((0,-1.6*envelope,-.9*envelope)),f,m)
     if clip=='Fall':
-        # Tip onto its flank around the longitudinal axis and settle
-        # the remaining native geometry onto the ground plane.
-        e=[0,.08,.23,.47,.71,.90,1.,1.,1.,1.][i]; a=math.radians(87.)*e
-        c,ss=math.cos(a),math.sin(a); R=np.array([[c,0.,ss],[0.,1.,0.],[-ss,0.,c]])
-        pivot=V((0,0,5.)); rotated={n:((v-pivot)@R.T+pivot,f,m) for n,(v,f,m) in parts.items()}
-        floor=min(v[:,2].min() for v,_,_ in rotated.values())
-        parts={n:(v-V((0,0,floor)),f,m) for n,(v,f,m) in rotated.items()}
+        from death_choreography import mammal
+        parts=mammal(parts,'tranes' if decorate is not None else 'killer_hare',i)
     return parts
 
 def bake():

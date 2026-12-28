@@ -3,8 +3,15 @@ extends RefCounted
 ## and gathered wing morph remain exact; this helper is bake-only.
 const Original=preload("res://tools/shadow_archive_poses.gd")
 const FRAMES:=12
-const FOLD:=[0.,.20,.57,.91,1.,1.,1.,1.,1.,1.,1.,1.]
-const ROLL:=[0.,0.,.04,.16,.40,.70,.92,1.02,1.0,1.0,1.0,1.0]
+# Staggered key poses. The opposed heads do not behave as a single stick:
+# one loses support first, the other arches in a final counterbalance before
+# both necks slacken; the feet and wing roots have their own timing.
+const A_HEAD:=[0.,-0.09,.12,.43,.70,.97,1.,1.,.98,1.,1.,1.]
+const B_HEAD:=[0.,-.16,-.25,-.11,.02,.22,.52,.86,1.,.96,.98,.98]
+const A_KNEE:=[0.,.10,.32,.58,.82,.98,1.,1.,1.,1.,1.,1.]
+const B_KNEE:=[0.,.0,.07,.17,.34,.61,.90,1.,.96,1.,1.,1.]
+const WING:=[0.,.13,.42,.68,.77,.68,.52,.31,.16,.12,.12,.12]
+const ROLL:=[0.,-.03,.05,.12,.22,.33,.41,.53,.58,.56,.58,.58]
 
 static func rotate_bone(rig:Skeleton3D,name:String,axis:Vector3,angle:float)->void:
 	var i:=rig.find_bone(name)
@@ -16,25 +23,40 @@ static func rotate_bone(rig:Skeleton3D,name:String,axis:Vector3,angle:float)->vo
 static func set_pose(actor:Node3D,i:int,heading:float)->void:
 	Original.set_pose(actor,"amphisbaena","Idle",0,heading)
 	var rig:Skeleton3D=actor.find_children("*","Skeleton3D",true,false)[0]
-	# Capture original grounded rest plane, then let the near leg buckle
-	# first. Opposite anterior necks bend down independently.
+	if i==0:return
 	var rest:=lowest(actor)
-	var fold:float=FOLD[i]
 	for suffix:String in ["A","B"]:
 		var side:=1. if suffix=="A" else -1.
-		var bend:=fold*(1. if suffix=="A" else .78)
-		for joint in 4:
-			rotate_bone(rig,"Neck.%s.%d"%[suffix,joint],Vector3.BACK,side*bend*(.20 if joint==0 else .15))
-		rotate_bone(rig,"Skull."+suffix,Vector3.BACK,side*.18*bend)
-		rotate_bone(rig,"Jaw."+suffix,Vector3.BACK,side*.12*fold)
-		rotate_bone(rig,"Thigh."+suffix,Vector3.BACK,-.48*bend)
-		rotate_bone(rig,"Calf."+suffix,Vector3.BACK,.97*bend)
-		rotate_bone(rig,"Hock."+suffix,Vector3.BACK,-.4*bend)
-	# Roll around body longitudinal axis. Small oscillation is limited to
-	# one impact rebound; the final frame is truly motionless.
+		var neck:float=A_HEAD[i] if suffix=="A" else B_HEAD[i]
+		var bend:float=A_KNEE[i] if suffix=="A" else B_KNEE[i]
+		# Rotations in longitudinal elevation and a lateral curve; all seven
+		# joints participate, with the skull settling after the nearest neck.
+		for joint in 7:
+			var weight:float=[.42,.45,.44,.39,.27,.15,.08][joint]
+			rotate_bone(rig,"Neck.%s.%d"%[suffix,joint],Vector3.BACK,side*neck*weight)
+			rotate_bone(rig,"Neck.%s.%d"%[suffix,joint],Vector3.UP,-side*neck*(.052+joint*.008))
+		rotate_bone(rig,"Skull."+suffix,Vector3.BACK,side*.30*neck)
+		rotate_bone(rig,"Jaw."+suffix,Vector3.BACK,side*[0.,.2,.43,.59,.35,.37,.45,.25,.13,.11,.11,.11][i])
+		# Feet brace in opposite directions, hocks bend under the pelvis;
+		# the near ankle gives first and toes relax separately.
+		rotate_bone(rig,"Thigh."+suffix,Vector3.BACK,-.62*bend)
+		rotate_bone(rig,"Thigh."+suffix,Vector3.RIGHT,side*.28*bend)
+		rotate_bone(rig,"Calf."+suffix,Vector3.BACK,1.10*bend)
+		rotate_bone(rig,"Hock."+suffix,Vector3.BACK,-.54*bend)
+		rotate_bone(rig,"Toes."+suffix,Vector3.BACK,.24*bend)
+		var wing:=float(WING[maxi(0,i-(1 if suffix=="B" else 0))])
+		rotate_bone(rig,"Wing."+suffix,Vector3.RIGHT,side*(.42*wing-.25*bend))
+		rotate_bone(rig,"Wing."+suffix,Vector3.UP,side*.25*wing)
+	# A short reflexive flare loses tension as the necks and hocks collapse.
+	for mesh:MeshInstance3D in actor.find_children("*","MeshInstance3D",true,false):
+		if mesh.mesh.has_meta("gathered_wing_vertices"):
+			mesh.set_blend_shape_value(0,1.-float(WING[i])*.62)
+	# A little pelvis tilt is a result, not the cause, of the asymmetric
+	# legs giving way. Keep grounded on the same anatomical rest plane.
 	var longitudinal:=actor.basis.x.normalized()
-	actor.basis=Basis(longitudinal,ROLL[i]*PI*.49)*actor.basis
-	actor.position+=Vector3(longitudinal.z,0.,-longitudinal.x)*float(ROLL[i])*.66
+	actor.basis=Basis(longitudinal,float(ROLL[i]))*actor.basis
+	actor.position+=Vector3(longitudinal.z,0.,-longitudinal.x)*float(ROLL[i])*.45
+	rig.force_update_all_bone_transforms()
 	actor.position.y+=rest-lowest(actor)
 
 static func vertices(actor:Node3D)->PackedVector3Array:

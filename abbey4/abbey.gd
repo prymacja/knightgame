@@ -2241,8 +2241,8 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	PoisonStatus.clear(d)
 	_capture_death_heading(d)
 	if d.creature=="bandit":
-		if d.bandit_data.get("idol_worship",false):d.death_start_frame=6
-		elif d.mode in ["beg","helpless"] or (d.bandit_data.get("camp_wait",false) and d.bandit_data.get("camp_pose","") in ["Sit","SitLute"]):d.death_start_frame=2
+		if d.bandit_data.get("idol_worship",false):d.death_start_frame=12
+		elif d.mode in ["beg","helpless"] or (d.bandit_data.get("camp_wait",false) and d.bandit_data.get("camp_pose","") in ["Sit","SitLute"]):d.death_start_frame=4
 	if EnemyKind.demon_actor(d):painting.begin_demon_dispersal(d)
 	elif d.creature=="idol":painting.begin_idol_collapse(d)
 	elif d.creature=="skeleton":painting.spill_bones(d,axis)

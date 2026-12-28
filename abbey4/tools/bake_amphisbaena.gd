@@ -38,9 +38,11 @@ func _initialize():
 	if fall_only:
 		old_atlas=load("res://art/amphisbaena.tres")
 		offsets=old_atlas.get_meta("clips").duplicate()
-		assert(not offsets.has("Fall"),"Use original history pages for a Fall-only bake")
+		offsets.erase("Fall")
 		cells.assign(old_atlas.get_meta("cells"))
 		anchors=old_atlas.get_meta("anchors")
+		cells.resize(92*SIDES)
+		anchors.resize(92*SIDES)
 		frame=92
 	var space := World3D.new()
 	for i in 2:
@@ -67,9 +69,11 @@ func _initialize():
 		sheets.append(Image.create_empty(2048,4096,false,Image.FORMAT_RGBA8))
 		if fall_only:
 			var old:=Image.load_from_file(ProjectSettings.globalize_path("res://art/amphisbaena"+("_spec" if i else "")+".png"))
-			bottom=old.get_height()+1
+			bottom=1
+			for rect:Rect2i in cells:
+				bottom=maxi(bottom,rect.end.y+1)
 			cursor=Vector2i(1,bottom+1)
-			sheets[i].blit_rect(old,Rect2i(Vector2i.ZERO,old.get_size()),Vector2i.ZERO)
+			for rect:Rect2i in cells:sheets[i].blit_rect(old,rect,rect.position)
 	var group := Node3D.new()
 	group.scale = Vector3(1.,sqrt(2.),sqrt(2.))
 	views[0].add_child(group)

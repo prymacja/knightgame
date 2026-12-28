@@ -40,7 +40,7 @@ def tube(points,rxs,rzs,mats='hide',n=10,roll=0.):
         lat=unit(np.cross(tangent,V((0,0,1)))) if abs(tangent[2])<.98 else unit((1,0,0))
         up=unit(np.cross(lat,tangent))
         for k in range(n):
-            angle=2*pi*k/n+roll
+            angle=2*pi*k/n+(roll(j) if callable(roll) else roll)
             verts.append(p+rxs[j]*cos(angle)*lat+rzs[j]*sin(angle)*up)
     faces.append(tuple(range(n-1,-1,-1)));colors.append('hide' if callable(mats) else mats)
     for j in range(len(points)-1):
@@ -99,8 +99,45 @@ def states(clip,i):
         fall=[0,.13,.34,.63,.86,1.,1.,1.][i];rise=.08*(1-fall);gape=.08+.2*fall;flare=.25*sin(pi*fall)
     return cycle,rise,snap,gape,flare,fall,shift
 
+# Fall is a deliberately staggered pose-to-pose action, not a rotation of
+# the living silhouette. Each species reacts to the hit with its own
+# cervical arch, loss of tone, traveling trunk wave and final head settle.
+# Indices: initial read, recoil, failed brace, impact, follow-through,
+# terminal twitch, then two held corpse poses.
+DEATH_KEYS={
+    'giant_snake':dict(rise=(.0475,.59,.30,.02,0,.03,0,0),
+        gape=(.012,.72,.90,.63,.24,.14,.12,.12),
+        wave=(0,.48,.97,.56,.26,.12,0,0),
+        curl=(0,.02,.22,.52,.79,1,1,1),
+        head=(0,.18,-.34,-.67,-.76,-.70,-.74,-.74),
+        roll=(0,.13,.36,.78,1.05,1.00,1.10,1.10)),
+    'two_legged_snake':dict(rise=(.0475,.27,.25,.13,.01,0,0,0),
+        gape=(.012,.59,.78,.62,.32,.25,.24,.24),
+        wave=(0,.28,.59,.74,.36,.16,0,0),
+        curl=(0,.05,.18,.38,.60,.82,1,1),
+        head=(0,.12,.28,.45,.90,1.04,1.02,1.02),
+        roll=(0,.05,.18,.30,.68,.75,.86,.86)),
+    'winged_snake':dict(rise=(.0475,.50,.35,.13,.02,0,0,0),
+        gape=(.012,.64,.78,.51,.20,.14,.12,.12),
+        wave=(0,.32,.71,.83,.40,.16,0,0),
+        curl=(0,.04,.16,.50,.75,.92,1,1),
+        head=(0,-.12,-.36,-.62,-.91,-.98,-.95,-.95),
+        roll=(0,.07,.29,.67,.91,.95,1,1)),
+    'king_cobra':dict(rise=(.0475,.84,.72,.26,.04,0,0,0),
+        gape=(.012,.44,.74,.90,.47,.20,.16,.16),
+        wave=(0,.29,.62,.91,.50,.26,0,0),
+        curl=(0,.06,.24,.49,.79,.97,1,1),
+        head=(0,-.05,-.28,-.43,-.82,-.99,-1.02,-1.02),
+        roll=(0,.07,.32,.59,.94,1.18,1.24,1.24)),
+}
+DEATH_HOOD=(0,.92,1,.81,.45,.22,.07,.07)
+DEATH_WINGS={-1:(0,.83,1,.65,.52,.43,.42,.42),1:(0,.48,.87,.80,.64,.53,.49,.49)}
+
 def pose(kind,clip,i):
     cyc,rise,snap,gape,flare,fall,shift=states(clip,i)
+    death=DEATH_KEYS[kind] if clip=='Fall' else None
+    if death:
+        rise=death['rise'][i];gape=death['gape'][i]
     parts={}
     # A true slithering centreline: integrate unit tangents along fixed arc
     # steps. Raising uses pitch (not stretching the neck or filling a blob).
@@ -138,10 +175,32 @@ def pose(kind,clip,i):
 
         yaw=(wave*tail + .14*sin(cyc)*(1-tail)*(clip in ('Idle','Walk')))*(1-.70*rise*(1-tail))
         yaw*=1-0.18*fall
+        if death:
+            # The first contraction is cervical, then travels towards the
+            # tail. As the wave dies the tail relaxes into a broad ground
+            # curve while the head and neck kink independently.
+            q=death['curl'][i];amp=death['wave'][i]
+            posterior=1-smooth((s-.46)/.33)
+            kink=smooth((s-.68)/.31)
+            locked=1.28*sin(3.2*pi*s+.52)*posterior
+            if kind=='two_legged_snake':locked=.95*sin(3.25*pi*s-.9)*posterior
+            if kind=='winged_snake':locked=1.30*sin(3.1*pi*s+1.15)*posterior
+            if kind=='king_cobra':locked=1.48*sin(3.65*pi*s-.48)*posterior
+            wavephase=4.8*pi*s + i*.98
+            yaw=(1-q)*yaw+q*locked+amp*.79*sin(wavephase)*posterior
+            yaw+=death['head'][i]*kink+amp*.25*sin(wavephase+.6)*kink
+
         # The lower trunk remains on the ground, the upper 45% arches.
         raised=smooth((s-.48)/.16)*(1-smooth((s-.87)/.13))
         pitch=(.13+.16*smooth((s-.69)/.27))*(1-rise)*(1-fall)*smooth((s-.60)/.4)
         pitch+=rise*1.52*raised
+        if death:
+            # A temporary neck arch is followed by a descending cervical
+            # tip, not a body-wide tilt. The rear remains planted except
+            # for a passing tiny contraction ripple.
+            tip=smooth((s-.85)/.15)
+            pitch-=tip*(.65*rise + .27*death['curl'][i])
+            pitch+=.085*death['wave'][i]*sin(4.5*pi*s+i*.98)*(1-smooth((s-.55)/.27))
         pitch-=.23*max(0,snap)*smooth((s-.82)/.18)
         # Recoil draws the head back rather than changing the tail length.
         yaw+=.23*snap*smooth((s-.8)/.2) if snap<0 else 0
@@ -157,10 +216,18 @@ def pose(kind,clip,i):
     rz=rx*.88
     # Belly on the floor, stable pivot at the middle trunk, real clearance.
     path[:,2]+=rz+.12
-    if fall:
+    if fall and not death:
         path[:,0]+=fall*2.7*np.sin(ss*pi*.96)
         path[:,2]*=1-.17*fall
         path[:,2]=np.maximum(path[:,2],rz*.91)
+    if death:
+        # Integrate the same arc length but keep belly scutes above the
+        # floor; no disconnected lift/tipping of the posterior.
+        neck_weight=np.array([smooth((s-.55)/.27) for s in ss])
+        path[:,2]=np.maximum(path[:,2],rz+.12)
+        if i>=4:
+            path[:,2]=(path[:,2]*(1-neck_weight*.70*death['curl'][i])
+                        +(rz+.12)*neck_weight*.70*death['curl'][i])
     # Dorsal chevrons, paler edge of the saddles, and belly scutes. Stable
     # polygon pigment moves with the skin instead of screen-space noise.
     def markings(j,k,n):
@@ -174,15 +241,19 @@ def pose(kind,clip,i):
         if bottom>.62 and stripe in (0,5,6):return 'ridge'
         if abs(bottom)<.38 and j%5 not in (1,2):return 'side'
         return 'hide'
-    parts['Serpentine hide and scutes']=tube(path,rx,rz,markings,n=12,roll=fall*.50)
+    parts['Serpentine hide and scutes']=tube(path,rx,rz,markings,n=12,
+        roll=(lambda j:death['roll'][i]*smooth((ss[j]-.57)/.43)) if death else fall*.50)
     H=path[-1].copy()
     fwd=unit(direction(.999))
-    if fall:fwd=unit(lerp(fwd,(.35,.93,-.13),fall))
+    if fall and not death:fwd=unit(lerp(fwd,(.35,.93,-.13),fall))
+    if death:
+        fwd=unit(path[-1]-path[-2])
     lateral=unit(np.cross(fwd,(0,0,1)));up=unit(np.cross(lateral,fwd))
     if fall:
         lat0=lateral.copy();up0=up.copy()
-        lateral=lat0*cos(fall*1.12)+up0*sin(fall*1.12)
-        up=up0*cos(fall*1.12)-lat0*sin(fall*1.12)
+        roll=death['roll'][i] if death else fall*1.12
+        lateral=lat0*cos(roll)+up0*sin(roll)
+        up=up0*cos(roll)-lat0*sin(roll)
     B=np.stack((lateral,fwd,up),axis=1)
     local=lambda x:H+B@V(x)
     dragon=kind=='two_legged_snake'
@@ -204,8 +275,9 @@ def pose(kind,clip,i):
         parts[f'Brow {side}']=ell(local((side*(cheek-.65),1.12,1.82)),(.87,1.45,.59),'ridge',8,4,B)
         parts[f'Eye socket {side}']=ell(E,(.66,.93,.79),'socket',8,4,B)
         lens=E+B@V((side*.40,.16,.03))
-        parts[f'Amber eye {side}']=ell(lens,(.43,.81,.62),'eye',8,4,B)
-        parts[f'Vertical pupil {side}']=ell(lens+B@V((side*.30,.20,0)),(.13,.19,.53),'pupil',6,4,B)
+        eye_slump=(1,1,1,1,.75,.50,.30,.30)[i] if death else 1
+        parts[f'Amber eye {side}']=ell(lens,(.43,.81,.62*eye_slump),'eye',8,4,B)
+        parts[f'Vertical pupil {side}']=ell(lens+B@V((side*.30,.20,0)),(.13,.19,.53*eye_slump),'pupil',6,4,B)
         parts[f'Nostril {side}']=ell(local((side*1.23,muzzle-.30,.41)),(.38,.38,.27),'socket',6,3,B)
         fang_root=local((side*1.38,muzzle-1.15,-.88))
         fang_tip=local((side*1.20,muzzle-1.02,-.88-1.8*gape))
@@ -229,7 +301,16 @@ def pose(kind,clip,i):
             El=A+lat*side*3.15+V((.15,1.35,-1.55-rise*1.2))
             footz=max(.75+lift,float(P[2])-5.1)
             F=A+lat*side*4.65+V((0,3.2+gait*1.8+1.15*rise,footz-A[2]))
-            if fall:F=lerp(F,A+lat*side*4.4+V((0,-1.3,.25-A[2])),fall)
+            if fall and not death:F=lerp(F,A+lat*side*4.4+V((0,-1.3,.25-A[2])),fall)
+            if death:
+                # Near foreleg buckles early; the other braces, drags and
+                # folds later. These trajectories keep paws grounded while
+                # shoulder follows the shifting serpentine trunk.
+                buckle=((-1==side and (0,.05,.60,.92,1,1,1,1)[i])
+                        or (0,0,.08,.28,.72,.95,1,1)[i])
+                scrape=((0,0,.15,.65,.95,1,1,1) if side<0 else (0,0,0,.3,.5,.89,1,1))[i]
+                El=lerp(El,A+lat*side*3.0+V((0,-1.8,.85-A[2])),buckle)
+                F=lerp(F,A+lat*side*(5.2 if side<0 else 4.1)+V((0,-3.15,.74-A[2])),scrape)
             parts[f'Forelimb shoulder {side}']=ell(A,(1.6,1.65,1.5),'hide',8,5)
             parts[f'Upper forelimb {side}']=segment(A,El,1.45,.98,'hide',8)
             parts[f'Forelimb elbow {side}']=ell(El,(.92,.93,.95),'cheek',8,5)
@@ -245,6 +326,7 @@ def pose(kind,clip,i):
         # Fold along the slithering back; flare rotates the ribs outward
         # and upward from the wing shoulder on both sides.
         for side in (-1,1):
+            if death:flare=DEATH_WINGS[side][i]
             A=P+lat*side*rx[j]*.66+V((0,0,.70))
             # Frontal raised wing fan: anatomical lateral axis is fixed
             # to the creature heading (+Y), independent of a passing
@@ -270,6 +352,13 @@ def pose(kind,clip,i):
                 fold.append(path[ring]+surface)
                 tucked.append(path[ring]+surface*.38)
             spread=[root+V((side*x,y,z)) for x,y,z in opened]
+            if death:
+                # The free wing catches air first then the far wing lags;
+                # tips droop independently as spars collapse at impact.
+                droop=((0,.05,.14,.72,.93,1,1,1) if side<0 else (0,.02,.08,.40,.74,.97,1,1))[i]
+                spread=[V((v[0],v[1]-droop*(k+1)*.52,max(.28,v[2]*(1-.93*droop)))) for k,v in enumerate(spread)]
+                # Last exposed web lies flat beside the torso, not above it.
+
             W=[lerp(a,b,flare) for a,b in zip(fold,spread)]
             web=[lerp(a,b,flare) for a,b in zip(tucked,spread)]
             # Rear membrane attachment lies directly on the same trunk.
@@ -289,6 +378,8 @@ def pose(kind,clip,i):
             parts[f'Wing shoulder {side}']=segment(A,W[0],.8,.60,'wing_rib',8)
             for k in (1,2,3,4):
                 parts[f'Wing spar {side}.{k}']=segment(W[0],W[k],.49 if k==1 else .38,.12,'wing_rib',7)
+    if death:
+        for v,_,_ in parts.values():v[:,2]=np.maximum(v[:,2],0.025)
     return parts
 
 def png(path,im):

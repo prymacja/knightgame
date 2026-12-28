@@ -82,6 +82,9 @@ var flame_clock := 0.
 var playing := true
 var turning := false
 var rotation_time := 0.
+const HumanDeathMotion=preload("res://human_fall_motion.gd")
+var death_blood_display:TextureRect
+var death_blood_pixels:Image
 var image := TextureRect.new()
 var scrub := HSlider.new()
 var direction := OptionButton.new()
@@ -941,6 +944,7 @@ func _process(dt: float) -> void:
 	if _wardrobe_type(body_type):strip_preview_accessories()
 	if playing: flame_clock+=dt
 	var count: int=CenserSwingArt.FRAMES if clip in CenserSwingArt.CLIPS else AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
+	if clip=="Fall" and body_type in ["male","bandit","cynocephalus","angel"]:count=HumanDeathMotion.FRAMES
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
 	elif is_enemy_sheet() and playing:clock=minf(clock+dt*enemy_model.fps(clip),count-1.) if clip=="Fall" else fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and clip=="Fall" and playing:clock=minf(clock+dt*8.,count-1.)
@@ -971,8 +975,14 @@ func _process(dt: float) -> void:
 		if angel_light.texture==null:angel_light.texture=AngelLight.studio_texture()
 		angel_light.modulate=Color(1.,1.,1.,AngelLight.STUDIO_OPACITY)
 		var field:=AngelLight.studio_bounds(preview_stage.size,float(zoom))
-		angel_light.position=field.position+Vector2(0.,[0.,12.,32.,32.,35.,54.,82.,106.][clampi(frame,0,7)] if clip=="Fall" else 0.)
+		angel_light.position=field.position
+		if clip=="Fall":
+			var physical:=HumanDeathMotion.pose(frame,"angel")
+			var facing_vector:=Vector2.from_angle(heading*TAU/8.)
+			var shift:=HumanDeathMotion.projected(physical.torso,facing_vector)-Vector2(0.,-30.)
+			angel_light.position+=shift*zoom
 		angel_light.size=field.size
+	if death_blood_display!=null:death_blood_display.visible=false
 	if not is_enemy_sheet():
 		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,442)
 		image.scale=Vector2.ONE*zoom*.5
@@ -1014,6 +1024,7 @@ func _process(dt: float) -> void:
 		image.scale=Vector2.ONE*zoom
 		image.position=Vector2(220,221+zoom*15)-Vector2(LeperRig.ANCHOR)*zoom
 		leper_model.render(clip,frame,heading,flame_clock)
+		if clip=="Fall":_update_death_blood(leper_model,zoom)
 		# The settlement resident uses the same native 2-world-unit
 		# pigment and material sheet, not a rescaled wardrobe body.
 		if image.texture!=leper_model.art:image.texture=leper_model.art
@@ -1022,8 +1033,10 @@ func _process(dt: float) -> void:
 		var preview=active_preview_model()
 		if preview.render(clip,frame,heading,flame_clock):
 			_update_preview_image(preview.fine_pixels())
+		if clip=="Fall":_update_death_blood(preview,zoom)
 	else:
 		var changed:bool=model.render(clip,frame,heading,flame_clock)
+		if clip=="Fall" and body_type!="skeleton" and not Aetherial.active(ghost_state):_update_death_blood(model,zoom)
 		if not changed and preview_aetherial==ghost_state and model.censer_cores.is_empty() and not censer_preview.has_live():
 			frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else clip,frame+1,count]
 			return
@@ -1046,6 +1059,35 @@ func _process(dt: float) -> void:
 			censer_preview.composite_preview(actor,flame_clock,model)
 			_update_preview_image(actor)
 	frame_label.text="%s     /     %s     /     %02d of %02d" % [COMPASS[heading],AngelArt.label(clip) if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.idle_label(clip) if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else clip,frame+1,count]
+
+func _update_death_blood(rig,zoom:float)->void:
+	var profile:String=body_type
+	if profile=="bandit":profile="cynocephalus" if rig.look.get("cynocephalus",false) else "male"
+	if profile not in ["male","female","elderly","cynocephalus","angel","leper"]:return
+	var particles:=HumanDeathMotion.blood_particles(HumanDeathMotion.age_for_frame(clock),heading,profile,LeperRig.variant_index(rig.look.get("variant",0)),int(rig.look.get("missing_side",-1)))
+	if particles.is_empty():return
+	if death_blood_display==null:
+		death_blood_display=TextureRect.new()
+		death_blood_display.mouse_filter=Control.MOUSE_FILTER_IGNORE
+		death_blood_display.texture_filter=CanvasItem.TEXTURE_FILTER_NEAREST
+		death_blood_display.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		image.get_parent().add_child(death_blood_display)
+		death_blood_pixels=Image.create_empty(144,162,false,Image.FORMAT_RGBA8)
+		death_blood_display.texture=ImageTexture.create_from_image(death_blood_pixels)
+	death_blood_pixels.fill(Color.TRANSPARENT)
+	for particle:Dictionary in particles:
+		var at:=Vector2i(rig.ANCHOR)+Vector2i(particle.at)
+		for dy:int in int(particle.size):
+			for dx:int in int(particle.size):
+				var q:=at+Vector2i(dx,dy)
+				if not Rect2i(Vector2i.ZERO,death_blood_pixels.get_size()).has_point(q):continue
+				if particle.behind and rig.pixels.get_pixelv(q).a>0.:continue
+				death_blood_pixels.set_pixelv(q,particle.color)
+	death_blood_display.texture.update(death_blood_pixels)
+	death_blood_display.position=image.position
+	death_blood_display.scale=Vector2.ONE*zoom
+	death_blood_display.size=Vector2(death_blood_pixels.get_size())
+	death_blood_display.visible=true
 
 func _update_preview_image(pixels:Image)->void:
 	if not image.texture is ImageTexture or image.texture.get_size()!=Vector2(pixels.get_size()):image.texture=ImageTexture.create_from_image(pixels)

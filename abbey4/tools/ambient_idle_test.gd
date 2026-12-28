@@ -109,7 +109,7 @@ func audit_art(game)->void:
 		var d=configure(game,id)
 		var family:=Kind.family(id)
 		# Crow shipped Idle, Peck and Fly together. Its caster indices are
-		# absolute in the original full 34-pose model, not an appended page.
+		# absolute in the original 34-pose caster; the new Fall has its own caster.
 		var crow:=family=="crow"
 		var model_id:=family if crow else family+"_idle"
 		var shadow_start:=0 if crow else int(Idle.SHADOW_START[family])
@@ -142,7 +142,7 @@ func audit_art(game)->void:
 					if crow:exact=exact and Vector2(axes[0].x,axes[0].y).is_equal_approx(axis)
 					total+=1
 		if crow:
-			exact=exact and clips=={"Idle":Vector2i(0,6),"Peck":Vector2i(6,12),"Fly":Vector2i(18,16)} and count==12 and models[model_id].bounds.size()==34
+			exact=exact and clips=={"Idle":Vector2i(0,6),"Peck":Vector2i(6,12),"Fly":Vector2i(18,16),"Fall":Vector2i(34,12)} and count==12 and models[model_id].bounds.size()==34 and models.crow_fall.bounds.size()==12
 		else:exact=exact and models[model_id].bounds.size()==count
 	check(exact and total>=552,"Actual pigment pose and local voxel IDs agree for every native direction and sampled action frame (%d)"%total)
 	var cyno=configure(game,"cynocephalus")

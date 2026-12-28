@@ -139,53 +139,67 @@ def build(variant,missing,walking,frame,death=False):
     # Coordinates are native physical units. A 41-unit adult projects to
     # 36 native pixels, close to the ordinary Wardrobe standing height.
     if death:
-        # A leper keeps the exact amputated anatomy. Upright variants
-        # grip their chest with the surviving arm(s), drop onto their
-        # available knee and slump. Crawlers already near the floor
-        # convulse at their braced shoulder and then lose support.
-        k=[0.,.56,1.,1.,1.,1.,1.,1.][frame]
-        b=[0.,0.,0.,0.,0.,.36,.77,1.][frame]
-        strain=[0.,.5,1.3,-.6,2.4,1.2,.4,0.][frame]
+        # Distinct staged contacts for each disability. The single-leg
+        # figure lands on the stump first; the one-arm figure cannot
+        # brace on its missing forearm; the crawler's supported torso
+        # falls only after the remaining arm gives way.
+        k=[0.,.08,.40,.73,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.,1.][frame]
+        b=[0.,0.,0.,0.,0.,0.,0.,0.,0.,.12,.34,.58,.82,.92,1.,1.][frame]
+        strain=[0.,-1.,1.9,-.9,1.3,3.8,-1.9,1.9,3.9,2.2,1.4,.7,0.,-.5,0.,0.][frame]
+        lean=[0.,-.3,.5,1.4,1.5,1.2,-.8,1.7,2.0,2.8,4.2,5.6,6.6,6.8,6.9,6.9][frame]
+        head_pitch=[.03,-.21,.18,.47,.35,.72,-.41,.2,.77,.95,.89,1.13,1.29,.96,1.4,1.4][frame]
+        fall_side=missing if family<2 else (-1 if style==1 else 1)
         if family==2:
-            b=[.04,.12,.17,.04,.30,.56,.81,1.][frame]
-            hip=lerp(v(0,-3.3,5.1),v(0,-2.,3.8),b)
-            shoulder=lerp(v(0,6.2,12.6-strain),v(0,7.8,3.8),b)
-            neck=lerp(v(0,7.1,14.2-strain),v(0,9.7,3.7),b)
-            head=lerp(v(0,8.2,17.1-strain*1.35),v(0,12.2,3.65),b)
-            hem=lerp(v(0,-5.7,3.1),v(0,-6.8,3.2),b)
+            b=[.0,.07,.08,.14,.12,.25,.02,.22,.38,.45,.57,.72,.90,.96,1.,1.][frame]
+            hip=lerp(v(0,-3.3,5.1),v(fall_side*1.6,-2.,3.1),b)
+            shoulder=lerp(v(fall_side*lean*.26,6.2+lean*.12,12.6-strain),v(fall_side*2.7,8.5,3.7),b)
+            neck=lerp(v(fall_side*lean*.3,7.1+lean*.1,14.2-strain),v(fall_side*2.6,10.4,3.9),b)
+            head=lerp(v(fall_side*lean*.51,8.2,17.1-strain*1.35),v(fall_side*3.1,13.,3.65),b)
+            hem=lerp(v(0,-5.7,3.1),v(fall_side,-6.8,2.8),b)
             for s in (-1,1):
-                knee=lerp(v(s*2.45,-9.6,1.65),v(s*2.65,-9.5,1.6),b)
+                knee=lerp(v(s*2.45,-9.6,1.65),v(fall_side*.8+s*2.65,-9.5+(.7 if s==fall_side else 0),1.6),b)
                 leg(s,hip+v(s*2.1,-.6,0),knee,None,True)
                 sh=shoulder+v(s*3.,0,-.6)
-                hand=lerp(v(s*5.5,9.3,1.05) if s==-1 else shoulder+v(.5,2.9,-2.1),v(s*5.1,10.6 if s==1 else 4.2,1.05),b)
-                el=lerp(shoulder+v(s*4.9,1.1,-5.4),v(s*5.8,7.6 if s==1 else 5.2,1.8),b)
+                hand=v(s*5.5,9.3,1.05) if s==fall_side else shoulder+v(.5,2.9,-2.1)
+                if frame in (1,2,6,7) and s!=fall_side:hand+=v(s*1.4,-1.2,2.1)
+                if frame>=9:hand=lerp(hand,v(s*5.6,10.6 if s==fall_side else 4.2,1.05),b)
+                el=lerp(shoulder+v(s*4.9,1.1,-5.4),v(s*5.8,7.6 if s==fall_side else 5.2,1.8),b)
                 arm(sh,el,hand)
         else:
             start_hip=v(.6*missing,-.8,18.) if family==0 else v(0,0,18.)
             start_sh=v(0,2.9,28.) if family==0 else v(0,.4,29.)
             start_neck=v(0,4.3,31.) if family==0 else v(0,.7,32.2)
             start_head=v(0,5.4,35.) if family==0 else v(0,1.1,36.3)
-            hip=lerp(lerp(start_hip,v(0,-1.2,7.4),k),v(0,1.5,3.5),b)
-            shoulder=lerp(lerp(start_sh,v(0,1.6+strain*.45,17.5-strain),k),v(0,11.3,3.7),b)
-            neck=lerp(lerp(start_neck,v(0,3.4+strain*.55,20.5-strain*1.25),k),v(0,13.4,3.8),b)
-            head=lerp(lerp(start_head,v(0,4.4+strain*.65,24.3-strain*1.6),k),v(.7,16.3,3.65),b)
-            hem=lerp(lerp(v(0,-.2,13.2 if family==0 else 9.1),v(0,-2.8,3.3),k),v(0,-7.2,3.),b)
+            hip=lerp(lerp(start_hip,v(fall_side*.7,-1.2,7.4),k),v(fall_side*2.7,4.8,3.),b)
+            shoulder=lerp(lerp(start_sh,v(fall_side*lean*.35,1.6+strain*.45,17.5-strain),k),v(fall_side*3.6,13.,3.7),b)
+            neck=lerp(lerp(start_neck,v(fall_side*lean*.4,3.4+strain*.55,20.5-strain*1.25),k),v(fall_side*3.7,15.2,3.8),b)
+            head=lerp(lerp(start_head,v(fall_side*lean*.6,4.4+strain*.65,24.3-strain*1.6),k),v(fall_side*4.4,18.1,3.65),b)
+            hem=lerp(lerp(v(0,-.2,13.2 if family==0 else 9.1),v(0,-2.8,3.3),k),v(fall_side*1.6,-5.9,2.9),b)
             for s in (-1,1):
                 stump=family==0 and s==missing
-                knee=lerp(v(s*2.65,1.3,10.),v(s*3.1,3.4,1.65),k)
-                knee=lerp(knee,v(s*2.8,-7.2,1.7),b)
-                foot=lerp(v(s*2.7,0.,0.),v(s*2.65,-7.,0.),k)
-                foot=lerp(foot,v(s*3.7,-16.5,0.),b)
+                contact=min(1.,k*(1.24 if s==fall_side else .83))
+                if frame>=4:contact=1.
+                knee=lerp(v(s*2.65,1.3,10.),v(s*(3.3 if s==fall_side else 3.8),3.4,1.65),contact)
+                knee=lerp(knee,v(fall_side*1.6+s*2.8,-5.6 if s==fall_side else -3.4,1.7),b)
+                foot=lerp(v(s*2.7,0.,0.),v(s*2.65,-7.,0.),contact)
+                if frame==2 and s!=fall_side:foot=v(s*3.5,3.6,0.)
+                foot=lerp(foot,v(fall_side*.2+s*3.7,-14.5 if s==fall_side else -12.3,0.),b)
+                if frame==13 and s!=fall_side:foot[2]=1.8
                 leg(s,hip+v(s*2.2,-.25,0),knee,foot,stump)
                 sh=shoulder+v(s*3.45,0,-.65)
-                # The remaining hand reaches the sternum; the other
-                # braces on the belly. As the torso falls, both relax
-                # to separate ground points instead of a praying pose.
-                hand=shoulder+v(-.35 if s==1 or family==1 else -1.35,2.65,-2.5 if s==1 or family==1 else -5.3)
-                hand=lerp(hand,v(s*(4.4 if s==1 else 7.),15.4 if s==1 else 6.0,1.05),b)
+                surviving=family!=1 or s!=missing
+                clutch=(s==-missing if family==1 else s==1)
+                hand=shoulder+v(-.35 if clutch else s*3.4,2.65,-2.5 if clutch else -4.8)
+                if not clutch and frame<=2:hand+=v(s*2.3,-1.2,1.5)
+                if clutch and frame==6:hand+=v(0,1.0,2.0)
+                reach=(0. if frame<9 else [.22,.68,1.,1.,1.,1.,1.][frame-9])
+                support=v(s*6.9,11.6,1.05) if surviving else shoulder+v(s*4.2,0,-1.)
+                if clutch and frame<12:reach*=.26
+                hand=lerp(hand,support,reach)
+                if frame>=12:hand=lerp(hand,v(s*6.6+fall_side,13.4 if clutch else 7.0,1.05),b)
                 el=shoulder+v(s*5.3,1.2,-5.3)
-                el=lerp(el,v(s*6.3,11.9 if s==1 else 7.5,1.7),b)
-                arm(sh,el,hand,family==1 and s==missing)
+                el=lerp(el,v(s*6.3+fall_side,11.9 if clutch else 7.5,1.7),max(b,reach*.68))
+                arm(sh,el,hand,not surviving)
         axis=lerp(v(0,0,1),unit(shoulder-hip),b)
         m.garment(shoulder,hip,hem,wool,variant,.98 if family==2 else 1.,axis)
     elif family==2:
@@ -272,21 +286,20 @@ def build(variant,missing,walking,frame,death=False):
             m.ellipsoid(p,(1.11,.45,.87),'dark',rgb('4e4033'),8,5)
             # Cloth-strap traces around the head: physically occluded.
             for k in range(12):
-                a=math.tau*k/12;b=math.tau*(k+1)/12
-                m.tube(head+v(3.02*math.cos(a),2.65*math.sin(a),.3),head+v(3.02*math.cos(b),2.65*math.sin(b),.3),.24,.24,'dark',rgb('5b4b3b'),5)
+                aa=math.tau*k/12;bb=math.tau*(k+1)/12
+                m.tube(head+v(3.02*math.cos(aa),2.65*math.sin(aa),.3),head+v(3.02*math.cos(bb),2.65*math.sin(bb),.3),.24,.24,'dark',rgb('5b4b3b'),5)
         elif style!=2:
             m.ellipsoid(p,(.48,.26,.38),'dark',rgb('634e42'),8,5)
     if death:
         # Pitch actual face geometry toward the floor as the spine yields;
         # use one shallow whole-body yaw on impact, leaving intact and
         # amputated limbs exactly the same lengths.
-        pitch=-1.24*b
+        pitch=-head_pitch
         X=np.array([[1,0,0],[0,math.cos(pitch),-math.sin(pitch)],[0,math.sin(pitch),math.cos(pitch)]])
-        a=.38*b
+        a=fall_side*.17*math.sin(frame*1.8)*(1.-b)-fall_side*.35*b
         Z=np.array([[math.cos(a),-math.sin(a),0],[math.sin(a),math.cos(a),0],[0,0,1]])
         for i,(tri,mat,base,shade) in enumerate(m.tris):
-            if i>=head_start:tri=(tri-head)@X.T+head
-            tri=tri@Z.T
+            if i>=head_start:tri=((tri-head)@X.T)@Z.T+head
             tri[:,2]=np.maximum(tri[:,2],0.)
             m.tris[i]=(tri,mat,base,shade)
     # Thin faded parallel wraps on exposed knee and arm already follow
@@ -389,9 +402,9 @@ def bake_fall_group(args):
     group=variant*2+(side==1) if variant<6 else 12+variant-6
     print('Baking death',variant,side,flush=True)
     w,h=FALL_CELL
-    atlas=np.zeros((h*8,w*8,4),dtype=np.uint8)
+    atlas=np.zeros((h*16,w*8,4),dtype=np.uint8)
     material=atlas.copy()
-    for i in range(8):
+    for i in range(16):
         mesh=build(variant,side,False,i,True)
         for heading in range(8):
             ink,mask=raster(mesh,heading,True)
@@ -404,14 +417,14 @@ def draw_fall_sheet():
     from concurrent.futures import ProcessPoolExecutor
     import os
     w,h=FALL_CELL
-    atlas=np.zeros((h*32,w*32,4),dtype=np.uint8)
+    atlas=np.zeros((h*64,w*32,4),dtype=np.uint8)
     material=atlas.copy()
     jobs=[(variant,side) for variant in range(9) for side in ((-1,1) if variant<6 else (1,))]
     with ProcessPoolExecutor(max_workers=int(os.environ.get('LEPER_BAKE_WORKERS','3'))) as executor:
         for group,ink,mask in executor.map(bake_fall_group,jobs):
-            y=(group//4)*h*8;x=(group%4)*w*8
-            atlas[y:y+h*8,x:x+w*8]=ink
-            material[y:y+h*8,x:x+w*8]=mask
+            y=(group//4)*h*16;x=(group%4)*w*8
+            atlas[y:y+h*16,x:x+w*8]=ink
+            material[y:y+h*16,x:x+w*8]=mask
     OUT.mkdir(exist_ok=True,parents=True)
     Image.fromarray(atlas).save(OUT/'leper_fall.png')
     Image.fromarray(material).save(OUT/'leper_fall_spec.png')

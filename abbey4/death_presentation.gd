@@ -6,10 +6,25 @@ const HUMAN_ANIMATION:=Human.FALL_DURATION
 const FINAL_HOLD:=.48
 static func animation(id:String,boss:=false)->float:
 	if id=="bandit" or id=="human":return HUMAN_ANIMATION
-	if boss or id=="idol":return 1.65
+	if boss:return 1.80
 	match id:
-		"bear","dragon","drake","basilisk","stag","doe":return 1.35
-		"hare","killer_hare","tranes","crow","giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white","giant_toad","bat_swarm":return .78
+		"idol":return 1.65
+		"bear":return 1.85
+		"dragon":return 1.75
+		"drake":return 1.65
+		"basilisk","stag":return 1.55
+		"doe","winged_snake","boar":return 1.35
+		"king_cobra":return 1.40
+		"two_legged_snake":return 1.24
+		"giant_snake":return 1.05
+		"tranes","wolf","wolf_brown","wolf_black","wolf_white":return 1.15
+		"dog","dog_brown","dog_black","dog_white","dog_blond":return 1.05
+		"hare":return .78
+		"killer_hare":return .95
+		"crow":return .70
+		"giant_rat","giant_rat_grey","giant_rat_black","giant_rat_white":return .90
+		"giant_toad":return 1.15
+		"bat_swarm":return 1.25
 		"skeleton":return .85
 	return 1.05
 static func duration(id:String,boss:=false)->float:
@@ -28,10 +43,14 @@ static func human_frame(seconds:float)->int:
 # frame to the same uneven gameplay clock, then back, so the kneeling
 # beats and the final collapse play at the intended speed in both views.
 static func preview_clock(frame_clock:float,dt:float)->float:
-	var first:=clampi(floori(frame_clock),0,7)
-	if first>=7:return 7.
+	var last:=Human.HUMAN_FALL_FRAMES-1
+	var first:=clampi(floori(frame_clock),0,last)
+	if first>=last:return float(last)
 	var beats:=Human.FALL_BEATS
 	var age:=lerpf(float(beats[first]),float(beats[first+1]),fposmod(frame_clock,1.))+maxf(0.,dt)
 	var frame:=human_frame(age)
-	if frame>=7:return 7.
+	if frame>=last:return float(last)
 	return float(frame)+(age-float(beats[frame]))/(float(beats[frame+1])-float(beats[frame]))
+
+static func human_age(seconds:float,starting_frame:int)->float:
+	return seconds+float(Human.FALL_BEATS[clampi(starting_frame,0,Human.HUMAN_FALL_FRAMES-1)])

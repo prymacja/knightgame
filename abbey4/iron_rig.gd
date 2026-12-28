@@ -372,82 +372,71 @@ func rest_joints(clip:String,f:int,side:int)->Dictionary:
 		"rest":true,"rest_t":progress,"seated":sit,"ground_fore":gf,"rest_arms":arms,"rest_legs":legs,
 		"palms":palm_center}
 
-# Eight authored death keyframes. This one-shot clock is shared by the
-# actor and detached Test area; the held final pose never loops.
-const FALL_BEATS:=[0.,.14,.36,.63,.79,1.07,1.29,1.56]
-const FALL_DURATION:=1.80
+# Modular deaths use a separate sixteen-frame articulated clock. The
+# baked legacy IronRig CLIPS.Fall registry remains eight archival cells.
+const HumanFall=preload("res://human_fall_motion.gd")
+const HUMAN_FALL_FRAMES:=HumanFall.FRAMES
+const FALL_BEATS:=HumanFall.BEATS
+const FALL_DURATION:=HumanFall.DURATION
 
-static func fall_frame(elapsed:float)->int:
-	var frame:=0
-	for i:int in range(1,FALL_BEATS.size()):
-		if elapsed>=FALL_BEATS[i]:frame=i
-	return frame
+static func fall_frame(elapsed:float)->int:return HumanFall.frame_at(elapsed)
 
-# A planted knee drop, chest clutch, two short contractions and a forward
-# collapse. Joints are projected in the same eight-heading native space as
-# prayer, rather than turning a standing sprite ninety degrees.
-func fall_joints(f:int,side:int,shorter:=false,stooped:=false)->Dictionary:
-	f=clampi(f,0,7)
-	var upright:=rest_joints("SitDown",0,side)
-	var kneeling:=rest_joints("Pray",0,side)
-	var fore:Vector2=upright.fore
-	var right:Vector2=upright.right
+func fall_joints(f:int,side:int,shorter:=false,stooped:=false,profile:="male")->Dictionary:
+	f=clampi(f,0,HUMAN_FALL_FRAMES-1)
+	if stooped:profile="elderly"
+	elif shorter:profile="female"
+	var j:=rest_joints("Pray",0,side)
+	var fore:Vector2=j.fore
 	var gf:=fore*Vector2(1.,.51)
-	var gr:=right*Vector2(1.,.51)
-	var k:float=[0.,.57,1.,1.,1.,1.,1.,1.][f]
-	var bend:float=[0.,0.,0.,0.,0.,.35,.76,1.][f]
-	# At the two knee-level contractions the pelvis stays planted; only
-	# the breathing cage, bowed head and tightened elbows move.
-	var recoil:float=[-1.6,1.0,1.6,.2,2.1,1.7,1.7,1.7][f]
-	var dip:float=[.1,.5,1.0,-.8,1.9,1.6,1.5,1.5][f]
-	var j:=upright.duplicate(true)
-	j.clip="Fall";j.frame=f;j.gesture=true;j.death=true;j.rest_t=k;j.seated=false
-	var short_lift:=Vector2.DOWN*4.*(1.-k) if shorter else Vector2.ZERO
-	var hip:Vector2=Vector2(upright.hip).lerp(kneeling.hip,k)+short_lift
-	var torso:Vector2=Vector2(upright.torso).lerp(kneeling.torso,k)+short_lift+gf*recoil+Vector2.DOWN*dip
-	var neck:Vector2=Vector2(upright.neck).lerp(kneeling.neck,k)+short_lift+gf*(recoil*1.35)+Vector2.DOWN*(dip*1.5)
-	if stooped:
-		torso+=gf*2.7
-		neck+=gf*4.6+Vector2.DOWN*1.1
-	j.hip=hip;j.torso=torso;j.neck=neck
-	var fall_axis:=fore.rotated(.38)
-	var df:=fall_axis*Vector2(1.,.51)
-	var dr:=fall_axis.orthogonal()*Vector2(1.,.51)
-	var dst_hip:=hip.lerp(df*3.5+Vector2.UP*3.2,bend)
-	var dst_torso:=torso.lerp(dst_hip+df*9.2+Vector2.UP*.8,bend)
-	var dst_neck:=neck.lerp(dst_hip+df*16.1+Vector2.UP*.2,bend)
-	if shorter:dst_neck=neck.lerp(dst_hip+df*14.6+Vector2.UP*.2,bend)
-	# Wrist of the right arm presses across the sternum; the other hand
-	# steadies the abdomen. During impact the free forearm opens and the
-	# near hand ends beside the shoulder, not under its neck.
+	var physical:=HumanFall.pose(f,profile)
+	var hip:=HumanFall.projected(physical.hip,fore)
+	var ribs:=HumanFall.projected(physical.torso,fore)
+	var head:=HumanFall.projected(physical.head,fore)
+	# The original wardrobe pigments remain native. Pose each garment
+	# around a canonical source joint, then project that *part* onto the
+	# anatomical ribcage; the arms and legs are drawn from resolved joints.
+	var source_ribs:=hip+Vector2.UP*(8.6 if shorter else 9.)
+	var source_head:=source_ribs+Vector2.UP*(7.4 if profile=="cynocephalus" else 6.8 if shorter else 7.)+gf*1.1
+	j.clip="Fall";j.frame=f;j.gesture=true;j.death=true;j.rest_t=physical.fold;j.seated=false
+	j.hip=hip;j.torso=source_ribs;j.neck=source_head
+	j.crouch=physical.fold
+	j.death_profile=profile
+	j.death_mouth=HumanFall.projected(physical.mouth,fore)
+	var face:Vector3=physical.muzzle
+	var head_facing:=fore*face.y+fore.orthogonal()*face.x
+	if head_facing.length()<.05:head_facing=fore
+	j.death_head_fore=Vector2.from_angle(roundf(head_facing.angle()/(TAU/8.))*TAU/8.)
+	if face.z<-.60 and fore.y>.25:j.death_head_fore=Vector2.UP
+	var fall_dir:=fore.rotated(deg_to_rad(float(physical.yaw)))
+	var across:Vector2=HumanFall.projected(physical.across,fore)
+	# The native neck/head plates tilt by their own independently solved
+	# neck axis, not by the pelvis/spine direction.
+	var head_axis:=head-ribs
+	if head_axis.length()<.2:head_axis=Vector2.UP
+	var bend:=clampf(maxf(.04,absf(float(physical.pitch))/88.),.04,1.)
+	j.bow={"bend":bend,"death":true,"hip":hip,"dst_hip":hip,"torso":source_ribs,"dst_torso":ribs,
+		"neck":source_head,"dst_neck":head,"fore":fore,"fall_axis":fall_dir,"target_across":across,
+		"head_angle":Vector2.UP.angle_to(head_axis),"arms":{}}
 	var arms:Dictionary={}
-	for arm:int in [-1,1]:
-		var shoulder:=torso+Vector2(right.x*(3.85 if shorter else 5.25)-fore.x*(1.35 if shorter else 1.95),right.y*(1.18 if shorter else 1.55))*arm
-		var clutch:=torso+gf*(3.4 if arm==1 else 2.8)+gr*(-.45 if arm==1 else -1.6)+Vector2.DOWN*(1. if arm==1 else 5.1)
-		var elbow:=shoulder+gr*arm*(1.8 if shorter else 2.1)+gf*1.7+Vector2.DOWN*(4.7 if arm==1 else 5.7)
-		var impact_shoulder:=dst_torso+dr*arm*(3.5 if shorter else 4.8)
-		var impact_elbow:=dst_torso+dr*arm*(6.1 if shorter else 7.)+df*(1.5 if arm==1 else -2.0)+Vector2.DOWN*1.8
-		var impact_wrist:=dst_torso+dr*arm*(4.1 if arm==1 else 7.5)+df*(6.5 if arm==1 else -6.)+Vector2.DOWN*2.2
-		arms[arm]={"shoulder":shoulder.lerp(impact_shoulder,bend),"elbow":elbow.lerp(impact_elbow,bend),"wrist":clutch.lerp(impact_wrist,bend)}
-		var stand:Dictionary=upright.rest_legs[arm]
-		var kneel:Dictionary=kneeling.rest_legs[arm]
-		# The shins slide away as the hips move forward. The weight
-		# settles on the thighs/side instead of retaining a praying pose.
-		var leg_hip:=hip+gr*arm*2.3
-		var knee:=Vector2(stand.knee).lerp(kneel.knee,k)+short_lift*(1.-k)*.5
-		var ankle:=Vector2(stand.ankle).lerp(kneel.ankle,k)
-		var toe:=Vector2(stand.toe).lerp(kneel.toe,k)
-		knee=knee.lerp(dst_hip-df*(7.1 if shorter else 8.6)+dr*arm*2.9+Vector2.DOWN*.8,bend)
-		ankle=ankle.lerp(dst_hip-df*(12.6 if shorter else 15.)+dr*arm*3.4+Vector2.DOWN*1.5,bend)
-		toe=toe.lerp(dst_hip-df*(15.6 if shorter else 18.)+dr*arm*3.6+Vector2.DOWN*2.0,bend)
-		j.rest_legs[arm]={"hip":leg_hip+dst_hip-hip,"knee":knee,"ankle":ankle,"toe":toe}
+	var depth:Dictionary={}
+	for k:int in [-1,1]:
+		var arm:Dictionary=physical.arms[k]
+		var leg_data:Dictionary=physical.legs[k]
+		arms[k]={}
+		for landmark in ["shoulder","elbow","wrist"]:arms[k][landmark]=HumanFall.projected(arm[landmark],fore)
+		var rear_axis:=fore
+		var point:Vector3=arm.elbow.lerp(arm.wrist,.58)
+		var ground:=rear_axis*point.y+rear_axis.orthogonal()*point.x
+		var trunk:Vector3=physical.torso
+		var trunk_ground:=rear_axis*trunk.y+rear_axis.orthogonal()*trunk.x
+		depth[k]=(ground.y-trunk_ground.y)*.86+(point.z-trunk.z)*.51>-.65 or (k==int(physical.clutch_side) and fore.y>.30 and f<10)
+		j.rest_legs[k]={}
+		for landmark in ["hip","knee","ankle","toe"]:j.rest_legs[k][landmark]=HumanFall.projected(leg_data[landmark],fore)
 	j.rest_arms=arms
+	j.bow.arms=arms
+	j.death_arm_front=depth
 	j.hand=arms[1].shoulder;j.off=arms[-1].shoulder
-	j.grip=arms[1].wrist;j.shield=arms[-1].wrist
-	j.palms=torso+gf*3.2+Vector2(0,3.)
-	j.crouch=k
-	if bend>0.:
-		j.bow={"bend":bend,"death":true,"hip":hip,"dst_hip":dst_hip,"torso":torso,"dst_torso":dst_torso,"neck":neck,"dst_neck":dst_neck,"fore":fore,"fall_axis":fall_axis,"arms":arms}
+	j.grip=arms[1].wrist;j.shield=arms[-1].wrist;j.palms=(arms[1].wrist+arms[-1].wrist)*.5
 	return j
 
 func pose(clip: String,f: int,side: int) -> void:

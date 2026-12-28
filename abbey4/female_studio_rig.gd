@@ -2,7 +2,7 @@ extends "res://iron_rig.gd"
 
 ## Studio-only female body/dress. Same native texel pitch and foot anchor as
 ## the male IronRig; intentionally no armor, combat, or inventory integration.
-const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1,"SignCross":20,"KneelingCross":20,"Prostration":17,"Fall":8}
+const MOTIONS := {"Idle":4,"Walk":8,"Pray":1,"Sit":1,"SignCross":20,"KneelingCross":20,"Prostration":17,"Fall":16}
 const Devotion=preload("res://devotional_pose.gd")
 const LongHair = preload("res://long_hair_art.gd")
 const GarmentArt = preload("res://garment_art.gd")
@@ -560,7 +560,7 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	var gesture:=j.has("gesture")
 	var bow:=j.has("bow")
 	var death:bool=j.get("death",false)
-	var head_fore:=Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
+	var head_fore:Vector2=j.death_head_fore if death else Vector2.UP if bow and j.bow.bend>.65 and fore.y>.3 else fore
 	var down_face:=head_fore!=fore
 	var front_r:=Devotion.sign_arm_front(j,1) if gesture else right.y>.25 or fore.y>.3
 	var front_l:=Devotion.sign_arm_front(j,-1) if gesture else right.y<-.25 or fore.y>.3
@@ -648,6 +648,25 @@ func paint_medieval_dress(torso:Vector2,neck:Vector2,fore:Vector2,right:Vector2,
 	if bow:
 		Devotion.warp(pixels,relief,ANCHOR,j.bow,false,true)
 		var upper_rect:=Rect2i(Vector2i.ZERO,pixels.get_size())
+		if death:
+			# The head pitches independently of the spine. Build the short
+			# physical neck under the warped bodice/head plates, rather than
+			# stretch the face or leave it hanging in the air.
+			var upper_ink:=pixels
+			var upper_mat:=relief
+			pixels=lower_color;relief=lower_material
+			var bodice_ramp:Array=[]
+			for tone_index:int in range(5):bodice_ramp.append(cloth_at(tone_index))
+			# The waist joins the bent ribs to the separately grounded
+			# skirt, including frames where the hips twist onto one side.
+			segment(Vector2(j.bow.dst_hip),Vector2(j.bow.dst_torso),2.15,bodice_ramp,false,CLOTH_MAT,1.20)
+			var bridge:Array=skin_ramp()
+			var bridge_material:=SKIN_MAT
+			if raised or cloak_raised or veiled or crowned:
+				bridge=NaturalCloth.ramp(look.hood_color if raised else look.cloak_color if cloak_raised else look.veil_color)
+				bridge_material=CLOTH_MAT
+			segment(Vector2(j.bow.dst_torso),Vector2(j.bow.dst_neck),1.45,bridge,false,bridge_material)
+			pixels=upper_ink;relief=upper_mat
 		if fore.y>.3:
 			if cloak:CloakArt.back(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
 			else:CapeArt.drape(lower_color,lower_material,ANCHOR,cape_j,look,true,false,false,-1)
