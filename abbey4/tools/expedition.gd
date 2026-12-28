@@ -181,6 +181,9 @@ func _test() -> void:
 	demo.stage._confirm({})
 	await process_frame
 	await process_frame
+	demo.stage.skip_button.pressed.emit()
+	await process_frame
+	await process_frame
 	check(demo.run.location == "town" and demo.run.seed == 42 and demo.run.profile.name == "Martin", "start a seeded expedition with the selected knight")
 	check(demo.inventory.torch_count()==1 and demo.inventory.body.outer=="plain_surcoat" and demo.inventory.gold==10 and demo.run.food==1, "start with the new plain surcoat, one torch, one ration and ten gold")
 	demo.inventory.award_gold(10) # Dedicated shopping fixture.

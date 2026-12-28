@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T23:45:41+01:00 — New expedition mock mission prologue
+
+- `abbey4/expedition/{expedition,intro_cutscene}.gd`: accepted fresh Character Creator now opens a three-page provisional mission dialogue over the existing native castle gate, with a brief settling shot and standard Continue/Depart, Skip or Escape. Freeze game time, HUD and gameplay input. Both paths spawn in the safe northern castle forecourt; initial save already carries that intended world coordinate and layout version, so interruption and existing slot resume are safe. Ordinary travel and direct developer bootstraps do not change.
+- `abbey4/tools/intro_cutscene_test.gd`, `test_inventory.json`, existing Creator-confirmation integrations and transition profiler: live Play/Creator, normal and skipped dialogue, closed gate clearance, starter kit, persistence and interruption checks; 28/28 headless and actual Compatibility. Existing startup and starter/health recovery tests pass. Actual mission and arrival captures reviewed. Updated game flow/playable and verification guides.
+
 ## 2026-12-28T15:01:55+01:00 — Freeze independent reticle clock in full-buffer parity fixtures
 
 - `abbey4/tools/{corpse_art_cache_test,solar_cache_lifetime_test,retired_actor_art_test}.gd`: reproduced prior Compatibility CI failure using exact fixed-60-FPS flags. Raw pigment/material unchanged; the lit buffer differed only in 36 aim reticle pixels (7×7 box) because HUD fade ran on its own process clock. Freeze the visible marker at fixed alpha; no masked pixels or relaxed assertions. Two exact CI-flag iterations pass corpse 12/12, solar 10/10, retired art 15/15 and combat lifetime 23/23. No game code or rendering change.

@@ -92,6 +92,8 @@ func run()->void:
 	demo.stage._name_edit.text="Martin"
 	demo.stage._confirm({})
 	await frame();await frame()
+	demo.stage.skip_button.pressed.emit()
+	await frame();await frame()
 	mark("Town")
 	check(demo.run.location=="town" and not ResourceLoader.has_cached(FLOOR) and flow.shared_weather==null,"Fresh town enters without loading the complete dungeon scene")
 	capture("town")

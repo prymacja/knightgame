@@ -40,7 +40,9 @@ func run()->void:
 	if not await wait_for("Creator",start,handler,func():return is_instance_valid(flow.active) and is_instance_valid(flow.active.stage)):quit(1);return
 	demo=flow.active
 	demo.stage.seed_override="42";demo.stage._name_edit.text="Martin";start=Time.get_ticks_usec();demo.stage._confirm({});handler=Time.get_ticks_usec()-start
-	if not await wait_for("Town",start,handler,func():return demo.run.get("location","")=="town"):quit(1);return
+	if not await wait_for("Intro",start,handler,func():return is_instance_valid(demo.stage) and "skip_button" in demo.stage):quit(1);return
+	start=Time.get_ticks_usec();click(demo.stage.skip_button.get_global_rect().get_center());handler=Time.get_ticks_usec()-start
+	if not await wait_for("Town",start,handler,func():return is_instance_valid(demo.stage) and "mode" in demo.stage and demo.stage.mode=="town"):quit(1);return
 	if not await route_floor(0):quit(1);return
 	print("Shared resource preparation maximum main-thread step ms ",float(demo.encounter_preparation.max_step_usec)/1000.)
 	if not await route_floor(1):quit(1);return

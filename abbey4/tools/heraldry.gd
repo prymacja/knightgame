@@ -36,6 +36,9 @@ func _initialize() -> void:
 	creator._confirm({})
 	await process_frame
 	await process_frame
+	demo.stage.skip_button.pressed.emit()
+	await process_frame
+	await process_frame
 	check(demo.run.profile.crest == "moon" and demo.inventory.appearance.crest == "moon", "New run")
 	demo.teleport("creator")
 	await process_frame

@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "intro_cutscene_test.gd", "gpu_only": false,
+      "reason": "Actual fresh Play and Creator acceptance, brief native castle dialogue, complete/Skip and interrupted-save arrival, input isolation and ordinary resumed town position.",
+      "args": ["--preview"], "expected": ["Intro cutscene audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "retired_actor_art_test.gd", "gpu_only": false,
       "reason": "Actual off-camera enemy retirement and deterministic lazy corpse/reconstructed rubble pixels, dead roster rig allocation and paired actor draw texture lifetime.",
       "args": [], "expected": ["Retired actor art audit: 15 checks, 0 failures"], "timeout_seconds": 300

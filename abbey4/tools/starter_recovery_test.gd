@@ -135,6 +135,9 @@ func run()->void:
 	demo.stage._confirm({})
 	await process_frame
 	await process_frame
+	demo.stage.skip_button.pressed.emit()
+	await process_frame
+	await process_frame
 	check(kit_matches(demo.inventory) and demo.run.profile.name=="Martin" and demo.run.food==1 and demo.inventory.appearance.crest==Arms.profile_id(demo.run.profile) and not demo.inventory.appearance.crest.is_empty(),"Live Creator confirmation supplies exact gear and carries chosen crest into heraldic wooden shield")
 	var chosen:Color=demo.inventory.appearance.surcoat_color
 	check(chosen in [Arms._subdued(RED),Arms._subdued(BLUE)],"Live kit takes one of the selected equal arms field colors")

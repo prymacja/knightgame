@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 344 discovered test scripts, 335 headless-capable and nine graphical-only.
+has 345 discovered test scripts, 336 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -39,7 +39,7 @@ graphical-only tests: enemy shadow rendering, voxel casters, arena lighting,
 hero relief, projected wall tags, bandit directional live-render coverage, skeleton directional rendering full-resolution transition shader parity and projected indoor specialization parity. The dual-mode foreground shield,
 HUD, wilderness (solar-union/feather and torch-independence), and World Map day/night and themed paving tests also run graphically.
 
-`tools/play_slot_shell_test.gd` clicks the actual title Play and proves that the visible slot panel arrives before the gameplay graph. It covers empty, supported binary, incompatible legacy and Codex-suppressed stale saves; pointer, keyboard focus navigation, a configured native controller acceptance mapping, focus loss and Escape, duplicate requests, stale identity before/during preparation, Back before/after idle preparation, the real Creator and resume/Save and quit. On Compatibility it compares the shell and ordinary slot framebuffers exactly with dynamic CRT jitter disabled and the same focus/pointer. `tools/play_slot_profile.gd` is a manual cold/warm timing probe (not a thresholded regression), with `-- --idle` separating actual speculative preparation from selection. `tools/startup_loading_test.gd` continues through a real title click, the Creator, Town, Equipment, Sprite Studio and first floor.
+`tools/play_slot_shell_test.gd` clicks the actual title Play and proves that the visible slot panel arrives before the gameplay graph. It covers empty, supported binary, incompatible legacy and Codex-suppressed stale saves; pointer, keyboard focus navigation, a configured native controller acceptance mapping, focus loss and Escape, duplicate requests, stale identity before/during preparation, Back before/after idle preparation, the real Creator and resume/Save and quit. On Compatibility it compares the shell and ordinary slot framebuffers exactly with dynamic CRT jitter disabled and the same focus/pointer. `tools/play_slot_profile.gd` is a manual cold/warm timing probe (not a thresholded regression), with `-- --idle` separating actual speculative preparation from selection. `tools/startup_loading_test.gd` continues through a real title click, the Creator, Skip at the new prologue, Town, Equipment, Sprite Studio and first floor. `tools/intro_cutscene_test.gd` follows the actual Play/Creator buttons, all dialogue pages, Skip, input isolation, frozen calendar, closed castle gate clearance, first checkpoint and same-slot resume; both the actual rendered prologue and live Town arrival are captured using `-- --preview`.
 
 `tools/rocket_test.gd` audits the actual equipment registry, native icon and eight headings for both hands during Idle/Walk, real Attack clicks, single physical-item consumption, retained input, exact in-flight disk checkpoint/resume, first enemy contact and obstruction in a real seeded dungeon. Compatibility adds held and in-flight native gameplay captures.
 

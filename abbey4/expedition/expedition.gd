@@ -36,6 +36,7 @@ const BurnStatus=preload("res://burn_status.gd")
 const PoisonStatus=preload("res://poison_status.gd")
 const DiseaseStatus=preload("res://disease_status.gd")
 const Creator = preload("res://character_creator.gd")
+const Intro = preload("res://expedition/intro_cutscene.gd")
 const Inventory = preload("res://equipment_data.gd")
 const HealthRecovery = preload("res://health_recovery.gd")
 const HorseDrive=preload("res://horse_drive.gd")
@@ -211,12 +212,15 @@ func _choose_knight(slot: int) -> void:
 	creator.character_confirmed.connect(func(profile: Dictionary):
 		selected_profile = profile.duplicate(true)
 		seed_text = creator.seed_override
-		_start_run.call_deferred()
+		_start_run.call_deferred(true)
 	)
 	stage = creator
 	add_child(creator)
 
-func _start_run() -> void:
+# Direct internal developer fixtures can still bootstrap the established
+# immediate town path. Actual Character Creator confirmation enters the intro.
+func _start_run(with_intro:=false) -> void:
+	if with_intro and not stage is Creator:return
 	var requested := seed_text.strip_edges()
 	var number := requested.to_int()
 	if not requested.is_empty() and (not requested.is_valid_int() or number < -2147483648 or number > 2147483647):
@@ -228,12 +232,32 @@ func _start_run() -> void:
 	Store.restore_inventory(inventory, run.inventory)
 	Creator.apply_features(inventory.appearance,run.profile.get("appearance",{}))
 	_sync_crest()
+	if with_intro:
+		var layout:=Travel.SettlementLayout.read("town")
+		run.map_position=Intro.arrival(layout,Travel.town_entry_position())
+		if not layout.is_empty():run.settlement_layout_version=Travel.SettlementLayout.VERSION
 	if not checkpoint():
 		run = {}
 		return
 	plan_cache.reset_for_floors(seed_value,run.get("floors",{}))
 	plan_cache.request(0)
-	_open_surface("town")
+	if with_intro:_open_intro()
+	else:_open_surface("town")
+
+func _open_intro()->void:
+	_hide_panel()
+	_clear_stage()
+	suspended=true
+	status=""
+	hud.hide();hint.hide();notice.hide()
+	var intro:=Intro.new()
+	intro.finished.connect(func():_complete_intro.call_deferred())
+	stage=intro
+	add_child(intro)
+
+func _complete_intro()->void:
+	if not stage is Intro or not stage.complete:return
+	_open_surface("town",run.get("map_position",Travel.town_entry_position()))
 
 func _resume_slot(slot: int, background := false) -> void:
 	var saved := store.load_slot(slot)
@@ -281,7 +305,7 @@ func _restore_location(background := false) -> void:
 func teleport(target: String) -> void:
 	# Navigation is an explicit admin teleport, not the ordinary cleared
 	# encounter exit. Persist the current state before changing locations.
-	if is_instance_valid(surface_camp) or is_instance_valid(settlement_editor) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
+	if stage is Intro or is_instance_valid(surface_camp) or is_instance_valid(settlement_editor) or loading_floor or run.is_empty() or run.hp<=0 or (_in_floor() and stage.hp<=0):return
 	var valid:=target in ["map_editor","settlement_editor:town","settlement_editor:village","creator","world","town","village:"+Village.LEPER_TEST_ID] or TownShops.LABELS.has(target)
 	if target.begins_with("floor:"):
 		var requested:=target.trim_prefix("floor:").to_int()-1
@@ -2398,6 +2422,7 @@ func _update_hud() -> void:
 	notice.visible = notice_time > 0.
 
 func toggle_readouts() -> void:
+	if stage is Intro:return
 	show_readouts = not show_readouts
 	if is_instance_valid(stage) and stage is Travel:
 		stage.show_instructions = show_readouts
@@ -2559,6 +2584,9 @@ func _close_map_editor() -> void:
 	resume_stage()
 
 func escape() -> void:
+	if stage is Intro:
+		stage.finish()
+		return
 	if mercy_foe!=null and is_instance_valid(dialog):return
 	if loading_floor or is_instance_valid(dialog_rest_fade): return
 	if is_instance_valid(surface_camp):
@@ -2670,7 +2698,7 @@ func resume_stage() -> void:
 		stage.process_mode = Node.PROCESS_MODE_INHERIT
 
 func equipment_allowed() -> bool:
-	return not run.is_empty() and not stage is Creator and (not suspended or TownShops.is_merchant(surface_service)) and run.hp > 0
+	return not run.is_empty() and not stage is Creator and not stage is Intro and (not suspended or TownShops.is_merchant(surface_service)) and run.hp > 0
 
 # EQ's explicitly saved preset uses the same durable run checkpoint as a
 # purchase. On failure roll back only the preset, not current EQ edits.
