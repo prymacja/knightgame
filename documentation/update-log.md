@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:18:25+01:00 — Female Studio Idle verification
+
+- `abbey4/tools/female_apron_idle_test.gd`: include the intentional articulated Fall motion in the exact Female Studio menu contract. The original four-frame Idle, scrub, clothing and apron assertions remain unchanged. Actual launcher-equivalent headless 10/10 and Compatibility 12/12; Female Studio, neckline, clothing, hair, pose and human Fall regressions pass. Windows full Verify must rerun. No production changes.
+
 ## 2026-12-27T22:17:30+01:00 — Medieval bestiary Tranes enemy
 
 - `asset_sources/passive_wildlife/bake_tranes.py`, `Tranes.blend`, native audit and shadow stream: distinct red-furred helmeted hare-like beast derived from articulated model geometry, enlarged 1.58× length/height and 1.88× width while keeping one native texel = two world units. Gauntlet revision widened the body and made the steel bucket crown taller and its visor/rim legible at actual game scale. 368 native cells, four exactly registered pigment/material/palette/hit-mask planes, 48 exact cropped spawner poses, 46 physical voxel frames; all 1,364 unrelated caster frames byte-identical. Independent editable helmet/fur palette. Existing Hare and Killer White Hare assets unchanged.
