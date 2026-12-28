@@ -347,3 +347,31 @@ ray batches, not whole-frame or Windows GPU timings. Actual Compatibility
 wall-mount before/after 13/13 each with all 12 native pigment/material/lit
 PNGs byte-identical; projected actor occlusion 9/9 and persistent corpses
 63/63. No shader, lighting, shadow, path geometry or save changes.
+
+
+## December 28 terminal-body texture lifetime
+
+Stress case: 74 corpses (72 shared atlas crops, one custom bandit and one
+custom skeleton). The old shared 64-entry FIFO evicted custom textures on
+every complete traversal, causing repeated custom pose composition and, in
+software Compatibility, visible white rectangles where submitted texture
+references had expired. The crop descriptor now belongs to the terminal
+record, sharing the existing atlas, and only generated outfit/rubble art
+occupies the bounded cache. Visible generated enemy and companion body
+textures remain alive throughout submission; visible worksets may exceed 64
+and shrink to the normal bound when no longer visible. No corpse culling,
+save format, shading, pose or draw-order changes. Headless median exact
+lookup batch 2.719ms→.024ms and actual Compatibility earlier comparison
+5.361ms→.102ms. Identical SHA-256 of all 74 native terminal cells and
+rectangles/anchors/scale in both modes. Actual 66 unique visible outfit
+textures retain identity and return to 64 when out of view. Actual warm/cold
+pigment, material and lit full buffers byte-identical on the corrected path.
+The intentionally reproduced prior white rectangles are removed; comparisons
+outside the affected crowded body region were unchanged. 8/8 headless and
+12/12 real graphical focused checks; actual persistence 63/63. Normal
+combat counts are much smaller, so do not claim a 74-corpse stress-case
+speedup for typical combat or overall FPS.
+
+A separate exact room-rank memoization candidate was rejected despite
+2–3× diagnostic gains: it saved only ~2 microseconds per room-preparation
+query and added topology-cache complexity.

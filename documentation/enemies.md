@@ -215,3 +215,11 @@ Humans now use a 16-key, 2.40-second mortality clock with grounded knee impacts,
 ### Persistent terminal poses
 
 At each kill the floor keeps the original actor ID, death position, captured facing, exact remaining outfit, wound-pattern seed and overlap sequence in the existing enemy state. Restoration creates only lightweight ground presentation references, lazily resolving the native terminal atlas/wardrobe cells once a body is near the camera. It never restores combat actors, contact masks, collision, active caster slots, death animations, loot or boss cinematics. A save taken mid-collapse returns to the terminal pose, and looting leaves the body untouched. Older saved defeated actors gain a terminal pose using their saved position and available orientation, with a deterministic fallback; no historical loot or stains are rerolled. Companion deaths record only position, body type, outfit and heading on the actual floor; they are not moved with the traveling roster, including dogs. Existing bees, bats and bloodless demons disperse rather than leave solid bodies. Boss-1 preserves its local scaled Basilisk, and Boss-2 its stone rubble. In wilderness encounters, the active encounter's checkpoint retains the corpses; leaving an encounter still discards that particular map and a new encounter has independent state. Explicitly regenerating a procedural floor clears its old layout and bodies together.
+
+Terminal atlas-backed bodies retain only their existing shared atlas crop,
+anchor and scale; they do not consume the cache for freshly composed outfit
+textures. The latter remains bounded to 64 unless a larger set is actually
+visible, and only non-submitted entries are evicted. This also applies to
+companion body art. No draw command can lose a texture merely because another
+body is submitted; leaving view restores the normal bound. All actual body
+records, render order, native art, lighting and saves remain unchanged.

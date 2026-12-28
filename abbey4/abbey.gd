@@ -60,6 +60,7 @@ class Devil:
 	var idol_collapse:Dictionary={} # local stone rubble, never saved
 	var death_start_frame:=0
 	var death_order:=-1
+	var terminal_atlas_art:Dictionary={} # shared atlas crop only, not a saved texture
 	var boss_one:=false # stable Boss-1 instance only; not a species flag
 	var wound_seed:=0
 	var pos: Vector2

@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "corpse_art_cache_test.gd", "gpu_only": false,
+      "reason": "Exact terminal-art digest, 74 mixed bodies, 66 visible custom outfit textures, native pigment/material/lit redraw parity and bounded offscreen cache.",
+      "args": [], "expected": ["Corpse art cache audit: 12 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "persistent_corpse_test.gd", "gpu_only": false,
       "reason": "Exact terminal native enemy and ally poses after floor visits and save reload; no duplicate loot, actors or casters; real Boss-1/Boss-2 and wilderness restoration.",
       "args": [], "expected": ["Persistent corpse audit:", "0 failures"], "timeout_seconds": 300

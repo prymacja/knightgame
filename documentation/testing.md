@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 340 discovered test scripts, 331 headless-capable and nine graphical-only.
+has 341 discovered test scripts, 332 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -130,3 +130,10 @@ saves and user settings are not touched. Tests that exercise mutable
 runtime configuration must restore any repo-local tuning changes.
 
 Organ HUD verification: `tools/hud_vitals_test.gd` preserves the old bar asset audit and independently verifies all 303 depletion states, anatomy poses/tints, real run identity and exact restored left-crest/right-calendar anchors, render pixels at all four endpoint witnesses and beneath ornate alternate-style frames, clamped save stubs, preview controls, hover and centered loot/throwables. The seasonal calendar audit checks the pre-organ dungeon and wilderness calendar/globe offsets; the dungeon camp audit checks the temporary compact organ row and live follower-sidebar separation, then the restored vertical combat stack. `tools/organ_heartbeat_test.gd` validates the one-clock cue path and may additionally be run with PulseAudio to measure the decoded imported pulse at the master bus (one set of two impulses).
+
+`tools/corpse_art_cache_test.gd` stresses the real terminal presentational
+registry with 74 mixed bodies and 66 visible unique modular outfits. It
+checks exact native pixels and crop anchors, reuse of generated textures,
+working-set retention and return to the 64-entry nonvisible cap. Actual
+Compatibility also compares full raw pigment, material and lit buffers with
+cleared/rebuilt caches. Its diagnostic timing is not a full FPS measure.

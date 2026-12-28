@@ -30,8 +30,10 @@ const DungeonProps=preload("res://dungeon_prop_art.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 var fallen_warrior_textures:Dictionary={}
 var fallen_bodies:Array=[] # ground-only references, reconstructed from the floor ledger
-var fallen_body_art:Dictionary={}
+var fallen_body_art:Dictionary={} # generated custom textures only; atlas crops own no pixels
 var follower_body_art:Dictionary={}
+# Keep all textures referenced by the current draw alive. The cap applies
+# to nonvisible cached art, never to the actually submitted working set.
 const FALLEN_ART_CACHE_LIMIT:=64
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var censer_smoke:=preload("res://censer_smoke.gd").new()
@@ -1521,13 +1523,14 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,view_clip_tint(metadata))
 
 # Keep each terminal body until the actual map is discarded/regenerated.
-# Only lazily created render textures are bounded, never the body registry.
+# The offscreen custom texture cache is bounded, never the body registry.
 # A prone body is a noninteractive ground decal, not a blocking live actor.
 func remember_fallen_body(d)->void:
 	if game.EnemyKind.demon_actor(d) or game._enemy_sprite(d) in ["bee_swarm","bat_swarm"]:return
 	if not fallen_bodies.has(d):fallen_bodies.append(d)
 
 func _final_body_art(d)->Dictionary:
+	if not d.terminal_atlas_art.is_empty():return d.terminal_atlas_art
 	if fallen_body_art.has(d):return fallen_body_art[d]
 	var texture:Texture2D
 	var region:Rect2
@@ -1554,9 +1557,24 @@ func _final_body_art(d)->Dictionary:
 		var index:=(span.x+span.y-1)*8+heading
 		texture=sheet.texture;region=Rect2(sheet.atlas.get_meta("cells")[index]);pivot=sheet.atlas.get_meta("anchors")[index]
 	var result:Dictionary={"texture":texture,"region":region,"pivot":pivot,"scale":scale_by}
-	if fallen_body_art.size()>=FALLEN_ART_CACHE_LIMIT:fallen_body_art.erase(fallen_body_art.keys()[0])
-	fallen_body_art[d]=result
+	# The atlas is already shared with living actors; its crop descriptor
+	# owns no new GPU texture. Keep it with the terminal record instead of
+	# letting dozens of animal corpses evict expensive unique outfit art.
+	if d.creature!="idol" and d.creature!="bandit" and not Skeletons.modular(d):
+		d.terminal_atlas_art=result
+	else:
+		fallen_body_art[d]=result
 	return result
+
+func _trim_fallen_art(cache:Dictionary,visible:Dictionary)->void:
+	# RenderServer commands must not reference freed textures. Only evict
+	# crops that are not in the current submitted frame; a deliberately
+	# crowded Admin-spawned scene may have a working set larger than 64.
+	var limit:=maxi(FALLEN_ART_CACHE_LIMIT,visible.size())
+	if cache.size()<=limit:return
+	for key in cache.keys():
+		if not visible.has(key):cache.erase(key)
+		if cache.size()<=limit:break
 
 func _draw_final_body(d)->void:
 	var posed:=_final_body_art(d)
@@ -1596,7 +1614,6 @@ func _final_follower_art(id:String,body:Dictionary)->Dictionary:
 	rig.render("Fall",final_frame,int(body.heading),0.)
 	var texture:=ImageTexture.create_from_image(rig.pixels)
 	var result:Dictionary={"texture":texture,"region":Rect2(Vector2.ZERO,texture.get_size()),"pivot":Vector2(rig.ANCHOR),"scale":2.}
-	if follower_body_art.size()>=FALLEN_ART_CACHE_LIMIT:follower_body_art.erase(follower_body_art.keys()[0])
 	follower_body_art[id]=result
 	return result
 
@@ -1737,8 +1754,13 @@ func _draw() -> void:
 	if game.has_method("draw_descent_ground"):
 		game.draw_descent_ground(self)
 	game.throwables.draw_ground(self,view)
+	var visible_body_art:Dictionary={}
 	for body in fallen_bodies:
-		if body.mode=="dead" and body.timer<=0. and view.grow(600. if body.boss_one else 180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):_draw_final_body(body)
+		if body.mode=="dead" and body.timer<=0. and view.grow(600. if body.boss_one else 180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):
+			_draw_final_body(body)
+			if fallen_body_art.has(body):visible_body_art[body]=true
+	_trim_fallen_art(fallen_body_art,visible_body_art)
+	var visible_follower_art:Dictionary={}
 	if game.has_method("remember_fallen_follower"):
 		for id:String in game.floor_state.follower_bodies:
 			var body:Dictionary=game.floor_state.follower_bodies[id]
@@ -1747,6 +1769,8 @@ func _draw() -> void:
 			var actor=game.follower_party.find_actor(id) if game.follower_party!=null else null
 			if actor!=null and (actor.alive() or actor.death_remaining>0.):continue
 			_draw_ground_body_art(at,_final_follower_art(id,body),Color.WHITE,.08)
+			visible_follower_art[id]=true
+	_trim_fallen_art(follower_body_art,visible_follower_art)
 	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):
 		for prop: Array in game.visible_props(view):

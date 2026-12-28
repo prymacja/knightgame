@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:30:11+01:00 — Terminal corpse texture lifetime and cache
+
+- `abbey4/{abbey,painting}.gd`: atlas-backed corpse crops are shared descriptors, not generated-cache entries. Only non-submitted custom enemy/companion textures may be evicted; 66 visible unique textures are retained, then return to the normal 64 bound. Fixes reproduced white rectangles from expired draw textures and repeated outfit recomposition after 64 mixed bodies. `tools/corpse_art_cache_test.gd` 8/8 headless, 12/12 Compatibility; exact prior/native art digest across 74 body poses, warm/cold pigment/material/lit equal, median 74-body art lookup 2.719→.024ms headless and 5.361→.102ms Compatibility. Actual corpse persistence 63/63. No gameplay, shader, loot or save changes; updated docs/manifest.
+
 ## 2026-12-28T14:22:27+01:00 — Exact wall ray CPU work reduction
 
 - `abbey4/abbey.gd`: avoid concatenating walls and voids and duplicate zero-radius slabs; preserve identical diagonal, margin, corner and epsilon arithmetic. `tools/navigation_path_audit_test.gd` 63/63 with exact previous production and independent geometry oracle over eight live stages, paired point-ray median 13–27% faster (not whole-frame FPS). Real Compatibility pairs all 12 native wall-mount images byte-identical (13/13 each), projected occlusion 9/9, persistent bodies 63/63. No shader edits or gameplay/save changes. Updated guides.
