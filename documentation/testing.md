@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 342 discovered test scripts, 333 headless-capable and nine graphical-only.
+has 343 discovered test scripts, 334 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -143,3 +143,10 @@ and a save/slot resume with reciprocal enemy and companion combat targets
 and an active hit ledger. Weak references to the retired actors and their
 native rigs must expire, while the actual saved ally ID and mark rebind to
 the new roster. The test runs both headless and Compatibility.
+
+`tools/solar_cache_lifetime_test.gd` applies exact historical-cache pressure
+to actual outdoor actor, tree and scenery casts; after a later miss, hot
+entries must stay resident and the currently submitted frame must retain
+its textures even if all owning caches are cleared. Actual unchanged and
+rebuilt full native pigment/material/lit buffers must be byte-identical.
+The next frame must release obsolete masks, not accumulate extra references.

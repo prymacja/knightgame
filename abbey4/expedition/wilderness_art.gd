@@ -314,7 +314,11 @@ static func tree_cast(img:Image,anchor:Vector2,solar:Vector2,basal:PackedVector2
 
 static func sun_shadow(species:int,slot:int=48)->Dictionary:
 	var key:=Vector2i(species,slot)
-	if _sun_shadows.has(key):return _sun_shadows[key]
+	if _sun_shadows.has(key):
+		var cast:Dictionary=_sun_shadows[key]
+		_sun_shadows.erase(key)
+		_sun_shadows[key]=cast
+		return cast
 	var info:=tree(species)
 	var img:Image=info.image
 	var started:=Time.get_ticks_usec()

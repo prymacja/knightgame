@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "solar_cache_lifetime_test.gd", "gpu_only": false,
+      "reason": "Real outdoor native shadow submission, fully pressured actor/tree/scenery caches, exact warm/stressed/rebuilt pigment-material-lit buffers and current-frame texture lifetime.",
+      "args": [], "expected": ["Solar cache lifetime audit: 10 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "combat_lifetime_test.gd", "gpu_only": false,
       "reason": "Repeated actual campaign stage teardown and saved combat commitments; weak actor/rig witnesses also verify slot resume and no retained mutual targets.",
       "args": [], "expected": ["Combat lifetime audit: 23 checks, 0 failures"], "timeout_seconds": 300

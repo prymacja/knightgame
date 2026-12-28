@@ -251,3 +251,14 @@ The generated dungeon's separate one-pixel exposure shader now traverses its exi
 The optional `tools/lighting_compile_probe.gd -- --touch` isolates actual cold 1×1 shader first draw/readback. Two fresh-cache software Compatibility pairs: 998/874 ms before and 442/497 ms after (mean 936→470 ms). Two real pointer Play→Creator→Town→first-floor pairs, reversing order: 11.390→11.282 s and 11.490→10.813 s (mean 11.440→11.047 s), peak first-floor frame mean 8.783→8.293 s. Reused-cache first-floor 5.145/5.189 s is noise. Descent, ascent, checkpoint/resume and Town return complete on all runs. Actual isolated mixed/light and cross-wall probe frame+readback medians 4.084/4.348 and 4.030/3.908 ms; artificially forcing all 52 contacts through all near-zero energy sources gave 6.674/6.563 ms on the repeat (the first stress pair was slower/noisy). No material frame-time regression inferred; timings are cloud llvmpipe, not physical Windows GPU.
 
 The existing registered dark-navigation audit now compares the one-pixel production result with a frozen independent previous shader in matching render frames, retaining all original gameplay, actual normal-frame equality and warning checks. It additionally proves the real full 52-contact dark field and a mixed fixed, placed, flask and burning-actor field. 36/36 actual Compatibility checks, 25/25 exact original-probe matches, two complete clean graphical repeats. Reference source remains test-only; the gameplay probe does not compile it.
+
+### Solar mask cache ownership
+
+Actor/prop, tree and scenery solar caches retain their existing budgets
+(220, 88, 96) but now touch real hits in recency order. Future-slot prewarm
+and a later moving pose cannot evict recently submitted hot masks merely
+because they were created earlier. The raw RenderingServer solar-union
+commands retain their referenced texture resources until that command list
+is replaced, independent of all cache ownership. This covers attached hives
+as well. The physical caster, anchor, ray, union/feather behavior, native
+resolution, timing and full lighting shader are unchanged.

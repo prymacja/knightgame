@@ -74,6 +74,9 @@ const WildernessArt=preload("res://expedition/wilderness_art.gd")
 const SnakeSolar=preload("res://expedition/snake_solar_shadow.gd")
 var outdoor_shadow_layer:Node2D
 var solar_shadow_cache:Dictionary={}
+# Raw RenderingServer draw commands do not own the texture resource. Keep
+# every submitted solar mask alive, including static tree/scenery caches.
+var outdoor_shadow_draw_refs:Array[Texture2D]=[]
 var outdoor_shadow_records:Array=[]
 # Mark only the affected normal indoor draws. Existing geometry, actor
 # damage masks, material encodings and lighting remain independent.
@@ -1274,6 +1277,7 @@ func _submit_solar_shadow(foot:Vector2,key:Variant,info:Dictionary,_contact:=0.,
 	if info.is_empty() or outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var canvas:=outdoor_shadow_layer.get_canvas_item()
 	var at:Vector2=(foot+Vector2(info.offset)).snapped(Vector2(2,2))
+	outdoor_shadow_draw_refs.append(info.texture)
 	RenderingServer.canvas_item_add_texture_rect(canvas,Rect2(at,info.size),info.texture.get_rid(),false,Color(1.,1.,1.,opacity))
 	var record:Dictionary={"key":key,"foot":foot,"size":info.size,"solar":info.solar}
 	if opacity<1.:record.opacity=opacity
@@ -1295,10 +1299,19 @@ static func solar_rig_key(model,air_height:float,solar_slot:int)->Array:
 	# it, so keys for prior poses remain valid and reusable across turns.
 	return ["rig",model.get_instance_id(),model.last,roundi(air_height*.5),solar_slot]
 
+func _touch_solar_shadow(key:Variant)->bool:
+	if not solar_shadow_cache.has(key):return false
+	var cast:Dictionary=solar_shadow_cache[key]
+	# Hits are recent use, not merely recent insertion. A new pose must
+	# never evict a still-hot standing horse, actor or static light cast.
+	solar_shadow_cache.erase(key)
+	solar_shadow_cache[key]=cast
+	return true
+
 func _cached_image_solar(foot:Vector2,model,air_height:=0.,contact:=10.)->void:
 	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	var key:=solar_rig_key(model,air_height,game.solar_slot())
-	if not solar_shadow_cache.has(key):
+	if not _touch_solar_shadow(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
 		var started:=Time.get_ticks_usec()
 		solar_shadow_cache[key]=WildernessArt.image_shadow(model.pixels,Vector2(model.ANCHOR),game.solar_vector(),roundf(air_height*.5)*2.)
@@ -1312,7 +1325,7 @@ func _cached_atlas_solar(foot:Vector2,tex:Texture2D,region:Rect2,pose:Transform2
 	if outdoor_shadow_layer==null or game.daylight()<=0.:return
 	foot=foot.snapped(Vector2(2,2))
 	var key:=str(["atlas",tex.get_instance_id(),region,pose.x,pose.y,pose.origin-foot,game.solar_slot()])
-	if not solar_shadow_cache.has(key):
+	if not _touch_solar_shadow(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
 		var started:=Time.get_ticks_usec()
 		solar_shadow_cache[key]=WildernessArt.atlas_shadow(_mask(tex),region,pose,dest,foot,game.solar_vector())
@@ -1328,7 +1341,7 @@ func _cached_snake_solar(foot:Vector2,actor)->void:
 	if info.is_empty():return
 	var kind:String=actor.creature
 	var key:=["crow" if kind=="crow" else "serpent",kind,info.frame,info.heading,game.solar_slot()]
-	if not solar_shadow_cache.has(key):
+	if not _touch_solar_shadow(key):
 		if solar_shadow_cache.size()>=220:solar_shadow_cache.erase(solar_shadow_cache.keys()[0])
 		var started:=Time.get_ticks_usec()
 		solar_shadow_cache[key]=SnakeSolar.cast(kind,info.frame,info.heading,game.solar_vector())
@@ -1725,6 +1738,7 @@ func _draw() -> void:
 			if actor not in game.enemies or not Aetherial.active(actor.aetherial):aetherial_modular.erase(actor)
 	if outdoor_shadow_layer!=null:
 		RenderingServer.canvas_item_clear(outdoor_shadow_layer.get_canvas_item())
+		outdoor_shadow_draw_refs.clear()
 		outdoor_shadow_records.clear()
 		var shadow_group:CanvasGroup=outdoor_shadow_layer.get_parent() as CanvasGroup
 		shadow_group.material.set_shader_parameter("shadow_opacity",.32*game.daylight())

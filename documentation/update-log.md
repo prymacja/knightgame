@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:47:59+01:00 — Protect active solar mask draw references
+
+- `abbey4/painting.gd`, `expedition/{wilderness_art,wilderness_props}.gd`: exact actor/tree/scenery cache hits become recent and native solar draw commands keep their textures alive until replacement. Fixed reproduced old-cache eviction visual artifact and unnecessary repeat bakes; existing budgets and actual shadow shapes unchanged. `tools/solar_cache_lifetime_test.gd` 2/2 headless, 10/10 Compatibility, warning-free pressure/eviction and exact native full pigment/material/lit buffers; wilderness 116/116 and snake solar 21/21 actual GL. Updated documentation and strict inventory.
+
 ## 2026-12-28T14:45:00+01:00 — Release reciprocal combat actors on stage teardown
 
 - `abbey4/abbey.gd`, `expedition/follower_party.gd`: break strong companion target/hit links only after actual stage snapshot and before replacing a party. Reproduced 20 retained actors/rigs after five floor transitions; now 0/20, with exact saved/restored ally commitments. `tools/combat_lifetime_test.gd` 23/23 headless and Compatibility including slot-resume teardown, existing actual follower 52/52 and corpse 63/63. Updated verification inventory and guides.

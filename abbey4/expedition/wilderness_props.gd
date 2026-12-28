@@ -128,7 +128,11 @@ static func solar_ready(prop:Dictionary,slot:int)->bool:return _shadows.has(sola
 
 static func solar_shadow(prop:Dictionary,slot:int,solar:Vector2)->Dictionary:
 	var key:=solar_key(prop,slot)
-	if _shadows.has(key):return _shadows[key]
+	if _shadows.has(key):
+		var cast:Dictionary=_shadows[key]
+		_shadows.erase(key)
+		_shadows[key]=cast
+		return cast
 	var turn:=angle(prop)
 	var projected:=PackedVector2Array()
 	var low:=Vector2.ZERO;var high:=Vector2.ZERO

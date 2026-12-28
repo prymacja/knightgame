@@ -390,3 +390,22 @@ releases them too. Full saved ally ID/mark and immediate restored commitment
 remain exact. Focused 23/23 headless and Compatibility; prior actual
 follower party 52/52 and persistent corpses 63/63. No hot-loop, AI, input,
 visual, save schema or loot change.
+
+
+## December 28 solar mask eviction and prewarm
+
+The outdoor cache could evict an already submitted visible cast when a
+later pose missed and the prior entry happened to be the oldest. Actual
+frozen daylit forest cache pressure reproduced a changed pigment/material/
+lit frame and a third avoidable projection on the next identical frame;
+static tree and scenery hits also fell victim to next-slot prewarming.
+Make cache hits recent (same fixed 220/88/96 capacities), and retain
+texture references for the actual raw solar-union command list, independent
+of cache eviction. Cold misses still compute exactly the same masks and
+physical lighting. The actual pressured actor batch now performs only its
+two necessary bakes and zero repeat bakes; hot tree/scenery identities
+remain resident. Complete warm/pressured/force-cleared/rebuilt native buffers
+are byte-identical; the next draw releases old mask resources. Before: 2
+headless and 5 graphical failures; after: 2/2 headless and 10/10 graphical.
+Actual wilderness all 116 and serpent solar all 21 graphical checks pass.
+Inspected final real forest rendering. No global FPS claim or shader changes.
