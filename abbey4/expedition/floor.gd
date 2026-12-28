@@ -1574,6 +1574,10 @@ func _retire_fleeing_foe(foe:Devil,persist_now:=false)->void:
 	foe.velocity=Vector2.ZERO
 	DungeonFlight.clear_route(foe)
 	if foe.creature=="bandit":painting.release_bandit_masks(foe)
+	if Skeletons.modular(foe):painting.release_skeleton_masks(foe)
+	# No corpse is drawn for an escaped foe. Its stable equipment and
+	# disposition remain in the floor ledger, not the live art rigs.
+	foe.bandit_rig=null;foe.bandit_body=null;foe.skeleton_rig=null;foe.skeleton_body=null
 	alerted_until.erase(foe)
 	if persist_now:expedition.checkpoint.call_deferred()
 

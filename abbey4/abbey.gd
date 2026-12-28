@@ -2255,6 +2255,9 @@ func _finish_enemy_death(d:Devil,axis:Vector2)->void:
 	elif EnemyKind.bleeds(d) and d.creature!="bat_swarm":painting.death_blood(d,axis)
 	if d.creature=="bandit":painting.release_bandit_masks(d)
 	if Skeletons.modular(d):painting.release_skeleton_masks(d)
+	# Physical contact ends immediately; the visible collapse still owns its rig.
+	d.bandit_body=null
+	d.skeleton_body=null
 	d.mode="dead"
 	if is_inside_tree():
 		get_tree().call_group("soundscape","creature",self,d,true)
@@ -2605,7 +2608,9 @@ func _observe_leap_speed(d:Devil,from:Vector2,dt:float)->void:
 func _devil(d: Devil, dt: float) -> void:
 	if d.mode=="dead" or d.hp<=0.:
 		d.timer=maxf(0.,d.timer-dt)
-		if d.timer<=0.:d.demon_disperse.clear()
+		if d.timer<=0.:
+			d.demon_disperse.clear()
+			painting.release_offscreen_terminal_art(d)
 		return
 	var airborne:=_leap_airborne(d)
 	_devil_step(d,dt)

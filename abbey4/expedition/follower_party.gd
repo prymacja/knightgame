@@ -101,27 +101,37 @@ func configure(host,records:Array,start:Vector2)->void:
 		a.recovery=float(i)*.045
 		a.waiting=not a.combat()
 		a.pos=start
-		match str(raw.get("body","male")):
-			"female": a.rig=Female.new()
-			"elder","elderly": a.rig=Elder.new()
-			"dog":a.rig=Dog.new();a.weapon="dog_bite"
-			_: a.rig=VisibleRig.new()
-		a.rig.look.merge(raw.get("look",{}),true)
-		if a.rig is Rig:
-			a.rig.lantern_mounted=false
-			a.rig.lantern_lit=false
-			if a.combat():
-				var right:String=a.rig.look.get("right_arm","")
-				var left:String=a.rig.look.get("left_arm","")
-				a.weapon=right if right in Gear.WEAPON_HANDS else left
-				if a.weapon not in ["sword","spear","mace","halberd","battle_axe"]:
-					a.weapon="sword"
-					a.rig.look.right_arm="sword"
-					if a.rig.look.left_arm in Gear.WEAPON_HANDS: a.rig.look.left_arm=""
-			else:
-				a.rig.look.right_arm=""
-				a.rig.look.left_arm=""
+		# Historical dead roster entries are still identity records, but
+		# the actual corpse belongs to its original floor; do not construct
+		# an unused full visual rig on every subsequent stage load.
+		if not a.alive():
+			actors.append(a)
+			continue
+		_ensure_actor_rig(a)
 		actors.append(a)
+
+func _ensure_actor_rig(a:Actor)->void:
+	if a.rig!=null:return
+	match str(a.record.get("body","male")):
+		"female": a.rig=Female.new()
+		"elder","elderly": a.rig=Elder.new()
+		"dog":a.rig=Dog.new();a.weapon="dog_bite"
+		_: a.rig=VisibleRig.new()
+	a.rig.look.merge(a.record.get("look",{}),true)
+	if a.rig is Rig:
+		a.rig.lantern_mounted=false
+		a.rig.lantern_lit=false
+		if a.combat():
+			var right:String=a.rig.look.get("right_arm","")
+			var left:String=a.rig.look.get("left_arm","")
+			a.weapon=right if right in Gear.WEAPON_HANDS else left
+			if a.weapon not in ["sword","spear","mace","halberd","battle_axe"]:
+				a.weapon="sword"
+				a.rig.look.right_arm="sword"
+				if a.rig.look.left_arm in Gear.WEAPON_HANDS: a.rig.look.left_arm=""
+		else:
+			a.rig.look.right_arm=""
+			a.rig.look.left_arm=""
 func initialize()->void:
 	if initialized: return
 	initialized=true
@@ -485,6 +495,7 @@ func ignite(a:Actor)->void:
 	if a.alive():Burn.ignite(a)
 
 func _begin_death(a:Actor)->void:
+	_ensure_actor_rig(a)
 	if game.has_method("remember_fallen_follower"):game.remember_fallen_follower(a)
 	a.death_remaining=DeathPose.duration("dog" if a.dog() else "human")
 	a.velocity=Vector2.ZERO
@@ -515,6 +526,7 @@ func advance(dt:float)->void:
 		if not a.alive():
 			_tick_death(a,dt)
 			continue
+		_ensure_actor_rig(a)
 		var pulses:=Burn.advance(a,dt)
 		if pulses>0:
 			a.record.hp=maxf(0.,a.hp-float(pulses*Burn.PLAYER_DAMAGE))
@@ -595,6 +607,7 @@ func render_entries()->Array:
 	var result:Array=[]
 	for a in actors:
 		if not a.alive() and a.death_remaining<=0.:continue
+		_ensure_actor_rig(a)
 		var point:=a.pos
 		var camping:bool=a.alive() and game.get("camp_zoom_active")==true and a.camp_position.is_finite()
 		var model=a.rig

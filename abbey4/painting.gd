@@ -68,6 +68,9 @@ const MAPS := {
 }
 var surfaces := Node2D.new()
 var surface_canvas := surfaces.get_canvas_item()
+# Keep composed actor pigment/material and equipment textures owned until
+# the paired canvas commands are reset, even if a rig/cache retires between frames.
+var actor_draw_refs:Array[Texture2D]=[]
 # Outdoor-only shadow pigment node, always above the floor/stain pages
 # but below every actor and solid object regardless of their draw order.
 const WildernessArt=preload("res://expedition/wilderness_art.gd")
@@ -1382,6 +1385,8 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		if game.enemies[id].creature not in ["bandit","idol"] and not Skeletons.modular(game.enemies[id]):_warm_gore_source(tex)
 		enemy_poses[game.enemies[id]]=[pose*dest,tex,pose.affine_inverse(),region,dest.position]
 	if mask_only: return
+	actor_draw_refs.append(tex)
+	if response!=null:actor_draw_refs.append(response)
 	if outdoor_shadow_layer!=null:
 		if tex==knight.art and tint.a>.99:
 			_cached_image_solar(game.player+Vector2(game.mount_rider_offset().x,0.),knight,game.jump_height()-game.mount_rider_offset().y,10.)
@@ -1401,6 +1406,7 @@ func _pose(at: Vector2, tex: Texture2D, region: Rect2, pivot: float, scale_by: f
 		var ghost_actor=game.enemies[roundi((tag-.59)/.027)]
 		if Aetherial.active(ghost_actor.aetherial):
 			var ghost:=_aetherial_texture(ghost_actor,tex,region,scale_by,squash)
+			actor_draw_refs.append(ghost)
 			var source:=Rect2(Vector2.ZERO,ghost.get_size())
 			draw_set_transform_matrix(pose)
 			draw_texture_rect_region(ghost,dest,source,view_clip_tint(Color(8.,1.,1.,tint.a)))
@@ -1542,6 +1548,21 @@ func remember_fallen_body(d)->void:
 	if game.EnemyKind.demon_actor(d) or game._enemy_sprite(d) in ["bee_swarm","bat_swarm"]:return
 	if not fallen_bodies.has(d):fallen_bodies.append(d)
 
+func terminal_body_visible(d,view:Rect2)->bool:
+	return view.grow(600. if d.boss_one else 180.).has_point(d.pos) and (not game.has_method("draw_wall_details") or game.in_sight(d.pos))
+
+func release_offscreen_terminal_art(d)->void:
+	# Only the stable pose/outfit/anchor remains necessary after collapse.
+	# Preserve a warm visible rig until its normal final-art draw; unseen
+	# corpses should not keep full pose sheets or intermediate rubble frames.
+	if d.bandit_rig==null and d.skeleton_rig==null and d.idol_collapse.is_empty():return
+	if terminal_body_visible(d,Rect2(game.camera,game.view_size).grow(4.)):return
+	_discard_terminal_intermediates(d)
+
+func _discard_terminal_intermediates(d)->void:
+	d.bandit_rig=null;d.skeleton_rig=null
+	d.idol_collapse.clear()
+
 func _final_body_art(d)->Dictionary:
 	if not d.terminal_atlas_art.is_empty():return d.terminal_atlas_art
 	if fallen_body_art.has(d):return fallen_body_art[d]
@@ -1553,6 +1574,7 @@ func _final_body_art(d)->Dictionary:
 		if d.idol_collapse.is_empty():begin_idol_collapse(d)
 		var final:=IdolCollapse.frame(d.idol_collapse,1.)
 		texture=final.ink;region=Rect2(Vector2.ZERO,texture.get_size());pivot=Vector2(IdolCollapse.ANCHOR)
+		if d.timer<=0.:d.idol_collapse.clear()
 	elif d.creature=="bandit" or Skeletons.modular(d):
 		var model=Bandits.render(d,game.clock) if d.creature=="bandit" else Skeletons.render(d,game.clock,d.recoil_facing)
 		texture=ImageTexture.create_from_image(model.pixels);region=Rect2(Vector2.ZERO,texture.get_size());pivot=Vector2(model.ANCHOR)
@@ -1753,6 +1775,7 @@ func _draw() -> void:
 	enemy_poses.clear()
 	tracing=false
 	RenderingServer.canvas_item_clear(surface_canvas)
+	actor_draw_refs.clear()
 	var objects: Array = []
 	var foreground:Array=[]
 	var view:=Rect2(game.camera,game.view_size).grow(4)
@@ -1770,9 +1793,13 @@ func _draw() -> void:
 	game.throwables.draw_ground(self,view)
 	var visible_body_art:Dictionary={}
 	for body in fallen_bodies:
-		if body.mode=="dead" and body.timer<=0. and view.grow(600. if body.boss_one else 180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):
+		if body.mode!="dead" or body.timer>0.:continue
+		if terminal_body_visible(body,view):
 			_draw_final_body(body)
 			if fallen_body_art.has(body):visible_body_art[body]=true
+		elif body.bandit_rig!=null or body.skeleton_rig!=null or not body.idol_collapse.is_empty():
+			# The camera may have moved after the last physics tick.
+			_discard_terminal_intermediates(body)
 	_trim_fallen_art(fallen_body_art,visible_body_art)
 	var visible_follower_art:Dictionary={}
 	if game.has_method("remember_fallen_follower"):
@@ -2310,6 +2337,7 @@ func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 	if foreground and not state.tall_neck:return
 	var tex:Texture2D=state.get("foreground",HorseArt.FORE) if foreground else state.get("texture",HorseArt.COLOR)
 	var response:Texture2D=state.get("fore_material",HorseArt.FORE_MATERIAL) if foreground else state.get("material",HorseArt.MATERIAL)
+	actor_draw_refs.append(tex);actor_draw_refs.append(response)
 	var rect:=HorseArt.rect(at)
 	var region:Rect2=state.get("fore_region",state.region) if foreground else state.region
 	draw_texture_rect_region(tex,rect,region,Color.WHITE)
@@ -2322,6 +2350,7 @@ func _draw_horse(at:Vector2,state:Dictionary,foreground:=false)->void:
 func _draw_parked_horse(at:Vector2,state:Dictionary)->void:
 	var tex:Texture2D=state.get("texture",HorseArt.COLOR)
 	var response:Texture2D=state.get("material",HorseArt.MATERIAL)
+	actor_draw_refs.append(tex);actor_draw_refs.append(response)
 	var rect:=HorseArt.rect(at)
 	draw_texture_rect_region(tex,rect,state.region,Color.WHITE)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,rect,response.get_rid(),state.region,Color(1.,1.,HorseArt.OUTDOOR_MATERIAL_TAG))

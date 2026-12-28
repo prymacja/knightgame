@@ -14,7 +14,7 @@ powershell -NoLogo -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Lis
 
 This enumerates each discovered test in deterministic filename order as
 `HEADLESS`, `HEADLESS + GRAPHICAL`, or `GRAPHICAL ONLY`. The current inventory
-has 343 discovered test scripts, 334 headless-capable and nine graphical-only.
+has 344 discovered test scripts, 335 headless-capable and nine graphical-only.
 Additional scripts already explicitly called by the launcher
 (e.g. `launch_check.gd`, `game_flow.gd`, and the two-process corpse resume
 case) retain their dependencies, arguments and success evidence.
@@ -150,3 +150,10 @@ entries must stay resident and the currently submitted frame must retain
 its textures even if all owning caches are cleared. Actual unchanged and
 rebuilt full native pigment/material/lit buffers must be byte-identical.
 The next frame must release obsolete masks, not accumulate extra references.
+
+`tools/retired_actor_art_test.gd` checks weak-reference release of real
+custom enemy rigs on death and escape, exact off-camera terminal native
+reconstruction for bandit/skeleton/Idol, no unused visual rig for a dead
+companion on another floor, lazy recovery if a record is reactivated, plus
+actual submitted actor texture ownership and byte-identical paired buffers
+until the next draw releases those resources.

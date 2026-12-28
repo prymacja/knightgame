@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "retired_actor_art_test.gd", "gpu_only": false,
+      "reason": "Actual off-camera enemy retirement and deterministic lazy corpse/reconstructed rubble pixels, dead roster rig allocation and paired actor draw texture lifetime.",
+      "args": [], "expected": ["Retired actor art audit: 15 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "solar_cache_lifetime_test.gd", "gpu_only": false,
       "reason": "Real outdoor native shadow submission, fully pressured actor/tree/scenery caches, exact warm/stressed/rebuilt pigment-material-lit buffers and current-frame texture lifetime.",
       "args": [], "expected": ["Solar cache lifetime audit: 10 checks, 0 failures"], "timeout_seconds": 300

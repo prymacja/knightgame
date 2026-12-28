@@ -223,3 +223,11 @@ visible, and only non-submitted entries are evicted. This also applies to
 companion body art. No draw command can lose a texture merely because another
 body is submitted; leaving view restores the normal bound. All actual body
 records, render order, native art, lighting and saves remain unchanged.
+
+Contact-only rigs are released at physical death; the currently visible
+collapse retains its display rig until the final frame is submitted. The
+terminal off-camera case releases the full intermediate outfit or stone
+collapse rig/cache immediately, retaining only the stable data needed to
+reconstruct the exact final body. A spared/escaped actor releases both rigs
+without producing a corpse. Persisted dead companions do not allocate visual
+rigs on later floors; their old floor owns the separate corpse record.

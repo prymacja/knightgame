@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T14:54:50+01:00 — Retire unused enemy and follower art without losing corpse poses
+
+- `abbey4/{abbey,painting}.gd`, `expedition/{floor,follower_party}.gd`: release unused contact rigs immediately and terminal offscreen appearance/Idol intermediate frames, escaped actor rigs, skip dead roster builds until actually reactivated. Current paired draw commands pin actor and horse textures until replaced. `tools/retired_actor_art_test.gd`: 12/12 headless and 15/15 real Compatibility (eight reproduced baseline failures), exact native final pixels and submitted-buffer lifetime. Actual corpse, gore, crowded corpse, follower, dungeon flight, Aetherial and horse equipment regressions pass. Docs and inventory updated.
+
 ## 2026-12-28T14:47:59+01:00 — Protect active solar mask draw references
 
 - `abbey4/painting.gd`, `expedition/{wilderness_art,wilderness_props}.gd`: exact actor/tree/scenery cache hits become recent and native solar draw commands keep their textures alive until replacement. Fixed reproduced old-cache eviction visual artifact and unnecessary repeat bakes; existing budgets and actual shadow shapes unchanged. `tools/solar_cache_lifetime_test.gd` 2/2 headless, 10/10 Compatibility, warning-free pressure/eviction and exact native full pigment/material/lit buffers; wilderness 116/116 and snake solar 21/21 actual GL. Updated documentation and strict inventory.

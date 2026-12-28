@@ -409,3 +409,26 @@ are byte-identical; the next draw releases old mask resources. Before: 2
 headless and 5 graphical failures; after: 2/2 headless and 10/10 graphical.
 Actual wilderness all 116 and serpent solar all 21 graphical checks pass.
 Inspected final real forest rendering. No global FPS claim or shader changes.
+
+
+## December 28 retire unused actor art
+
+Reproduced retained contact/visible bandit and skeleton rigs after a
+physical kill offscreen, both on a spared/escaped character, complete
+intermediate Idol-collapse frames after stone death, and unnecessary new
+full visual rigs for already-dead followers loading other floors. Release
+contact-only rigs at physical death, then terminal display/intermediate art
+when unseen (also when the draw camera changes after the physics tick).
+Visible terminal bodies reuse their current rig and retain only the actual
+final texture; deterministic reconstruction preserves native pixels. Raw
+actor pigment/material and horse equipment draw references are held by the
+current paired draw command list until replacement so retirement cannot
+free a submitted texture prematurely. A persisted dead follower is still a
+record, but only a subsequently living record receives a new visual rig.
+Focused regression baseline 8 failures; corrected 12/12 headless and
+15/15 real Compatibility. Actual native bandit/skeleton/Idol terminal
+art byte-identical, and actual frame retained after a rig is retired before
+redraw, then releases textures on next draw. Actual corpse 63, crowded
+corpse 12, gore 396, follower 52, dungeon flight 29, Aetherial 12 and
+horse equipment 44 all pass. No frame-rate claim, new art, save schema,
+loot, light or AI change.
