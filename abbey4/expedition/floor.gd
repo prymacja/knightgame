@@ -34,7 +34,7 @@ const TorchFlame = preload("res://torch_flame.gd")
 const TORCH_FLAME_FRAME := Vector2(TorchFlame.CELL)
 const NO_ROCK := Vector3(-9000., -9000., 0.)
 const ENEMY_STATE := ["aetherial", "pos", "hp", "mode", "timer", "velocity", "cooldown", "facing", "turn_heading", "turn_wait", "charge_push",
-	"strike", "recoil_facing", "mark", "landing_phase", "landing_time", "leap_speed", "landing_slide", "stagger_time", "hit_stun",
+	"strike", "recoil_facing", "wound_seed", "death_order", "mark", "landing_phase", "landing_time", "leap_speed", "landing_slide", "stagger_time", "hit_stun",
 	"stride", "hurt", "waypoint", "repath", "bleed_distance",
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
 const FLIGHT_STATE:=["flight_state","flight_cornered","flight_mercy_offered","flight_lit"]
@@ -237,6 +237,8 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	floor_state.get_or_add("spawned_props",[])
 	floor_state.get_or_add("admin_spawn_serial",0)
 	floor_state.get_or_add("corpses",{})
+	floor_state.get_or_add("follower_bodies",{})
+	floor_state.get_or_add("corpse_visual_serial",0)
 	floor_state.get_or_add("spawned_enemies",[])
 	floor_state.get_or_add("enemy_spawn_serial",0)
 	# Persist the actual first-visit additive wildlife positions. Older
@@ -1161,6 +1163,9 @@ func _drake_fall_axis(foe:Devil)->Vector2:
 func _enemy_killed(foe:Devil,axis:Vector2)->void:
 	for id:String in actor_by_id:
 		if actor_by_id[id]==foe:
+			if foe.death_order<0 and painting.fallen_bodies.has(foe):
+				foe.death_order=int(floor_state.corpse_visual_serial)
+				floor_state.corpse_visual_serial=foe.death_order+1
 			var fall_axis:=foe.recoil_facing if foe.recoil_facing.length_squared()>.01 else axis
 			if foe.creature=="drake":
 				fall_axis=_drake_fall_axis(foe)
@@ -1255,10 +1260,55 @@ func dropped_loot()->Array:
 		result.append({"id":id,"kind":"player_drop","position":drop.position,"loot":{},"loot_v2":true})
 	return result
 
+# The saved dead-enemy ledger already owns identity, anchor, facing and
+# remaining equipment. Restore a presentation-only terminal pose, never an
+# actor, contact mask, navigation grid, reward, cinematic or live light.
+func _restore_final_body(source:Dictionary,record:Dictionary)->void:
+	var sprite:String=str(source.get("sprite",""))
+	if EnemyKind.demon(sprite) or sprite in ["bee_swarm","bat_swarm"]:return
+	var at:Vector2=record.get("pos",source.position)
+	if not at.is_finite():return
+	var foe:=Devil.new()
+	foe.boss_one=is_boss_one() and source.id==BossOne.BOSS_ID and sprite=="basilisk"
+	var outfit_seed:Variant=source.get("skeleton_seed") if sprite=="skeleton" else source.get("bandit_seed",hash(Vector4i(floor_seed(),depth,hash(source.id),0x626e64)))
+	var outfit_depth:int=int(source.get("skeleton_depth",depth)) if sprite=="skeleton" else int(source.get("bandit_depth",depth))
+	_configure_enemy(foe,sprite,outfit_seed,outfit_depth,int(source.get("bandit_grade_cap",2)),false)
+	foe.pos=at
+	foe.mode="dead"
+	foe.hp=0.
+	foe.timer=0.
+	foe.wound_seed=int(record.get("wound_seed",foe.wound_seed))
+	foe.death_order=int(record.get("death_order",-1))
+	if foe.death_order<0:foe.death_order=-1000000+painting.fallen_bodies.size()
+	foe.facing=float(record.get("facing",1.))
+	foe.recoil_facing=record.get("recoil_facing",Vector2.ZERO)
+	if sprite!="idol" and (not foe.recoil_facing.is_finite() or foe.recoil_facing.length_squared()<.01):
+		# Older saves may only have a directional loot record. Never aim
+		# an already-dead creature toward the returning player.
+		var loot:Dictionary=floor_state.corpses.get("corpse_"+str(source.id),{})
+		if loot.has("heading"):foe.recoil_facing=Vector2.from_angle(float(loot.heading)*TAU/8.)
+		else:foe.recoil_facing=Vector2(foe.facing,0.)
+	if sprite=="bandit":
+		if source.get("bandit_cynocephalus",false):Bandits.apply_cynocephalus(foe)
+		if record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
+	elif sprite=="skeleton" and record.has("skeleton_data"):
+		foe.skeleton_data=record.skeleton_data.duplicate(true)
+	painting.remember_fallen_body(foe)
+
+# Ally remains belong to the actual floor where they died, not to the
+# traveling follower roster. Only record a real death, not old dead hires
+# or a new floor entry; the host checkpoint serializes plain dictionaries.
+func remember_fallen_follower(actor)->void:
+	var id:String=str(actor.record.get("id",""))
+	if id.is_empty() or not actor.pos.is_finite() or floor_state.follower_bodies.has(id):return
+	floor_state.follower_bodies[id]={"position":actor.pos,"heading":posmod(roundi(actor.facing.angle()*8./TAU),8),"body":str(actor.record.get("body","male")),"look":actor.rig.look.duplicate(true)}
+
 func _spawn() -> void:
 	for source: Dictionary in plan.enemies+floor_state.spawned_enemies:
 		var record: Dictionary = floor_state.enemies.get(source.id, {})
-		if record.get("hp", 1.) <= 0. or record.get("flight_state","")=="escaped":
+		if record.get("flight_state","")=="escaped":continue
+		if float(record.get("hp",1.))<=0.:
+			_restore_final_body(source,record)
 			continue
 		var foe := Devil.new()
 		foe.pos = source.position
@@ -1358,6 +1408,9 @@ func _spawn() -> void:
 		actor_by_id[source.id] = foe
 		enemies.append(foe)
 		if stream_rooms:pending_room_actors.append(foe)
+	# Preserve overlap order as well as native cells when corpses share a
+	# square. Old saves have no recorded sequence and use source order.
+	painting.fallen_bodies.sort_custom(func(a,b):return a.death_order<b.death_order)
 
 func god_mode() -> bool:
 	# Share the live Admin Commands toggle with the arena. Never silently

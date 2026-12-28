@@ -286,6 +286,6 @@ func run()->void:
 	party.receive(attacker,a)
 	check(not a.alive() and a.clip=="Fall" and not party.render_entries().is_empty() and party.target_for_enemy(attacker)==null,"Dead dog uses native collapse but cannot be targeted")
 	party.advance_deaths(a.death_remaining+.01)
-	check(party.render_entries().is_empty() and party.target_for_enemy(attacker)==null,"Completed dog fall retires from draw and enemy targets")
+	check(party.render_entries().is_empty() and party.target_for_enemy(attacker)==null and g.floor_state.follower_bodies.has(a.record.id),"Completed dog fall retires from the active draw and enemy targets, leaving its corpse")
 	print("Dog hire audit: ",checks," checks, failures ",failures)
 	quit(failures)

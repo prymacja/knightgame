@@ -179,9 +179,9 @@ func run()->void:
 	g._receive_enemy_target(attacker)
 	check(not a.alive() and a.clip=="Fall" and party.render_entries().any(func(e):return e.actor==a) and party.target_for_enemy(attacker)==null and a.attack_time<0.,"Dead follower cannot attack or be targeted while its collapse plays")
 	party.advance_deaths(a.death_remaining-.05)
-	check(a.frame==7 and party.render_entries().any(func(e):return e.actor==a),"Follower reaches final grounded pose")
+	check(a.frame==preload("res://human_fall_motion.gd").FRAMES-1 and party.render_entries().any(func(e):return e.actor==a),"Follower reaches final grounded pose")
 	party.advance_deaths(.06)
-	check(not party.render_entries().any(func(e):return e.actor==a),"Follower retires after completed fall")
+	check(not party.render_entries().any(func(e):return e.actor==a) and g.floor_state.follower_bodies.has(a.record.id),"Follower retires from active draw but its body remains at the death site")
 	# Restore living HP for screenshot and save proof.
 	a.record.hp=injured
 	a.invulnerable=0.

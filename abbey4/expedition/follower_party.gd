@@ -476,6 +476,7 @@ func ignite(a:Actor)->void:
 	if a.alive():Burn.ignite(a)
 
 func _begin_death(a:Actor)->void:
+	if game.has_method("remember_fallen_follower"):game.remember_fallen_follower(a)
 	a.death_remaining=DeathPose.duration("dog" if a.dog() else "human")
 	a.velocity=Vector2.ZERO
 	a.attack_time=-1.

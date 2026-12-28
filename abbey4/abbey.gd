@@ -59,6 +59,7 @@ class Devil:
 	var demon_disperse:Dictionary={} # transient death vapour, never saved
 	var idol_collapse:Dictionary={} # local stone rubble, never saved
 	var death_start_frame:=0
+	var death_order:=-1
 	var boss_one:=false # stable Boss-1 instance only; not a species flag
 	var wound_seed:=0
 	var pos: Vector2

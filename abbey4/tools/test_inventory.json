@@ -1,6 +1,11 @@
 {
   "graphical": [
     {
+      "script": "persistent_corpse_test.gd", "gpu_only": false,
+      "reason": "Exact terminal native enemy and ally poses after floor visits and save reload; no duplicate loot, actors or casters; real Boss-1/Boss-2 and wilderness restoration.",
+      "args": [], "expected": ["Persistent corpse audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "reptile_fall_test.gd", "gpu_only": false,
       "reason": "Articulated serpent and Basilisk death key poses, material and shadow agreement, actual Sprite Studio and Test playback.",
       "args": [], "expected": ["Reptile Fall audit:", "0 failures"], "timeout_seconds": 300

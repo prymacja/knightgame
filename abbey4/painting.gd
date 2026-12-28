@@ -29,8 +29,10 @@ var poison_visuals:=PoisonVisuals.new()
 const DungeonProps=preload("res://dungeon_prop_art.gd")
 const Skeletons=preload("res://skeleton_enemy.gd")
 var fallen_warrior_textures:Dictionary={}
-var fallen_bodies:Array=[] # presentation-only, bounded to this active scene
+var fallen_bodies:Array=[] # ground-only references, reconstructed from the floor ledger
 var fallen_body_art:Dictionary={}
+var follower_body_art:Dictionary={}
+const FALLEN_ART_CACHE_LIMIT:=64
 const CorpseLoot=preload("res://expedition/corpse_loot.gd")
 var censer_smoke:=preload("res://censer_smoke.gd").new()
 var held_embers := {-1: TorchFlame.Emitter.new(9253), 1: TorchFlame.Emitter.new(78541)}
@@ -1518,14 +1520,12 @@ func draw_solid_prop(prop:Dictionary,index:int) -> void:
 	var metadata:=Color(float(index)/255.,1.,.235)
 	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,DungeonProps.atlas_texture(prop,true).get_rid(),source,view_clip_tint(metadata))
 
-# Hold the final native pose on the ground during the active encounter.
-# Original saved loot/death-site ledgers stay authoritative after a return.
+# Keep each terminal body until the actual map is discarded/regenerated.
+# Only lazily created render textures are bounded, never the body registry.
 # A prone body is a noninteractive ground decal, not a blocking live actor.
 func remember_fallen_body(d)->void:
-	if game._enemy_sprite(d) in ["bee_swarm","bat_swarm","small_demon","cantor","penitent"]:return
-	if fallen_bodies.size()>=24:
-		fallen_body_art.erase(fallen_bodies.pop_front())
-	fallen_bodies.append(d)
+	if game.EnemyKind.demon_actor(d) or game._enemy_sprite(d) in ["bee_swarm","bat_swarm"]:return
+	if not fallen_bodies.has(d):fallen_bodies.append(d)
 
 func _final_body_art(d)->Dictionary:
 	if fallen_body_art.has(d):return fallen_body_art[d]
@@ -1534,7 +1534,7 @@ func _final_body_art(d)->Dictionary:
 	var pivot:Vector2
 	var scale_by:=6. if d.boss_one else 2.
 	if d.creature=="idol":
-		if d.idol_collapse.is_empty():return {}
+		if d.idol_collapse.is_empty():begin_idol_collapse(d)
 		var final:=IdolCollapse.frame(d.idol_collapse,1.)
 		texture=final.ink;region=Rect2(Vector2.ZERO,texture.get_size());pivot=Vector2(IdolCollapse.ANCHOR)
 	elif d.creature=="bandit" or Skeletons.modular(d):
@@ -1554,12 +1554,18 @@ func _final_body_art(d)->Dictionary:
 		var index:=(span.x+span.y-1)*8+heading
 		texture=sheet.texture;region=Rect2(sheet.atlas.get_meta("cells")[index]);pivot=sheet.atlas.get_meta("anchors")[index]
 	var result:Dictionary={"texture":texture,"region":region,"pivot":pivot,"scale":scale_by}
+	if fallen_body_art.size()>=FALLEN_ART_CACHE_LIMIT:fallen_body_art.erase(fallen_body_art.keys()[0])
 	fallen_body_art[d]=result
 	return result
 
 func _draw_final_body(d)->void:
 	var posed:=_final_body_art(d)
 	if posed.is_empty():return
+	var ink:=Color.WHITE
+	if game.EnemyKind.bleeds(d):ink.r=16.+float(d.wound_seed)*2.+.48
+	_draw_ground_body_art(d.pos,posed,ink,.08 if d.creature=="bandit" else .12)
+
+func _draw_ground_body_art(at:Vector2,posed:Dictionary,ink:Color,relief:float)->void:
 	var region:Rect2=posed.region
 	var pivot:Vector2=posed.pivot
 	var scale_by:float=posed.scale
@@ -1567,15 +1573,32 @@ func _draw_final_body(d)->void:
 	# frame. Ground-only material and no solid caster after the collapse.
 	# Projected masonry and living entities render above this decal.
 	var dest:=Rect2(Vector2(-pivot.x,-region.size.y),region.size)
-	var pose:=Transform2D(0.,Vector2.ONE*scale_by,0.,(d.pos+Vector2(0.,scale_by*(region.size.y-pivot.y))).snapped(Vector2(2,2)))
-	var ink:=Color.WHITE
-	if game.EnemyKind.bleeds(d):ink.r=16.+float(d.wound_seed)*2.+.48
+	var pose:=Transform2D(0.,Vector2.ONE*scale_by,0.,(at+Vector2(0.,scale_by*(region.size.y-pivot.y))).snapped(Vector2(2,2)))
 	draw_set_transform_matrix(pose)
 	draw_texture_rect_region(posed.texture,dest,region,ink)
 	draw_set_transform(Vector2.ZERO)
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,pose)
-	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,posed.texture.get_rid(),region,Color(.08 if d.creature=="bandit" else .12,0,.212))
+	RenderingServer.canvas_item_add_texture_rect_region(surface_canvas,dest,posed.texture.get_rid(),region,Color(relief,0,.212))
 	RenderingServer.canvas_item_add_set_transform(surface_canvas,Transform2D.IDENTITY)
+
+# Use the same detached rig and outfit as the real companion. A cache miss
+# is built only when the corpse is within view, not while loading a floor.
+func _final_follower_art(id:String,body:Dictionary)->Dictionary:
+	if follower_body_art.has(id):return follower_body_art[id]
+	var rig
+	match str(body.get("body","male")):
+		"female":rig=preload("res://female_studio_rig.gd").new()
+		"elder","elderly":rig=preload("res://elderly_studio_rig.gd").new()
+		"dog":rig=preload("res://expedition/dog_follower_rig.gd").new()
+		_:rig=preload("res://expedition/follower_visual_rig.gd").new()
+	rig.look.merge(body.look,true)
+	var final_frame:int=rig.frame_count("Fall")-1 if body.body=="dog" else MortalBlood.FRAMES-1
+	rig.render("Fall",final_frame,int(body.heading),0.)
+	var texture:=ImageTexture.create_from_image(rig.pixels)
+	var result:Dictionary={"texture":texture,"region":Rect2(Vector2.ZERO,texture.get_size()),"pivot":Vector2(rig.ANCHOR),"scale":2.}
+	if follower_body_art.size()>=FALLEN_ART_CACHE_LIMIT:follower_body_art.erase(follower_body_art.keys()[0])
+	follower_body_art[id]=result
+	return result
 
 # Prone bodies are real floor props, not enemy actors (no hitboxes,
 # combat tags, artificial walls or light emitters).
@@ -1715,7 +1738,15 @@ func _draw() -> void:
 		game.draw_descent_ground(self)
 	game.throwables.draw_ground(self,view)
 	for body in fallen_bodies:
-		if body.mode=="dead" and body.timer<=0. and view.grow(180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):_draw_final_body(body)
+		if body.mode=="dead" and body.timer<=0. and view.grow(600. if body.boss_one else 180.).has_point(body.pos) and (not radial or game.in_sight(body.pos)):_draw_final_body(body)
+	if game.has_method("remember_fallen_follower"):
+		for id:String in game.floor_state.follower_bodies:
+			var body:Dictionary=game.floor_state.follower_bodies[id]
+			var at:Vector2=body.position
+			if not view.grow(180.).has_point(at) or (radial and not game.in_sight(at)):continue
+			var actor=game.follower_party.find_actor(id) if game.follower_party!=null else null
+			if actor!=null and (actor.alive() or actor.death_remaining>0.):continue
+			_draw_ground_body_art(at,_final_follower_art(id,body),Color.WHITE,.08)
 	game.throwables.draw_fire(self,view)
 	if game.has_method("draw_floor_path"):
 		for prop: Array in game.visible_props(view):

@@ -342,13 +342,14 @@ func run_test()->void:
 	# Prior saves did not track corpse opened IDs. Remove it as well;
 	# migration must not grant any retroactive loot.
 	saved.floors[0].opened.erase(id)
+	for key in ["wound_seed","death_order","recoil_facing"]:saved.floors[0].enemies[source.id].erase(key)
 	check(demo.store.save_run(saved)==OK,"Created isolated legacy-style save")
 	demo._resume_slot(1)
 	await process_frame
 	stage=demo.stage
 	_freeze(stage)
 	var migrated:Dictionary=stage.floor_state.corpses[id]
-	check(migrated.loot.is_empty() and migrated.position==old.position and not stage.actor_by_id.has(source.id) and stage.painting.chunks.is_empty(),"Legacy dead enemy receives loot-only record, no retroactive reward or fresh burst")
+	check(migrated.loot.is_empty() and migrated.position==old.position and not stage.actor_by_id.has(source.id) and stage.painting.chunks.is_empty() and stage.painting.fallen_bodies.any(func(d):return d.mode=="dead" and d.timer==0. and d.pos==old.position),"Legacy dead enemy gains native final body and empty loot record, no retroactive reward or fresh burst")
 	# Restore the original exact valid save for fresh-process check.
 	saved.floors[0].corpses[id]=old
 	saved.floors[0].opened[id]=true
