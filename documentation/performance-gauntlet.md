@@ -432,3 +432,35 @@ redraw, then releases textures on next draw. Actual corpse 63, crowded
 corpse 12, gore 396, follower 52, dungeon flight 29, Aetherial 12 and
 horse equipment 44 all pass. No frame-rate claim, new art, save schema,
 loot, light or AI change.
+
+
+## December 28 follow-up — checkpoint work and settlement candidates
+
+The production checkpoint trace confirmed avoidable work even though the
+full preceding regression run was green: World autosave repacked one
+entire last-depth mark array (now zero); Calm encounter exit committed
+three times (now two, with the old departure disk failure gate and the
+destination retry on error); an adversarial real burning-vessel sword
+strike with a nearby reachable fixture committed twice (now one, after all
+damage, wear, ignition and collision work). A new empty slot or the slot
+picker also no longer retains the previous mark cache. The existing
+12-second save cadence, packed format, full atomic replacement and
+native visual output remain intact; details and the actual heavy-ledger
+measurements are in [floor performance](floor-performance.md).
+Focused audit: 26/26 headless, 27/27 actual Compatibility with full
+native pigment/material/lit equality under an extra redundant
+checkpoint. Existing store, exit/pause, independent flask ignition and
+dungeon fixture runtime audits passed 24, 35, 17 and 27 checks,
+respectively.
+
+A same-capacity LRU replacement for the existing settlement actor-pose
+FIFO was evaluated on an actual seeded 35-resident Town over 3,600
+frames per trial. Two paired FIFO/LRU samples built 2,806→2,695 and
+2,797→2,799 poses; p95 frame CPU 10.386→8.532 and 7.848→7.041 ms; total
+13.305→12.007 and 10.054→9.671 s. Because the existing wall-clock
+pose-build budget allows simulation trajectories to diverge and the
+repeat did not reduce builds, those timings do not establish an exact
+reliable improvement: the candidate was rejected and reverted. The
+stationary shop-label layout measured median 11.7 µs, p95 20.1 µs; no
+meaningful optimization was justified there. No settlement presentation
+or cache policy changed in this pass.

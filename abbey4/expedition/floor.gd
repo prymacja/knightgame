@@ -1908,7 +1908,7 @@ func light_fixture(fixture: Dictionary) -> void:
 func _flask_reaches(patch:Dictionary,ground:Vector2)->bool:
 	return throwables.contains(patch,ground) and throwables.first_wall(patch.position,ground)==Vector2.INF
 
-func ignite_flask_fixtures(patch:Dictionary)->void:
+func ignite_flask_fixtures(patch:Dictionary,checkpoint_now:=true)->void:
 	if is_wilderness():return
 	var changed:=false
 	for fixture:Dictionary in plan.fixtures:
@@ -1932,8 +1932,9 @@ func ignite_flask_fixtures(patch:Dictionary)->void:
 		_sync_fixtures()
 		# The spent airborne unit has already been removed and the clipped
 		# patch appended, so all newly lit fixtures and the zone persist
-		# atomically in the ordinary expedition checkpoint.
-		expedition.checkpoint()
+		# atomically in the ordinary expedition checkpoint. A broken
+		# prop instead commits the same state after completing its strike.
+		if checkpoint_now:expedition.checkpoint()
 
 func _sync_fixtures() -> void:
 	var lamps := PackedVector4Array()

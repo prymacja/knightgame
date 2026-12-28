@@ -926,6 +926,11 @@
       "args": [], "expected": ["Outdoor combat night audit: 13 checks, failures 0"], "timeout_seconds": 300
     },
     {
+      "script": "checkpoint_work_test.gd", "gpu_only": false,
+      "reason": "Actual atomic write/packing counts for World autosave and Ctrl exit, real chained flame-vessel strike transaction and failure-safe reload, historical cache ownership and exact native framebuffer parity.",
+      "args": ["--preview"], "expected": ["Checkpoint work audit: 27 checks, 0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "encounter_exit_pause_test.gd", "gpu_only": false,
       "reason": "Actual encounter exit confirmation, alert and calm restrictions, input remaps, pause/focus audio stream flags and rollback, world movement.",
       "args": ["--preview"], "expected": ["Encounter exit and ambient pause audit: 35 checks, 0 failures"], "timeout_seconds": 240

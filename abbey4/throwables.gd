@@ -252,7 +252,9 @@ func _shatter(id:String,center:Vector2,broken_fixture:=false)->void:
 	zones.append(patch)
 	impacts.append({"id":id,"position":center,"age":0.,"seed":patch.seed})
 	_build_patch(patch)
-	_ignite_fixtures_once(patch)
+	# A broken fixture is part of the surrounding prop-destruction
+	# transaction, whose commit also includes weapon wear/collision.
+	_ignite_fixtures_once(patch,not broken_fixture)
 	if is_instance_valid(game.painting):game.painting.queue_redraw()
 
 # Instantaneous game damage, clipped by the very same physical wall test as
@@ -294,10 +296,10 @@ func _explode(center:Vector2)->void:
 	if game.flow!=null and game.flow.has_method("checkpoint") and game.has_method("snapshot"):game.flow.checkpoint()
 	if is_instance_valid(game.painting):game.painting.queue_redraw()
 
-func _ignite_fixtures_once(patch:Dictionary)->void:
+func _ignite_fixtures_once(patch:Dictionary,checkpoint_now:=true)->void:
 	if patch.id!="flame_flask" or fixture_checks.has(patch.seed):return
 	fixture_checks[patch.seed]=true
-	if game.has_method("ignite_flask_fixtures"):game.ignite_flask_fixtures(patch)
+	if game.has_method("ignite_flask_fixtures"):game.ignite_flask_fixtures(patch,checkpoint_now)
 
 func _mask_allows(center:Vector2,p:Vector2)->bool:
 	return first_wall(center,p)==Vector2.INF

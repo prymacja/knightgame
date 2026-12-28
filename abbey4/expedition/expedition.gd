@@ -187,6 +187,7 @@ func _show_slots(show_menu:=true) -> void:
 	status = ""
 	_clear_stage()
 	run = {}
+	store.clear_packed_floor_marks()
 	Roster.release_offers(hire_offers)
 	hire_offers.clear()
 	dog_hire_offer.clear()
@@ -438,7 +439,7 @@ func _clear_stage() -> void:
 		stage.queue_free()
 		stage = null
 
-func _open_surface(location: String, position := Vector2.INF, from_monastery := false, restore_parked:=false) -> void:
+func _open_surface(location: String, position := Vector2.INF, from_monastery := false, restore_parked:=false, save_arrival:=true) -> void:
 	# Migrate old standalone Armorer saves and admin jumps to the same
 	# in-town modal used by the Provisioner. Normal entry keeps this town.
 	if TownShops.LABELS.has(location):
@@ -509,7 +510,7 @@ func _open_surface(location: String, position := Vector2.INF, from_monastery := 
 	run.location = location
 	add_child(travel)
 	_update_hud()
-	checkpoint()
+	if save_arrival:checkpoint()
 
 # Only first physical contact changes the run. The ordinary checkpoint
 # is deferred until the accepted movement step has updated map position.
@@ -1117,12 +1118,16 @@ func _leave_wilderness()->void:
 	var previous_zoom:int=int(encounter.get("return_zoom",1))
 	var previous_facing:Vector2=encounter.approach
 	run.erase("encounter")
-	_open_surface("world",return_at)
+	# The departure checkpoint above is the failure gate. Finish the
+	# entire arrival (including the live camera) before committing World
+	# once; zoom/facing are not serialized into the run. Retain the old
+	# second attempt only if the destination write actually fails.
+	_open_surface("world",return_at,false,false,false)
 	if stage is World:
 		stage.zoom=clampi(previous_zoom,1,3)
 		stage.facing=previous_facing
 		stage._update_camera()
-		checkpoint()
+	if not checkpoint():checkpoint()
 
 # Direct Navigation/legacy shop resume builds a real town, then moves
 # to the current authored approach marker rather than an obsolete coordinate.

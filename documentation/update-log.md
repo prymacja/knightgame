@@ -2,6 +2,11 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T23:46:50+01:00 — Eliminate repeated checkpoint work and retired packed floor arrays
+
+- `abbey4/expedition/{expedition,floor,run_store}.gd`, `abbey4/throwables.gd`: actual Ctrl exit preserves the departure write and commits the restored World once (retry on failure only); lit vessel-triggered ignition commits with the completed strike rather than prematurely; historical marks reuse their packing in all surface/encounter modes, and slot picker, new run or floor removal release old cache references. Native save format and render path unchanged.
+- `abbey4/tools/checkpoint_work_test.gd`, `tools/test_inventory.json`: actual heavy-run baseline reproduced four failures, corrected focused 26/26 headless and 27/27 Compatibility; real World packing 1→0, encounter writes 3→2, adversarial vessel write count 2→1, precise failure and reload state; full native pigment/material/lit bytes identical across redundant checkpoint. Related store 24, exit 35, fixture ignition 17 and light furniture runtime 27 headless checks passed. Documented timings and rejected settlement LRU candidate; no physical GPU or full CI result claimed.
+
 ## 2026-12-28T23:45:41+01:00 — New expedition mock mission prologue
 
 - `abbey4/expedition/{expedition,intro_cutscene}.gd`: accepted fresh Character Creator now opens a three-page provisional mission dialogue over the existing native castle gate, with a brief settling shot and standard Continue/Depart, Skip or Escape. Freeze game time, HUD and gameplay input. Both paths spawn in the safe northern castle forecourt; initial save already carries that intended world coordinate and layout version, so interruption and existing slot resume are safe. Ordinary travel and direct developer bootstraps do not change.

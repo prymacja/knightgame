@@ -61,6 +61,11 @@ const RUN_MAGIC := 0x4B475231
 # Cache immutable historical-floor arrays only for real checkpoint callers.
 # Direct callers default to uncached packing and retain arbitrary edits.
 var packed_floor_marks:Dictionary={}
+var packed_floor_run_id:Variant=null
+
+func clear_packed_floor_marks()->void:
+	packed_floor_marks.clear()
+	packed_floor_run_id=null
 
 func _packed_marks(marks:Array)->Dictionary:
 	var rects:=PackedVector4Array()
@@ -82,15 +87,26 @@ func _pack_run(data:Dictionary,cache_historical:bool)->Dictionary:
 	var result:=data.duplicate()
 	var floors:Dictionary=data.get("floors",{}).duplicate()
 	result["floors"]=floors
-	# Different slots/runs or direct callers cannot inherit another run's cache.
-	if not cache_historical: packed_floor_marks.clear()
+	# A store survives the slot picker. Drop references even if the new
+	# run has no floors, or a previously cached floor no longer exists.
+	if not cache_historical or packed_floor_run_id!=data.get("id"):
+		clear_packed_floor_marks()
+	packed_floor_run_id=data.get("id") if cache_historical else null
+	for depth in packed_floor_marks.keys():
+		if not floors.has(depth) or not floors[depth].get("marks") is Array:packed_floor_marks.erase(depth)
+	# Last visited depth stays in the run while walking on the surface
+	# or fighting outside. Those modes snapshot no dungeon marks: all
+	# dungeon arrays are historical. Unknown/legacy modes keep the old
+	# conservative active-depth policy. A floor snapshot creates a new
+	# marks array, so the existing identity guard handles departure.
+	var active_depth:Variant=null if data.get("location") in ["world","town","village","monastery","encounter"] else data.depth
 	for depth in floors:
 		var original:Dictionary=floors[depth]
 		if not original.get("marks") is Array: continue
 		var marks:Array=original.marks
 		var cache:Dictionary=packed_floor_marks.get(depth,{})
 		var packed:Dictionary={}
-		if cache_historical and depth!=data.depth and cache.get("id")==data.id and is_same(cache.get("source"),marks):
+		if cache_historical and depth!=active_depth and cache.get("id")==data.id and is_same(cache.get("source"),marks):
 			packed=cache.packed
 		else:
 			packed=_packed_marks(marks)

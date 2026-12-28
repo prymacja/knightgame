@@ -47,3 +47,51 @@ The unchanged eight-floor packed synchronous save was 1.56 ms warm in this test,
 Actual Compatibility startup on this checkout, isolated cold then warm Mesa software-renderer cache: first title 2.988 / 1.471 s from process start; first dungeon request stage 13.400 / 1.600 s. Both complete 12/12 real launcher→Play→Creator→Town→Studio→Dungeon checks. Headless first title 1.044 s and dungeon request stage 1.009 s. The cold-render penalty is still largely a first-use dungeon issue rather than title startup. Windows-specific Play.cmd execution and hardware/antivirus timings are not available in this cloud environment. No renderer or launcher changes in this follow-up.
 
 The December 27 full-floor audit now compares every sampled grid cell to the unchanged full-solver oracle, requires exact live radii [13,10,58,18] on the authored Boss-1, and separately checks the former west-wall failure band for physical clearance from all actual walls, rocks and prop boxes, plus the raw arena spawn grid cell. Headless floor persistence 52/52, actual Boss-1 79/79 headless; ordinary Basilisk 49/49, floor loading and stone stairways (824/824) passed. This correction moves the required large-radius grid work to entry instead of deferring it to the first obstructed boss steering step; no claim of faster warm stage entry is made.
+
+
+## December 28 follow-up — checkpoint work and historical-cache ownership
+
+A resumed run can retain thousands of ground marks on previously explored
+floors. Those arrays are immutable during World, town, village, monastery
+approach and wilderness combat; the remembered dungeon depth is not an
+active dungeon in those modes. The checkpoint packer now reuses the already
+packed marks for **all** of those historical floors. Actual dungeon
+snapshots still repack the active floor even when the previous array
+identity matched. Replaced arrays still invalidate their own entry, and
+changing run ID, removing a floor, or returning to the slot picker drops
+the obsolete cache's strong references. Unknown/legacy save locations
+retain their original conservative active-depth policy. The native format,
+full transaction, flush, rename and periodic 12-second checkpoint remain
+unchanged.
+
+The actual Calm encounter Ctrl → Exit to Map path previously wrote the
+whole run three times: encounter preflight, World arrival, and World again
+after restoring live zoom/facing. Both destination writes contained the
+same authoritative saved data. The departure failure gate now remains
+exactly where it was, with one final destination checkpoint after the
+restored camera; a failed destination write alone retains the old retry.
+Destroying a burning vessel previously could trigger an inner permanent
+fixture-ignition checkpoint before the strike had finished weapon wear
+and collision updates. Only a vessel-spawned flame delegates that same
+checkpoint to its surrounding destruction/strike; independent fire flasks
+still commit their newly lit fixtures immediately. Native level generation
+normally spaces fixture centers outside an ordinary flame patch; the
+regression deliberately arranges a physically reachable existing fixture
+within the real spill mask to exercise the adverse chain reaction.
+
+`checkpoint_work_test.gd` measures actual on-disk write calls and
+packing calls instead of gating noisy total wall-clock times. On baseline
+`6ae5323`, an actual World autosave with eight 4,300-mark ledgers packed one
+historical array unnecessarily; optimized zero. The actual picker/Calm
+exit used three writes and three packings; optimized two writes and zero
+packings. The adversarial physical sword strike used two writes and two
+active-floor packs; optimized one atomic write and one pack. The first
+headless timing sample (software development environment) reported
+1.785→1.057 ms World write, total destination/departure store time
+5.271→3.308 ms, and compound-strike store time 4.514→3.783 ms. Later
+samples varied with concurrent workload; no total frame-rate or physical
+GPU speedup is inferred. The reliable evidence is eliminated work and
+exact save data. A real blocked preflight preserves the frozen encounter
+and its previously committed slot; the resumed floor retains the exact
+broken fixture, neighbor ignition, weapon wear and flame zones. The
+ordinary save/cache and fixture regression suites also remain in force.
