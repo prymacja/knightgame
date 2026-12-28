@@ -6,6 +6,8 @@ import json,struct,sys
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parent
+kind=sys.argv[2] if len(sys.argv)>2 else 'dragon'
+assert kind in ('dragon','drake')
 raw=Path(sys.argv[1]).read_bytes();offset=0;tiles=[];bounds=[]
 for i in range(12):
     n=struct.unpack_from('<I',raw,offset)[0];offset+=4
@@ -22,7 +24,7 @@ for i in range(12):
     bounds.append([int(low[1]*4-96),int(low[0]*4-96),int(low[2]*4-16),int(high[1]*4-96),int(high[0]*4-96),int(high[2]*4-16)])
     tiles.append(np.packbits(occupied,axis=2,bitorder='little').tobytes())
 assert offset==len(raw)
-(ROOT/'creature_tiles/dragon_fall.bin').write_bytes(b''.join(tiles))
-(ROOT/'creature_tiles/dragon_fall.json').write_text(json.dumps({'grid':48,'cell':4,'zmin':-16,'count':12,'bounds':bounds},indent=2))
-(ROOT/'dragon_fall_manifest.json').write_text(json.dumps([{'id':'dragon_fall','tiles':'creature_tiles/dragon_fall.bin','bounds':'creature_tiles/dragon_fall.json'}],indent=2)+'\n')
-print('Dragon Fall casters',bounds[0],bounds[-1])
+(ROOT/f'creature_tiles/{kind}_fall.bin').write_bytes(b''.join(tiles))
+(ROOT/f'creature_tiles/{kind}_fall.json').write_text(json.dumps({'grid':48,'cell':4,'zmin':-16,'count':12,'bounds':bounds},indent=2))
+(ROOT/f'{kind}_fall_manifest.json').write_text(json.dumps([{'id':f'{kind}_fall','tiles':f'creature_tiles/{kind}_fall.bin','bounds':f'creature_tiles/{kind}_fall.json'}],indent=2)+'\n')
+print(kind,'Fall casters',bounds[0],bounds[-1])

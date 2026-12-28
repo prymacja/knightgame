@@ -43,5 +43,10 @@
     "id": "giant_toad",
     "tiles": "../beasts/giant_toad_shadow.bin",
     "bounds": "../beasts/giant_toad_shadow.json"
+  },
+  {
+    "id": "drake_fall",
+    "tiles": "creature_tiles/drake_fall.bin",
+    "bounds": "creature_tiles/drake_fall.json"
   }
 ]

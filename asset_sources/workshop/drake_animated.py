@@ -7,6 +7,7 @@ workshop file plus the color, view-normal/gloss atlas and matching Godot resourc
 import bpy as b, numpy as np, math, sys, struct, zlib
 PALETTE_ONLY="--palette-only" in sys.argv
 SHADOW_ONLY='--shadow-only' in sys.argv
+FALL_ONLY='--fall-only' in sys.argv
 from mathutils import Vector, Matrix, Quaternion
 from pathlib import Path
 from math import sin,cos,pi,tau,sqrt
@@ -62,7 +63,12 @@ def split(source,name,start,end,piv):
     swatches=np.array([colors[t.polygon_index][:3] for t in mesh.loop_triangles],dtype=np.float32)**(1/2.2)
     parts[name]=(ob,p,np.array([tuple(q-p) for q in verts],dtype=np.float32),triangles,swatches)
 def whole(source,name,piv):split(source,name,0,len(original[source].data.vertices),piv)
-whole('Drake','Body',(0,0,1.05))
+# The torso primitive, neck tubes and dorsal spine rods share the
+# original vertex ranges. Separating them allows the neck to slacken
+# in defeat, but all live poses retain the exact common body transform.
+split('Drake','Body',0,40,(0,0,1.05))
+split('Drake','Neck',40,64,(0,-.35,1.05))
+split('Drake','Spines',64,len(original['Drake'].data.vertices),(0,0,1.05))
 split('Mask','Head',0,52,(0,-.66,1.7))
 split('Mask','Face',64,len(original['Mask'].data.vertices),(0,-.66,1.7))
 split('Mask','Jaw',52,64,(0,-.85,1.61))
@@ -137,21 +143,24 @@ def pose(clip,index):
     snap=hump(.36,.55,.57,.89,t) if clip=='Strike' else 0
     mouth=hump(.15,.43,.48,.66,t) if clip=='Strike' else .035*(1+sin(phase)) if idle else 0
     recoil=hump(0,.23,.27,1,t) if clip=='Recoil' else 0
-    death=smooth(0,1,t) if clip=='Fall' else 0
+    death=[0,.18,.46,.78,1.,1.,1.,1.,1.,1.,1.,1.][index] if clip=='Fall' else 0
+    roll=[0.,0.,.04,.14,.36,.63,.88,1.03,1.,1.,1.,1.][index] if clip=='Fall' else 0
+    if clip=='Fall' and index==0:return pose('Idle',0)
     sway=.024*sin(phase) if idle or walk else 0
-    body_shift=v((sway,-.32*snap+.13*wind+.15*recoil,.045*sin(phase*2)**2*walk-.10*wind+.06*snap))
+    body_shift=v((sway,-.32*snap+.13*wind+.15*recoil,.045*sin(phase*2)**2*walk-.10*wind+.06*snap-.45*death))
     body_pitch=.12*wind-.23*snap+.18*recoil
     body=T(body_shift)@around((0,0,1.05),R('X',body_pitch))
-    fall=around((0,0,.62),R('Y',-1.42*death))
-    fall=T((0,0,-.32*death))@fall
-    frames={'Body':body}
-    head=body@around((0,-.66,1.7),R('X',.18*wind-.25*snap+.2*recoil+.03*sin(phase)*idle))
+    fall=around((0,0,1.05-.45*death),R('Y',-2.10*roll))
+    fall=T((-.12*roll,0,0))@fall
+    neck=body@around((0,-.35,1.05),R('X',1.10*death))
+    frames={'Body':body,'Neck':neck,'Spines':body}
+    head=neck@around((0,-.66,1.7),R('X',.18*wind-.25*snap+.2*recoil+.03*sin(phase)*idle+.35*death))
     head=T((0,-.14*snap+.06*wind,.05*wind))@head
     frames['Head']=head;frames['Face']=head
-    frames['Jaw']=head@around((0,-.85,1.61),R('X',.57*mouth+.20*death))
+    frames['Jaw']=head@around((0,-.85,1.61),R('X',.57*mouth+.35*death))
     tail_transform=body
     for i,p in enumerate([(0,.45,1),(.1,1.1,.6),(.6,1.58,.29),(1.2,1.65,.18)]):
-        angle=.075*sin(phase-i*.85)*float(walk or idle)-.12*wind+.16*snap
+        angle=.075*sin(phase-i*.85)*float(walk or idle)-.12*wind+.16*snap+.30*death
         tail_transform=tail_transform@around(p,R('Z',angle)@R('X',.035*sin(phase-i*.5)*float(walk or idle)))
         frames[f'Tail{i}']=tail_transform
     for s,label in [(-1,'R'),(1,'L')]:
@@ -174,8 +183,12 @@ def pose(clip,index):
             new_foot=foot+v((.035*s*wind,step+push,lift))
             new_knee=knee+.53*(new_shoulder-shoulder)+.47*(new_foot-foot)
             if death:
-                new_foot=foot+v((.16*s*death,.13*death*(1 if j else -1),.18*death))
-                new_knee=knee+v((.18*s*death,0,.10*death))
+                # Withers sink first, the forelegs fold and slide inward.
+                # Once the body rolls, the exposed paws lie beside it,
+                # not beneath it as in a stiff standing side rotation.
+                fold=death*(1. if j==0 else .82)
+                new_foot=foot+v((-.16*s*fold, (.30 if j==0 else -.28)*fold, .06*fold-.34*roll))
+                new_knee=knee+v((-.16*s*fold, (.22 if j==0 else -.20)*fold,-.22*fold))
             tag=label+str(j)
             frames['Upper'+tag]=segment(shoulder,knee,new_shoulder,new_knee)
             frames['Shin'+tag]=segment(knee,foot,new_knee,new_foot)
@@ -298,7 +311,7 @@ for clip,count in CLIPS.items():
 scene.timeline_markers.new('Strike Contact',frame=1+CLIPS['Idle']+CLIPS['Walk']+16)
 scene.frame_set(1)
 b.context.preferences.filepaths.save_version=0
-if not PALETTE_ONLY and not SHADOW_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'),compress=True)
+if not PALETTE_ONLY and not SHADOW_ONLY and not FALL_ONLY:b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake Animated.blend'),compress=True)
 if SHADOW_ONLY:
     # The same exact geometry/morph as the native image rasterizer, in
     # canonical east-facing world coordinates. 4-byte vertex count then
@@ -318,6 +331,58 @@ if SHADOW_ONLY:
             vertices=np.concatenate(pieces).astype('<f4')
             stream.write(struct.pack('<I',len(vertices)));stream.write(vertices.tobytes())
     print('SHADOW STREAM',output,flush=True);sys.exit(0)
+if FALL_ONLY:
+    # The 66 accepted live phases never leave their original rects. Only
+    # replace the existing 96 Fall cells, using the identical native
+    # raster and material planes and actual evaluated geometry.
+    from PIL import Image
+    import re,json
+    stem=ART/'drake_turn'
+    metadata=stem.with_suffix('.tres').read_text()
+    boxes=[tuple(map(int,m)) for m in re.findall(r'Rect2i\((\d+), (\d+), (\d+), (\d+)\)',metadata)]
+    pivots=list(map(int,re.search(r'metadata/anchors = PackedVector2Array\(([^\n]+)\)',metadata)[1].split(', ')))
+    start=66;assert len(boxes)==78*8
+    pages=[np.array(Image.open(str(stem)+s+'.png').convert('RGBA')) for s in ('','_spec','_palette')]
+    for x,y,w,h in boxes[start*8:]:
+        for page in pages:page[y:y+h,x:x+w]=0
+    live_h=max(y+h for x,y,w,h in boxes[:start*8]);width=pages[0].shape[1]
+    base_h=live_h+2
+    pages=[np.pad(page[:base_h],((0,max(0,base_h-page.shape[0])+1600),(0,0),(0,0))) for page in pages]
+    row_x,row_y,row_height=1,base_h,0
+    shadow=Path(sys.argv[sys.argv.index('--fall-only')+1])
+    rot=np.array(R('Z',pi*.5),dtype=np.float32)[:3,:3]
+    with shadow.open('wb') as stream:
+        for f in range(12):
+            frame=start+f;scene.frame_set(frame+1)
+            mats={name:ob.matrix_world.copy() for name,(ob,*_) in parts.items()}
+            fold=fold_values[frame]
+            geometry=[]
+            for name,(ob,p,points,tri,swatch) in parts.items():
+                mat=np.array(mats[name],dtype=np.float32)
+                points=points+(wing_folded[name]-points)*fold if name in wing_folded else points
+                world=(points@mat[:3,:3].T+mat[:3,3])@rot.T
+                world[:,1]*=-1
+                geometry.append(world[tri].reshape(-1,3)*32.)
+            vertices=np.concatenate(geometry).astype('<f4');stream.write(struct.pack('<I',len(vertices)));stream.write(vertices.tobytes())
+            for heading in range(8):
+                c,m,p,anchor=render(mats,heading,fold)
+                if f==0:
+                    x,y,w,h=boxes[heading]
+                    c,m,p=(page[y:y+h,x:x+w].copy() for page in pages)
+                    anchor=pivots[heading*2:heading*2+2]
+                h,w,_=c.shape
+                if row_x+w+1>width:row_x=1;row_y+=row_height+2;row_height=0
+                for page,image in zip(pages,(c,m,p)):page[row_y:row_y+h,row_x:row_x+w]=image
+                k=frame*8+heading;boxes[k]=(row_x,row_y,w,h);pivots[k*2:k*2+2]=anchor
+                row_x+=w+2;row_height=max(row_height,h)
+            print('Drake fall frame',f,flush=True)
+    for page,name in zip(pages,('','_spec','_palette')):png(Path(str(stem)+name+'.png'),page[:row_y+row_height+2])
+    metadata=re.sub(r'metadata/cells = [^\n]+','metadata/cells = Array[Rect2i](['+', '.join('Rect2i(%d, %d, %d, %d)'%box for box in boxes)+'])',metadata)
+    metadata=re.sub(r'metadata/anchors = [^\n]+','metadata/anchors = PackedVector2Array('+', '.join(map(str,pivots))+')',metadata)
+    stem.with_suffix('.tres').write_text(metadata)
+    b.ops.wm.save_as_mainfile(filepath=str(WORK/'Drake-fall.blend'),compress=True)
+    print('Drake Fall-only bake: 96 cells, exact 66 original live frames retained',flush=True)
+    sys.exit(0)
 # Evaluate Blender's saved keyframes for actual bake, not separate pose math.
 # The editor transforms reproduce the bake and make all parts editable.
 sheets=[np.zeros((4096,2048,4),np.uint8) for _ in range(3)]

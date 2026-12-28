@@ -4,7 +4,7 @@ extends SceneTree
 const Rig=preload("res://enemy_studio_rig.gd")
 const DATA=preload("res://art/enemy_shadow_voxels.res")
 const FAMILIES:=["hare","doe","stag","crow","tranes","killer_hare","wolf","dog","bear","boar","giant_rat","giant_toad","giant_snake","king_cobra","two_legged_snake","winged_snake","drake","basilisk","dragon"]
-const NEW:=["hare","doe","stag","crow","dragon"]
+const NEW:=["hare","doe","stag","crow","dragon","drake"]
 var tests:=0
 var failures:=0
 func _initialize()->void:run.call_deferred()

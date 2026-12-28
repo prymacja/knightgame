@@ -1,0 +1,7 @@
+[
+  {
+    "id": "drake_fall",
+    "tiles": "creature_tiles/drake_fall.bin",
+    "bounds": "creature_tiles/drake_fall.json"
+  }
+]

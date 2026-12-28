@@ -37,7 +37,7 @@ func _initialize()->void:
 	check(valid,"All 624 tightly cropped nonempty native cells have integer ground pivots and identical binary pigment/material coverage")
 	# Shared neutral keyframes at clip boundaries are deliberate; verify
 	# each heading animates instead of requiring duplicate neutral art to differ.
-	var minimum:Dictionary={"Idle":8,"Walk":14,"Strike":21,"Recoil":5,"Fall":10}
+	var minimum:Dictionary={"Idle":8,"Walk":14,"Strike":21,"Recoil":5,"Fall":9}
 	var distinct_ok:=true
 	for clip in clips:
 		var span:Vector2i=clips[clip]
@@ -50,7 +50,12 @@ func _initialize()->void:
 			min_unique=mini(min_unique,variants.size())
 		distinct_ok=distinct_ok and min_unique>=int(minimum[clip])
 		print("Distinct native ",clip," poses per heading: at least ",min_unique," / ",span.y)
-	check(distinct_ok,"Each heading animates all five distinct action types; neutral boundary frames may repeat")
+	check(distinct_ok,"Each heading animates all five distinct action types; neutral boundaries and the held grounded Fall may repeat")
+	var settled:=true
+	for h in range(8):
+		var last_cell:=art.get_region(cells[(66+11)*8+h])
+		settled=settled and last_cell.get_data()==art.get_region(cells[(66+10)*8+h]).get_data() and last_cell.get_data()!=art.get_region(cells[h]).get_data()
+	check(settled,"The final Drake Fall pose holds its distinct grounded silhouette instead of resetting to Idle")
 	var idle_e:Rect2i=cells[0]
 	var wind_e:Rect2i=cells[(28+10)*8]
 	var contact_e:Rect2i=cells[(28+16)*8]

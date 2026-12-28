@@ -1200,7 +1200,7 @@ func _bind_actor_shadows() -> void:
 			poses[i]=-1
 		else:
 			var info:Dictionary=painting.enemy_shadow_pose(d)
-			if kind in ["hare","doe","stag","crow","dragon"] and d.mode=="dead" and not info.is_empty() and models.has(kind+"_fall"):
+			if kind in ["hare","doe","stag","crow","dragon","drake"] and d.mode=="dead" and not info.is_empty() and models.has(kind+"_fall"):
 				var atlas:Resource=painting.ATLAS if kind=="dragon" else painting._creature_atlas(kind)
 				info.frame-=int(atlas.get_meta("clips").Fall.x)
 				kind+="_fall"
