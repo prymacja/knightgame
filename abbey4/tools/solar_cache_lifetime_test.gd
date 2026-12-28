@@ -28,6 +28,11 @@ func run()->void:
 	demo.run.minutes=720.;demo._enter_wilderness(data,"entry")
 	var stage=demo.stage;stage.set_process(false);stage.set_physics_process(false);await frames()
 	stage.player=stage.plan.bounds.get_center();stage.direction=Vector2.RIGHT;stage.mouse_in_window=false;stage.clock=2.;stage.settings.distance=16.;stage.zoom_distance=-1.;stage._set_distance(1.)
+	# The HUD marker has its own process clock inside the lit viewport.
+	# Keep it fully visible and fixed for full-buffer comparisons.
+	stage.hud.set_process(false)
+	stage.hud.sword_alpha=1.;stage.hud.guard_alpha=0.;stage.hud.reticle.modulate.a=0.
+	stage.hud.markers.queue_redraw();stage.hud.reticle.queue_redraw()
 	# One actual foe in camera, real atlas pose, plus hero and authored
 	# scenery/tree shadows. No mutation between the paired renders.
 	var d=stage.enemies[0];d.pos=stage.player+Vector2(-80.,30.);d.mode="idle";d.velocity=Vector2.ZERO

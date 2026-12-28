@@ -77,6 +77,11 @@ func run()->void:
 		# owner before the next CanvasItem draw; raw material RID must
 		# remain usable until the command list is explicitly replaced.
 		g.enemies.clear();g.player=g.plan.entry;g._process(0.)
+		# The HUD marker has its own process clock inside the lit viewport.
+		# Keep it fully visible and fixed for full-buffer comparisons.
+		g.hud.set_process(false)
+		g.hud.sword_alpha=1.;g.hud.guard_alpha=0.;g.hud.reticle.modulate.a=0.
+		g.hud.markers.queue_redraw();g.hud.reticle.queue_redraw()
 		var d=make_actor(g,"bandit",g.player+Vector2(12.,0.),37);g.enemies.append(d)
 		g._process(0.);await frames()
 		var refs:Array=[weakref(d.bandit_rig.art),weakref(d.bandit_rig.spec)]

@@ -2,6 +2,10 @@
 
 Record each change here before committing and pushing. Use an ISO 8601 timestamp with its time zone. List affected paths and summarize the change. Add newest entries first.
 
+## 2026-12-28T15:01:55+01:00 — Freeze independent reticle clock in full-buffer parity fixtures
+
+- `abbey4/tools/{corpse_art_cache_test,solar_cache_lifetime_test,retired_actor_art_test}.gd`: reproduced prior Compatibility CI failure using exact fixed-60-FPS flags. Raw pigment/material unchanged; the lit buffer differed only in 36 aim reticle pixels (7×7 box) because HUD fade ran on its own process clock. Freeze the visible marker at fixed alpha; no masked pixels or relaxed assertions. Two exact CI-flag iterations pass corpse 12/12, solar 10/10, retired art 15/15 and combat lifetime 23/23. No game code or rendering change.
+
 ## 2026-12-28T14:54:50+01:00 — Retire unused enemy and follower art without losing corpse poses
 
 - `abbey4/{abbey,painting}.gd`, `expedition/{floor,follower_party}.gd`: release unused contact rigs immediately and terminal offscreen appearance/Idol intermediate frames, escaped actor rigs, skip dead roster builds until actually reactivated. Current paired draw commands pin actor and horse textures until replaced. `tools/retired_actor_art_test.gd`: 12/12 headless and 15/15 real Compatibility (eight reproduced baseline failures), exact native final pixels and submitted-buffer lifetime. Actual corpse, gore, crowded corpse, follower, dungeon flight, Aetherial and horse equipment regressions pass. Docs and inventory updated.

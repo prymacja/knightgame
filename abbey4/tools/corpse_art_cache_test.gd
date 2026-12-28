@@ -33,6 +33,11 @@ func run()->void:
 	var g=current_scene.active
 	g.set_process(false);g.set_physics_process(false);g.resume_game();g.enemies.clear();g.phase=g.Phase.FIGHT;g.mouse_in_window=false
 	g.player=Vector2(824,328);g.settings.global_light=.8;g.settings.distance=16.;g.zoom_distance=-1.;g._set_distance(1.)
+	# The HUD marker has its own process clock inside the lit viewport.
+	# Keep it fully visible and fixed for full-buffer comparisons.
+	g.hud.set_process(false)
+	g.hud.sword_alpha=1.;g.hud.guard_alpha=0.;g.hud.reticle.modulate.a=0.
+	g.hud.markers.queue_redraw();g.hud.reticle.queue_redraw()
 	seed(4273)
 	var actors:Array=[]
 	for i in 74:

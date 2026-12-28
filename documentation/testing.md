@@ -157,3 +157,11 @@ reconstruction for bandit/skeleton/Idol, no unused visual rig for a dead
 companion on another floor, lazy recovery if a record is reactivated, plus
 actual submitted actor texture ownership and byte-identical paired buffers
 until the next draw releases those resources.
+
+The terminal/solar/retired-art full framebuffer comparisons freeze the
+independent HUD marker process at a visible fixed aim state, since the
+aim reticle is composited into `lit` after the lighting shader. The prior
+fixed-FPS graphical run changed exactly 36 aiming-marker pixels while raw
+pigment and material were identical. The comparisons still include every
+native pixel with no exclusion region or tolerance; repeat with the exact
+CI fixed-60-FPS flags.
