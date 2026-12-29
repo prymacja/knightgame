@@ -317,7 +317,7 @@ func _test() -> void:
 	demo.stage.boss_actor().hp=0.
 	demo.stage.snapshot()
 	demo._interact()
-	check(demo.run.finished and demo.stage.exit_unlocked(),"Only persisted Idol defeat completes the final descent")
+	check(demo.run.finished and demo.stage.exit_unlocked(),"Only persisted Chieftain defeat completes the final descent")
 	demo._enter_floor(0)
 	check(demo.stage.floor_state.broken.has(rubble.id) and demo.stage.floor_state.opened.has(cache.id) and demo.stage.enemies.size() + 1 == demo.stage.plan.enemies.size(), "revisited floor restores kills, opened caches and destruction")
 	var run_id: String = demo.run.id

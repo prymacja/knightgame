@@ -31,9 +31,9 @@ func freeze(stage)->void:
 	stage.set_process(false);stage.set_physics_process(false);stage.paused=false
 	stage.mouse_in_window=false
 func run()->void:
-	var plan:=Layout.generate(42,Layout.BOSS_TWO_FLOOR)
+	var plan:=Layout.generate(42,Layout.BOSS_TWO_FLOOR,false,false,false,false,false,true,false,false,false,false,false,false)
 	check(Layout.BOSS_FLOOR==9 and Layout.BOSS_TWO_FLOOR==10 and Layout.FLOOR_COUNT==11 and plan.custom_floor=="Boss-2","Separate authored eleventh floor")
-	check(plan==Layout.generate(-99,Layout.BOSS_TWO_FLOOR,true,false,true,true,true,true,true,true,true,true,true),"Boss-2 plan independent of seed and version flags")
+	check(plan==Layout.generate(-99,Layout.BOSS_TWO_FLOOR,true,false,true,true,true,true,true,true,true,true,true,false),"Boss-2 plan independent of seed and version flags")
 	check(plan.enemies.size()==9 and plan.enemies[0].id==BossTwo.BOSS_ID and plan.enemies[0].sprite=="idol","One Idol, eight authored worshippers")
 	check(plan.enemies.size()<=Layout.ENEMY_LIMIT and plan.walls.size()<=Layout.WALL_LIMIT and plan.fixtures.size()<8,"Existing actor, wall and fixture budgets")
 	for gate:Dictionary in plan.gates:
@@ -54,6 +54,10 @@ func run()->void:
 	var demo=flow.active
 	if not is_instance_valid(demo):quit(failures+1);return
 	demo.seed_text="42";demo._start_run();await frames()
+	# Reproduce the actual persisted legacy recipe, not a debug visual
+	# replacement of the newly authored encounter.
+	demo._state(Layout.BOSS_TWO_FLOOR).erase("boss2_chieftain_v1")
+	check(demo.checkpoint(),"Existing Idol floor record saved before Navigation")
 	demo.pause_stage();demo._open_settings(true);await frames()
 	var button:=button_for(flow.tuning.tabs.get_child(flow.tuning.teleport_tab),"Boss-2")
 	check(is_instance_valid(button),"Boss-2 Navigation button")

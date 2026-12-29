@@ -26,6 +26,9 @@ uniform float boss_brazier_power=3.;
 uniform sampler2D boss_receiver_atlas: filter_nearest, repeat_disable;
 uniform vec2 boss_receiver_origin;
 uniform vec4 boss_receiver_rect;
+// One native giant receiver uses the existing boss atlas sampler; the
+// Basilisk retains priority if both are spawned in a developer arena.
+uniform int chief_receiver_slot=-1;
 // The sole dungeon bonfire has a stronger output, without duplicating lamps.
 uniform int campfire_fixture = -1;
 uniform float campfire_power = 1.65;
@@ -302,6 +305,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, vec3 mat, vec3 mat_left, vec3 mat_right
 	int owner=-1;
 	int actor_receiver=-1;
 	bool boss_receiver=false;
+	bool chief_receiver=false;
 	bool cap=perspective && abs(mat.b-.18)<.004;
 	bool lintel=perspective && mat.b>.93 && round(mat.g*32.)>float(FIRST_LINTEL);
 	bool stone=mat.b>.93;
@@ -449,19 +453,21 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, vec3 mat, vec3 mat_left, vec3 mat_right
 		demon_eye=(small_demon_sheets & (1<<id))!=0 && abs(mat.g-45./255.)<.035 && paper.r>.25 && paper.r>paper.g*2.5 && paper.r>paper.b*2.2;
 		receiver=figures[id];
 		boss_receiver=(actor_shadow_large_mask & (1<<id))!=0;
-		float actor_scale=boss_receiver ? 3. : 1.;
+		chief_receiver=(actor_shadow_double_mask & (1<<id))!=0;
+		float actor_scale=boss_receiver ? 3. : (chief_receiver ? 2. : 1.);
 		vec2 body=((world-receiver)/actor_scale+vec2(0.,22.))/vec2(22.,31.);
 		shape=normalize(vec3(body*.8+n.xy*.35,.7));
 		height=clamp(receiver.y-world.y,0.,64.*actor_scale);
-		if (boss_receiver) {
-			ivec2 cell=ivec2(floor((world-boss_receiver_origin)/6.));
+		if (boss_receiver || (chief_receiver && chief_receiver_slot==id)) {
+			float native_pitch=boss_receiver ? 6. : 2.;
+			ivec2 cell=ivec2(floor((world-boss_receiver_origin)/native_pitch));
 			if (all(greaterThanEqual(cell,ivec2(0))) && all(lessThan(cell,ivec2(boss_receiver_rect.zw)))) {
 				vec4 relief=texelFetch(boss_receiver_atlas,ivec2(boss_receiver_rect.xy)+cell,0);
 				if (relief.a>.5) {
 					// Quarter-native-unit height in the baked model;
 					// native texel pitch is 6 for this boss only.
-					height=round(relief.r*255.)*1.5;
-					receiver=boss_receiver_origin+(vec2(cell)+.5)*6.+vec2(0.,height);
+					height=round(relief.r*255.)*(boss_receiver ? 1.5 : 1.);
+					receiver=boss_receiver_origin+(vec2(cell)+.5)*native_pitch+vec2(0.,height);
 				}
 			}
 		}
@@ -671,7 +677,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, vec3 mat, vec3 mat_left, vec3 mat_right
 	float d=(local_wall_cover || wall_face) ? length(lamp_ray) : length(delta);
 	// Expedition receivers use one physical distance on both floor and wall.
 	if (carrying && !local_wall_cover && !wall_face && !hero && !actor && !bones) d=length(vec3(delta,39.-height));
-	if (boss_receiver) d=length(lamp_ray);
+	if (boss_receiver || chief_receiver) d=length(lamp_ray);
 	float radius=lantern_radius();
 	if (local_wall_cover) radius=length(vec2(radius,39.));
 	float halo=light_falloff(d,radius);
@@ -735,7 +741,7 @@ vec3 shade(vec3 paper, vec3 dx, vec3 dy, vec3 mat, vec3 mat_left, vec3 mat_right
 		beam*=1.24/(1.+.004*max(0.,from_source));
 		flame*=1.24/(1.+.004*max(0.,from_fire));
 	} else if ((stone && !ceiling) || actor || hero || equine || bones || solid_prop) {
-		vec2 foot=(stone || solid_prop || boss_receiver) ? receiver : world+vec2(0.,height*.65);
+		vec2 foot=(stone || solid_prop || boss_receiver || chief_receiver) ? receiver : world+vec2(0.,height*.65);
 		if (bones) shape=normalize(vec3(n.xy*1.35,.72));
 		vec3 L=normalize(vec3(source-foot,39.-height));
 		vec3 F=normalize(vec3(fire-foot,39.-height));

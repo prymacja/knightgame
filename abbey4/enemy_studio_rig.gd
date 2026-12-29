@@ -5,7 +5,9 @@ extends RefCounted
 const Kind=preload("res://enemy_kind.gd")
 const Aetherial=preload("res://aetherial_art.gd")
 const DemonDispersal=preload("res://demon_dispersal.gd")
+const Chief=preload("res://dog_chieftain.gd")
 const ENEMIES:={
+	"dog_chieftain":{"label":"Dog-Headed Chieftain","sheet":"dog_chieftain_turn","speed":64.,"attack":"Smash","attack_time":1.65,"palette":{"Fur":"715b43","Eyes":"bc2a25","Wood and leather":"58412a","Iron":"706f64","Wool":"496239"}},
 	"crow":{"label":"Raven","sheet":"crow_turn","speed":176.,"attack":"","attack_time":0.,"palette":{}},
 	"hare":{"label":"Hare","sheet":"hare_turn","speed":132.,"attack":"","attack_time":0.,"palette":{}},
 	"killer_hare":{"label":"Killer White Hare","sheet":"killer_hare_turn","speed":148.,"attack":"Strike","attack_time":.67,"palette":{}},
@@ -69,7 +71,7 @@ static func variants(id:String)->Dictionary:
 	return result
 
 const PALETTE_FILE:="user://studio-enemy-palettes.cfg"
-const ORDER:=["Idle","Peck","Fly","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Walk","Run","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
+const ORDER:=["Idle","Peck","Fly","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Walk","Run","Stalk","Smash","Stab","Dash","Strike","Bite","Chant","Cut","Return","Guard","Step","Bow","Play","StalkLeft","StalkRight","Leap","Recoil","Fall","Reanimate"]
 var look:Dictionary={"entity":"penitent","palette":{}}
 var last:Array=[]
 var clips:Dictionary={}
@@ -201,6 +203,7 @@ func _prepare()->void:
 		if spans.has(clip):clips[clip]=int(spans[clip].y)
 	for clip in spans:
 		if not clips.has(clip):clips[clip]=int(spans[clip].y)
+	if id=="dog_chieftain":clips.erase("Strike") # Smash is its authored name
 	if Kind.demon(id):clips["Fall"]=DemonDispersal.FRAMES
 	var cells:Array=atlas.get_meta("cells")
 	var pivots:PackedVector2Array=atlas.get_meta("anchors")
@@ -220,12 +223,13 @@ func aetherial_state()->int:
 	return Aetherial.State.DARK if look.entity=="penitent" and look.get("aetherial",0)==Aetherial.State.DARK else Aetherial.State.NORMAL
 
 func action()->String:return str(ENEMIES[look.entity].attack)
-func action_time()->float:return float(ENEMIES[look.entity].attack_time)
-func speed()->float:return float(ENEMIES[look.entity].speed)
+func action_time()->float:return Chief.preview_duration("Smash") if look.entity=="dog_chieftain" else float(ENEMIES[look.entity].attack_time)
+func speed()->float:return float(Kind.profile("dog_chieftain").speed) if look.entity=="dog_chieftain" else float(ENEMIES[look.entity].speed)
 
 func fps(clip:String)->float:
 	var id:String=look.entity
 	var count:float=clips.get(clip,1)
+	if id=="dog_chieftain":return count/Chief.preview_duration(clip)
 	if clip==action():return count/action_time()
 	if clip=="Fly" and id=="crow":return 16.
 	if clip=="Peck" and id=="crow":return count/1.15
@@ -282,7 +286,7 @@ func _group_at(c:Color,at:Vector2i)->String:
 	if ids_image!=null:
 		var tags:=ids_image.get_pixelv(at)
 		if not tags.a>0.:return ""
-		if id=="drake" or Kind.new_creature(id):
+		if id in ["drake","dog_chieftain"] or Kind.new_creature(id):
 			var idx:=roundi(tags.r*255.)
 			var keys:Array=ENEMIES[id].palette.keys()
 			return str(keys[idx-1]) if idx>=1 and idx<=keys.size() else ""

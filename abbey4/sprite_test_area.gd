@@ -17,6 +17,7 @@ const AngelLight=preload("res://angel_light.gd")
 const Cut=preload("res://blade.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
 const Kind=preload("res://enemy_kind.gd")
+const Chief=preload("res://dog_chieftain.gd")
 const ToadTongue=preload("res://toad_tongue.gd")
 const ATTACK_CLIPS:=Cut.CLIPS+["Jab"]
 const JUMP_TIME:=.54
@@ -153,7 +154,7 @@ func _aim()->Vector2:
 func _begin_attack(alternate:=false)->void:
 	if enemy_preview or bandit_preview:
 		if enemy_preview and Kind.passive(preview_model.look.entity):return
-		var attack:String=preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
+		var attack:String="Stab" if enemy_preview and preview_model.look.entity=="dog_chieftain" and alternate else preview_model.action() if enemy_preview else "Jab" if active_weapon=="spear" else "Across"
 		if enemy_preview or not active_weapon.is_empty():request_enemy_action(attack)
 		return
 	if civilian or active_weapon.is_empty() or posed_rest=="Fall" or (skeleton_preview and posed_rest=="Reanimate"): return
@@ -271,7 +272,8 @@ func _unhandled_input(event:InputEvent)->void:
 		get_viewport().set_input_as_handled()
 	elif Bindings.pressed(event,"dodge"):
 		if enemy_preview:
-			if "Step" in preview_model.motions():request_enemy_action("Step")
+			if preview_model.look.entity=="dog_chieftain":request_enemy_action("Dash")
+			elif "Step" in preview_model.motions():request_enemy_action("Step")
 		elif not bandit_preview and not civilian and jump_left<=0.:
 			jump_duration=JUMP_TIME/float(test_settings.get("jump_speed",1.))
 			jump_left=jump_duration
@@ -566,6 +568,9 @@ func _add_action_buttons()->void:
 		var motions:Dictionary=preview_model.motions()
 		for action in ["Peck","Fly","Idle Yawn","Idle Root","Idle Groom","Idle Dig","Idle Alert","Idle Paw","Bow","Play","StalkLeft","StalkRight","Leap","Charge","Recoil","Fall","Reanimate","Step"]:
 			if motions.has(action):names.append(action)
+		if preview_model.look.entity=="dog_chieftain":
+			for action in ["Smash","Stab","Dash","Stalk"]:
+				if motions.has(action):names.append(action)
 		if motions.has("Guard"):names.append("Guard")
 		if motions.has("Fall"):names.append("Idle")
 	elif bandit_preview:names=["Fall","Idle"]
@@ -794,6 +799,7 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 			request_enemy_action(queued)
 	if holding_attack and enemy_action.is_empty() and not enemy_down:_begin_attack()
 	if not enemy_action.is_empty():
+		var previous_action_elapsed:=enemy_action_elapsed
 		enemy_action_elapsed+=dt*(1. if enemy_action.begins_with("Idle ") or enemy_action in ["Peck","Fly","Fall"] else float(test_settings.get("enemy_attack",1.)))
 		pose_clip=enemy_action
 		var phase:=clampf(enemy_action_elapsed/maxf(.001,enemy_action_duration),0.,1.)
@@ -815,6 +821,16 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 				facing=motion.normalized()
 		if enemy_preview:
 			var id:String=preview_model.look.entity
+			if id=="dog_chieftain" and pose_clip in ["Smash","Stab","Dash"]:
+				phase=Chief.preview_phase(pose_clip,enemy_action_elapsed)
+				pose_frame=mini(int(motions[pose_clip])-1,floori(phase*float(motions[pose_clip])))
+				var travel:float=Chief.preview_step(pose_clip,enemy_action_elapsed)-Chief.preview_step(pose_clip,previous_action_elapsed)
+				step=travel/maxf(dt,.00001)
+				# Completion uses the elapsed action clock, not the clamped native phase.
+				if enemy_action_elapsed>=enemy_action_duration:phase=1.
+			elif id=="dog_chieftain" and pose_clip=="Stalk" and motion.length_squared()>.01:
+				step=preview_model.speed()*.5
+				facing=motion.normalized()
 			# Native bestiary poses use the same physical wind/contact/
 			# recovery split as the real AI rather than uniform playback.
 			if id=="stag" and pose_clip=="Charge":
@@ -881,8 +897,12 @@ func advance_enemy(dt:float,motion:Vector2,guard:bool,holding_attack:bool)->void
 	player=_clamp_enemy_position(player+motion*move_speed*dt)
 	if guard_held:
 		enemy_move_clock+=dt
-		pose_clip="Guard"
-		pose_frame=mini(int(motions.Guard)/2,int(enemy_move_clock*float(motions.Guard)/.46)) if enemy_preview else 0
+		if enemy_preview and preview_model.look.entity=="dog_chieftain" and is_walking:
+			pose_clip="Stalk"
+			pose_frame=posmod(floori(enemy_move_clock*preview_model.fps("Stalk")),int(motions.Stalk))
+		else:
+			pose_clip="Guard"
+			pose_frame=mini(int(motions.Guard)/2,int(enemy_move_clock*float(motions.Guard)/.46)) if enemy_preview else 0
 	elif is_walking:
 		if pose_clip!=locomotion:enemy_move_clock=0.
 		enemy_move_clock+=dt

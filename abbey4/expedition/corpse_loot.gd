@@ -27,6 +27,13 @@ static func record(source:Dictionary, position:Vector2, axis:Vector2, seed_value
 		result.condition={"reinforced_helm":.72}
 		result.loot_v2=true
 		return result
+	# Distinct authored Chief reward, never paid to debug or ordinary
+	# actors and never copied from the original Basilisk's corpse ledger.
+	if source.get("boss_chieftain",false) and source.id=="foe_boss2_chieftain" and result.sprite=="dog_chieftain":
+		result.loot={"gold":100,"emerald":2,"ruby":2,"diamond":1,"halberd":1,"plain_shield":1}
+		result.condition={"halberd":.78,"plain_shield":.60}
+		result.loot_v2=true
+		return result
 	if result.sprite=="bandit":
 		var gear:Dictionary=source.get("bandit_data",{})
 		if gear.is_empty():gear=Bandits.roll(int(source.get("bandit_seed",hash(Vector4i(seed_value,depth,hash(source.id),0x626e64)))),depth,int(source.get("bandit_grade_cap",2)))

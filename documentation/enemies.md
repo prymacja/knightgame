@@ -231,3 +231,28 @@ collapse rig/cache immediately, retaining only the stable data needed to
 reconstruct the exact final body. A spared/escaped actor releases both rigs
 without producing a corpse. Persisted dead companions do not allocate visual
 rigs on later floors; their old floor owns the separate corpse record.
+
+### Dog-Headed Chieftain combat choreography
+
+The dedicated `dog_chieftain` profile uses a shielded advance rather than the
+ordinary bandit or animal AI. Its Stalk posture is a real directional wooden
+shield guard: striking from behind, attacking its recovery, or wearing down
+the shield bypasses that protection. Successful blocks visibly recoil, briefly
+interrupting the guard. The overhead Smash has an 830 ms tell, 44-world-unit
+forward drive and 830 ms recovery; the Stab has a 590 ms tell, 58-unit drive
+and 690 ms recovery. The third crowded commitment may instead be a backward
+76-unit Dash, provided that there is physical room to retreat. All travel is
+swept against ordinary walls, props and actors; the dash never damages anyone.
+
+Each strike commits to its visible eight-direction heading and resolves once at
+native frame 6 of 10, using a finite capsule derived from the actual weapon
+geometry (including its right-hand offset), not a round AoE. The player's
+shield additionally checks the real projected distal blade using the native
+atlas grip and tip landmarks. The shared player and companion damage/guard
+pipeline retains invulnerability frames, physical blockers, knockback and
+shield conditions. Studio and Test use the same timeline functions and bounded
+root motion rather than duplicated timing. Six small actor-specific tactic,
+shield and movement fields preserve the state across the floor checkpoint;
+ordinary actor profiles, attacks and armor remain unchanged.
+
+The Chieftain is also selectable in Sprite Studio and the Enemy Spawner, with its own native fur, eyes, wood/leather, iron and green wool material groups. The detached Test area exposes overhead Smash, Stab, Dash and moving shield Stalk with the same phase clock and root travel as production. The silhouette is drawn at the standard native pitch, not stretched from a smaller cynocephalus. A 528-cell atlas provides 66 authored frames in all eight directions.

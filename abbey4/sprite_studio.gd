@@ -13,6 +13,7 @@ const ElderlyRig = preload("res://elderly_studio_rig.gd")
 const HorseRig=preload("res://horse_studio_rig.gd")
 const LeperRig=preload("res://leper_art.gd")
 const EnemyRig=preload("res://enemy_studio_rig.gd")
+const Chief=preload("res://dog_chieftain.gd")
 const ToadTongue=preload("res://toad_tongue.gd")
 const Bandits=preload("res://bandit_enemy.gd")
 const HabitArt=preload("res://garment_art.gd")
@@ -516,7 +517,8 @@ func _set_body_type(value:String)->void:
 	if preview_stage!=null:
 		var stage_bounds:=enemy_model.extent if is_enemy_sheet() else Rect2i()
 		if body_type=="giant_toad":stage_bounds=stage_bounds.merge(ToadTongue.preview_ribbon_bounds())
-		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,maxf(442.,stage_bounds.size.y*4.+16.))
+		var preview_pitch:=2. if body_type=="dog_chieftain" else 4.
+		preview_stage.custom_minimum_size=Vector2(500 if body_type=="angel" else 440,maxf(442.,stage_bounds.size.y*preview_pitch+16.))
 		# Wide angel wings use the same native pixel pitch, with more room.
 		position.x=10. if body_type=="angel" else 42.
 		size.x=1260. if body_type=="angel" else 1196.
@@ -946,6 +948,9 @@ func _process(dt: float) -> void:
 	var count: int=CenserSwingArt.FRAMES if clip in CenserSwingArt.CLIPS else AngelArt.CLIPS[clip] if body_type=="angel" and AngelArt.CLIPS.has(clip) else CynIdle.IDLE_CLIPS[clip] if body_type=="cynocephalus" and CynIdle.IDLE_CLIPS.has(clip) else LuteArt.CLIPS[clip] if LuteArt.CLIPS.has(clip) else Devotion.CLIPS[clip] if Devotion.CLIPS.has(clip) else 14 if body_type=="skeleton" and clip=="Reanimate" else enemy_model.motions()[clip] if is_enemy_sheet() else HorseRig.MOTIONS[clip] if body_type=="horse" else LeperRig.MOTIONS[clip] if body_type=="leper" else ElderlyRig.MOTIONS[clip] if body_type=="elderly" else FemaleRig.MOTIONS[clip] if body_type=="female" else (8 if clip in Rig.THROW_CLIPS else Rig.REST_CLIPS[clip] if clip in Rig.REST_CLIPS else Rig.CLIPS[clip])
 	if clip=="Fall" and body_type in ["male","bandit","cynocephalus","angel"]:count=HumanDeathMotion.FRAMES
 	if body_type=="skeleton" and clip=="Reanimate" and playing:clock=fposmod(clock+dt*10.,count)
+	elif body_type=="dog_chieftain" and playing and clip in ["Smash","Stab","Dash"]:
+		var age:=Chief.preview_age(clip,clock/float(count))
+		clock=Chief.preview_phase(clip,fposmod(age+dt,Chief.preview_duration(clip)))*float(count)
 	elif is_enemy_sheet() and playing:clock=minf(clock+dt*enemy_model.fps(clip),count-1.) if clip=="Fall" else fposmod(clock+dt*enemy_model.fps(clip),count)
 	elif body_type=="horse" and clip=="Fall" and playing:clock=minf(clock+dt*8.,count-1.)
 	elif playing and clip=="Fall" and body_type!="skeleton":clock=preload("res://death_presentation.gd").preview_clock(clock,dt)
@@ -968,7 +973,7 @@ func _process(dt: float) -> void:
 	if not _wardrobe_type(body_type):censer_preview.clear()
 	# One native pixel pitch for all tools, body types and motions. A long
 	# polearm must never rescale the figure or clip its tip in the preview.
-	var zoom := 4
+	var zoom := 2 if body_type=="dog_chieftain" else 4 # integer preview camera, not asset resolution
 	var ghost_state:int=int(model.look.get("aetherial",0)) if body_type=="angel" else Aetherial.State.NORMAL
 	angel_light.visible=body_type=="angel" and not Aetherial.active(ghost_state)
 	if angel_light.visible:
@@ -996,7 +1001,7 @@ func _process(dt: float) -> void:
 		if body_type=="giant_toad":bounds=bounds.merge(ToadTongue.preview_ribbon_bounds())
 		# Oversized native creatures (e.g. Basilisk) need more stage, never
 		# smaller texels. Preserve the same pitch and fixed foot over all poses.
-		preview_stage.custom_minimum_size=Vector2(440,maxf(442.,bounds.size.y*zoom+16.))
+		preview_stage.custom_minimum_size=Vector2(maxf(440.,bounds.size.x*zoom+16.) if body_type=="dog_chieftain" else 440.,maxf(442.,bounds.size.y*zoom+16.))
 		var min_foot:=float(-bounds.position.y*zoom+8)
 		var max_foot:=float(preview_stage.size.y-bounds.end.y*zoom-8)
 		var safe_foot:=clampf(281.,minf(min_foot,max_foot),maxf(min_foot,max_foot))

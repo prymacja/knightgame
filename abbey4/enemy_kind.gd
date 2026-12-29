@@ -4,6 +4,7 @@ extends RefCounted
 # the shared arena locomotion, physical guard, armor and hit-stun rules
 # remain the same for every enemy.
 const PROFILES := {
+	"dog_chieftain":{"label":"Dog-Headed Chieftain","radius":24.,"hp":24.,"speed":82.,"stride":3.8,"gold":25,"gore":1.8,"damage":34.,"alignment":.72,"wind":.83,"recover":.83,"cooldown":.55,"trigger":180.,"contact":127.25,"attack_step":82.,"contact_phase":.60},
 	"idol":{"label":"Idol","radius":28.,"hp":18.,"speed":0.,"stride":0.,"gold":0,"gore":0.,"damage":0.},
 	"tranes":{"label":"Tranes","radius":10.,"hp":3.6,"speed":122.,"stride":7.4,"gold":0,"gore":.68,"damage":20.,"alignment":.62,"wind":.48,"recover":.46,"cooldown":.88,"trigger":66.,"contact":44.,"attack_step":132.,"contact_phase":.5},
 	"killer_hare":{"label":"Killer White Hare","radius":6.,"hp":9.5,"speed":148.,"stride":9.2,"gold":0,"gore":.32,"damage":32.,"alignment":.60,"wind":.32,"recover":.35,"cooldown":.50,"trigger":62.,"contact":35.,"attack_step":190.,"contact_phase":.5},
@@ -32,6 +33,7 @@ const PROFILES := {
 	"bat_swarm":{"label":"Swarm of Bats","radius":12.,"hp":2.3,"speed":94.,"stride":9.,"alignment":.0,"wind":.48,"recover":.36,"cooldown":.48,"trigger":34.,"contact":32.,"attack_step":0.,"contact_phase":.5,"damage":3.,"gold":0,"gore":.42},
 }
 
+const BOSS_IDS:=["dog_chieftain"]
 const WILDLIFE_IDS:=["hare","doe","stag","crow"]
 const PASSIVE_IDS:=["hare","doe","crow"]
 const LEGACY_IDS:=["penitent","cantor","dragon","drake","small_demon","skeleton","bandit"]
@@ -174,12 +176,13 @@ static func atlas_available(id:String)->bool:
 
 static func spawn_ids()->Array:
 	var ids:=LEGACY_IDS.duplicate()
-	for id:String in NEW_IDS+WILDLIFE_IDS:
+	for id:String in NEW_IDS+WILDLIFE_IDS+BOSS_IDS:
 		if atlas_available(id):ids.append(id)
 	return ids
 
 static func clearance(id:String)->float:
 	match id:
+		"dog_chieftain": return 32.
 		"drake": return 28.
 		"small_demon": return 15.
 		"bandit": return 18.

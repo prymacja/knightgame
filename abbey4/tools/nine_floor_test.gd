@@ -125,11 +125,11 @@ func run()->void:
 	stage_complete(demo)
 	check(not demo.run.finished and demo.run.depth==Layout.BOSS_TWO_FLOOR,"only the defeated Boss-1 unlocks Boss-2")
 	stage_complete(demo)
-	check(not demo.run.finished,"living Idol blocks final descent")
+	check(not demo.run.finished,"living Chieftain blocks final descent")
 	demo.stage.boss_actor().hp=0.
 	demo.stage.snapshot()
 	stage_complete(demo)
-	check(demo.run.finished and demo.run.max_depth==Layout.FLOOR_COUNT,"defeated Idol unlocks terminal completion")
+	check(demo.run.finished and demo.run.max_depth==Layout.FLOOR_COUNT,"defeated Chieftain unlocks terminal completion")
 	demo._enter_floor(0,"resume")
 	demo.stage.set_physics_process(false)
 	check(demo.stage.plan==original and demo.stage.floor_state.corpses[corpse.id]==corpse and demo.stage.floor_state.opened.has(original.containers[0].id),"nine-floor revisit preserves exact layout, corpse and chest")

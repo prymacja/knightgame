@@ -9,6 +9,7 @@ static func animation(id:String,boss:=false)->float:
 	if boss:return 1.80
 	match id:
 		"idol":return 1.65
+		"dog_chieftain":return 1.8
 		"bear":return 1.85
 		"dragon":return 1.75
 		"drake":return 1.65

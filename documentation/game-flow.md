@@ -6,7 +6,7 @@ On Windows, double-click [Play.cmd](../Play.cmd). The launcher finds Godot 4.8 o
 
 Run `powershell -NoProfile -ExecutionPolicy Bypass -File abbey4/Play.ps1 -Verify` from the repository root to run the full game-flow checks without opening a window. The Windows GitHub Actions workflow runs the same checks from a fresh checkout with Godot 4.8.
 
-- **Play** opens the [expedition run choices](playable-demo.md). Empty choices display New expedition; occupied choices show Resume, character identity and seed, without slot-number captions. The underlying save slot and its order remain unchanged. The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a field-camp scene, nine procedural floors across three depth tiers, and the two bespoke boss floors, Boss-1 and the Boss-2 developer stage.
+- **Play** opens the [expedition run choices](playable-demo.md). Empty choices display New expedition; occupied choices show Resume, character identity and seed, without slot-number captions. The underlying save slot and its order remain unchanged. The retired standalone arena remains accessible only as an internal developer/test fixture and is no longer offered as a separate launcher mode. It connects the character creator, world map, town and five village services, a field-camp scene, nine procedural floors across three depth tiers, and the two bespoke boss floors, Boss-1 and Boss-2.
 - **Codex** opens the existing chronicle of expedition outcomes directly from the Main Menu, without starting an expedition or writing to a save. Back and Escape return to the launcher.
 - **Settings** opens the visual and combat tuning tabs without loading either demo. Studio trail tattering previews the condition-driven trail art; live attacks use equipped condition instead. **Save** writes tuning values to the root `combat-tuning.json`.
 
@@ -49,7 +49,7 @@ Press Escape and choose **Navigation**, or open the Navigation tab under in-run 
 | Village D | Arrival at the village test location. |
 | Floors 1–9 (Upper 1–3, Middle 4–6, Deep 7–9) | At the last saved position on a visited floor or the arrival gate on a new floor. |
 | Boss-1 (Floor 10) | Authored former arena including the ossuary and Basilisk; resumes the saved location or uses its entrance gate. |
-| Boss-2 (Floor 11) | Developer-stage catacomb sanctuary, fixed Idol and eight prostrate cultists; resumes the saved location or uses its entrance gate. |
+| Boss-2 (Floor 11) | Copied Boss-1 architecture and native lighting, with the Dog-Headed Chieftain as the northern arena boss. Previously visited Idol layouts retain their own location and roster; resumes the saved location or uses its entrance gate. |
 
 The run keeps its identity, gold, supplies, inventory, and saved floor changes across teleports. On a regular expedition the map, stairs and unlocked anchors still work independently of Navigation.
 

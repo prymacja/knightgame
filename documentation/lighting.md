@@ -262,3 +262,7 @@ commands retain their referenced texture resources until that command list
 is replaced, independent of all cache ownership. This covers attached hives
 as well. The physical caster, anchor, ray, union/feather behavior, native
 resolution, timing and full lighting shader are unchanged.
+
+### Dog-Headed Chieftain native-height shading
+
+The Boss-2 Chieftain uses the standard two-world-unit native texel pitch, a separately authored physical height receiver sheet, and 66 registered half-scale voxel poses. Only its actor bit expands the voxel ray's broad-phase and transforms the ray to its twofold model scale. Its receiver samples native texels rather than the Basilisk-specific threefold pitch/height adjustment. A debug mixed-boss scene gives the single dedicated receiver sampler to Boss-1's Basilisk, while additional debug Chieftains retain their own physical caster and use the approximate actor receiver; the normal authored encounters contain one boss. No existing caster slots were moved. Touch Sense forwards the same caster mask. Native body-contact alpha excludes the distal polearm, separately from visible sprite/caster alpha.

@@ -67,10 +67,10 @@ static func _roll(seed_value: int, floor_index: int, stream: int, attempt: int =
 	rng.seed = hash(Vector4i(seed_value, floor_index, stream + VERSION * 97, attempt))
 	return rng
 
-static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false,safe_entry:=false) -> Dictionary:
+static func generate(seed_value: int, floor_index: int, progression := false, legacy_coffins := false, nine_floor := false, recovered_enemies := false, irregular := false, open_cells := true, bandits:=false, enemy_tiers:=false,exit_room:=false,cardinal_gates:=false,safe_entry:=false,boss2_chieftain:=true) -> Dictionary:
 	if floor_index<0 or floor_index>=FLOOR_COUNT: return {}
 	if floor_index==BOSS_FLOOR:return _boss_one()
-	if floor_index==BOSS_TWO_FLOOR:return _boss_two()
+	if floor_index==BOSS_TWO_FLOOR:return _boss_two_chieftain() if boss2_chieftain else _boss_two()
 	# Beyond the original four floors there is no legacy interpretation.
 	nine_floor=nine_floor or floor_index>=LEGACY_FLOOR_COUNT
 	if nine_floor: progression=true
@@ -127,6 +127,29 @@ static func _boss_one()->Dictionary:
 		plan.props.append(prop)
 	return plan
 
+# New visits use the same authored physical layout and native materials as
+# Boss-1, but new stable local IDs isolate every loot/fixture ledger. The
+# three southern sentries are retained; the ossuary is a dedicated duel.
+const CHIEFTAIN_ID:="foe_boss2_chieftain"
+const CHIEFTAIN_POSITION:=BossOne.BOSS_POSITION
+static func _boss_two_chieftain()->Dictionary:
+	var plan:=_boss_one()
+	plan.custom_floor="Boss-2"
+	plan.theme="Boss-2"
+	plan.boss2_chieftain_v1=true
+	for fixture:Dictionary in plan.fixtures:fixture.id=str(fixture.id).replace("boss1","boss2")
+	for prop:Dictionary in plan.props:
+		prop.id=str(prop.id).replace("boss1","boss2")
+		if prop.has("cache_id"):prop.cache_id=str(prop.cache_id).replace("boss1","boss2")
+		if prop.has("fixture_id"):prop.fixture_id=str(prop.fixture_id).replace("boss1","boss2")
+	for container:Dictionary in plan.containers:container.id=str(container.id).replace("boss1","boss2")
+	plan.enemies=plan.enemies.filter(func(e):return not BossOne.OSSUARY.has_point(e.position))
+	for source:Dictionary in plan.enemies:source.id=str(source.id).replace("boss1","boss2")
+	plan.enemies.append({"id":CHIEFTAIN_ID,"position":CHIEFTAIN_POSITION,"kind":"bandit","sprite":"dog_chieftain","hp_scale":1.,"boss_chieftain":true})
+	return plan
+
+# Retain the original developer Idol and cultists verbatim for historical
+# Boss-2 records created before the Chieftain recipe was introduced.
 static func _boss_two()->Dictionary:
 	var plan:Dictionary={
 		"custom_floor":"Boss-2","has_regent":false,"bounds":BossTwo.BOUNDS,

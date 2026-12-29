@@ -856,6 +856,7 @@ func _state(index: int) -> Dictionary:
 		}
 		run.floors[index]["dungeon_fauna_v1"]=index<3
 		run.floors[index]["safe_entry_v1"]=index<Layout.PROCEDURAL_FLOOR_COUNT
+		if index==Layout.BOSS_TWO_FLOOR:run.floors[index]["boss2_chieftain_v1"]=true
 	return run.floors[index]
 
 # Geometry flags are read without creating a floor record. Unvisited

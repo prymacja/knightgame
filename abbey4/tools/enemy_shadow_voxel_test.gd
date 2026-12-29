@@ -89,9 +89,10 @@ render_mode unshaded;
 #include "res://lantern_visibility.gdshaderinc"
 uniform vec2 proof_source;
 uniform float proof_span=256.;
+uniform float proof_height=90.;
 void fragment() {
 	vec2 target=(UV-.5)*proof_span;
-	float light=actor_visibility(proof_source,target,-1,vec2(90.,0.));
+	float light=actor_visibility(proof_source,target,-1,vec2(proof_height,0.));
 	COLOR=vec4(vec3(light),1.);
 }"""
 	mat.shader=sh
@@ -105,13 +106,26 @@ void fragment() {
 	for id:String in Kind.NEW_IDS:
 		var family:=Kind.family(id)
 		if family not in kinds:kinds.append(family)
+	kinds.append_array(Kind.BOSS_IDS)
+	if "--chief-only" in OS.get_cmdline_user_args():kinds=["dog_chieftain"]
 	if "--drake-only" in OS.get_cmdline_user_args():kinds=["drake"]
 	if "--bee-only" in OS.get_cmdline_user_args():kinds=["bee_swarm"]
 	for kind:String in kinds:
 		var model:Dictionary=models[kind]
 		var ids:Array=[0,model.bounds.size()-12]
 		var span:=256.
-		if Kind.new_creature(kind):
+		var actual_scale:=2. if kind=="dog_chieftain" else 1.
+		var proof_height:=90.*actual_scale
+		src=Vector2(0,-120)*actual_scale
+		mat.set_shader_parameter("proof_source",src)
+		mat.set_shader_parameter("proof_height",proof_height)
+		mat.set_shader_parameter("actor_shadow_double_mask",1 if kind=="dog_chieftain" else 0)
+		if kind=="dog_chieftain":
+			var registered:Resource=load("res://art/dog_chieftain_turn.tres")
+			var clips:Dictionary=registered.get_meta("clips")
+			ids=[0,int(clips.Smash.x)+6,int(clips.Stab.x)+6]
+			span=384.
+		elif Kind.new_creature(kind):
 			var registered:Resource=load("res://art/%s_turn.tres"%kind)
 			var strike:Vector2i=registered.get_meta("clips")["Strike"]
 			ids=[0,strike.x+floori(strike.y*float(Kind.profile(kind).contact_phase))]
@@ -143,15 +157,15 @@ void fragment() {
 				for y in SIZE:
 					for x in SIZE:
 						var target=(Vector2(x+.5,y+.5)/SIZE-Vector2(.5,.5))*span
-						var expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f)
+						var expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,proof_height)/actual_scale,Vector3(target.x,target.y,0)/actual_scale,f)
 						var shade:=img.get_pixel(x,y).r
 						var gpu:=shade<(.8 if Kind.loose_swarm(kind) else .5)
 						# Independently refine only disagreeing near-boundary
 						# dense samples to avoid missing thin grazing voxels.
-						if gpu!=expect:expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,16.)
+						if gpu!=expect:expect=cpu_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,proof_height)/actual_scale,Vector3(target.x,target.y,0)/actual_scale,f,16.)
 						if gpu!=expect:
-							var strict:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,false)
-							var closed:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,90),Vector3(target.x,target.y,0),f,true)
+							var strict:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,proof_height)/actual_scale,Vector3(target.x,target.y,0)/actual_scale,f,false)
+							var closed:=cpu_box_hit(raw,im.get_width(),pose,Vector3(src.x,src.y,proof_height)/actual_scale,Vector3(target.x,target.y,0)/actual_scale,f,true)
 							if strict!=closed:
 								tangents+=1
 								expect=gpu

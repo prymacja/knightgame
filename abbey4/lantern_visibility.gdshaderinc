@@ -19,6 +19,9 @@ uniform float brightness=1.;
 uniform int actor_shadow_count=0;
 // Authored Boss-1 sprite alone is shown at threefold physical size.
 uniform int actor_shadow_large_mask=0;
+// Native giant humanoid uses half-scale physical voxel columns; its
+// pigment remains authored at the normal native texel pitch.
+uniform int actor_shadow_double_mask=0;
 uniform vec4 actor_shadow_body[12];
 uniform vec4 actor_shadow_axis[12];
 
@@ -163,7 +166,9 @@ float actor_visibility_from(vec2 src,vec2 target,int receiver_id,int source_id,v
 		float along=dot(offset,ray)/length2;
 		float extent=actor_shadow_pose[k]>0 ? length(body.zw)+4.:max(body.z,body.w)+12.;
 		bool large=(actor_shadow_large_mask & (1<<k))!=0;
+		bool double_size=(actor_shadow_double_mask & (1<<k))!=0;
 		if (large) extent*=3.;
+		else if (double_size) extent*=2.;
 		vec2 nearest=offset-ray*clamp(along,0.,1.);
 		if(dot(nearest,nearest)>extent*extent) continue;
 		vec4 form=actor_shadow_axis[k];
@@ -176,6 +181,7 @@ float actor_visibility_from(vec2 src,vec2 target,int receiver_id,int source_id,v
 		if (pose>0) {
 			// Scale the ray into the native voxel frame, preserving exact cells.
 			if (large) { local_src/=3.; local_ray/=3.; }
+			else if (double_size) { local_src/=2.; local_ray/=2.; }
 			if(actor_mesh_hit(local_src,local_ray,body,form,pose)) {
 				// Exact same mesh ray; only the loose swarm has fractional
 				// opacity. All previously authored actors keep exact black.

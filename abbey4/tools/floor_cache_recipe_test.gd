@@ -117,11 +117,11 @@ func _floor_seed_overrides()->Dictionary:
 
 func reference_recipe(floors:Dictionary)->Array:
 	run_record.floors=floors
-	return [_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask()]
+	return [_progression_mask(),_legacy_coffin_mask(),_nine_floor_mask(),_recovered_enemy_mask(),_irregular_mask(),_open_cells_mask(),_bandit_mask(),_enemy_tier_mask(),_exit_room_mask(),_floor_seed_overrides(),_cardinal_gate_mask(),_safe_entry_mask(),not floors.has(Layout.BOSS_TWO_FLOOR) or bool(floors[Layout.BOSS_TWO_FLOOR].get("boss2_chieftain_v1",false))]
 
 func sample(rng:RandomNumberGenerator,visited:int)->Dictionary:
 	var result:Dictionary={}
-	var keys:=["progression","coffin_pool_v2","nine_floor_v1","recovered_enemy_pool_v1","irregular_v1","open_cells_v1","bandit_pool_v1","enemy_tiers_v2","exit_room_v1","cardinal_gates_v1","safe_entry_v1"]
+	var keys:=["progression","coffin_pool_v2","nine_floor_v1","recovered_enemy_pool_v1","irregular_v1","open_cells_v1","bandit_pool_v1","enemy_tiers_v2","exit_room_v1","cardinal_gates_v1","safe_entry_v1","boss2_chieftain_v1"]
 	for i in visited:
 		var state:Dictionary={}
 		for key:String in keys:

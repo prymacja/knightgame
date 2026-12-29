@@ -39,6 +39,7 @@ const ENEMY_STATE := ["aetherial", "pos", "hp", "mode", "timer", "velocity", "co
 	"tactic", "tactic_goal", "tactic_seed", "tactic_rethink", "tactic_facing"]
 const FLIGHT_STATE:=["flight_state","flight_cornered","flight_mercy_offered","flight_lit"]
 const ANIMAL_STATE := ["flee_failures","flee_last","flee_last_hp"]
+const CHIEFTAIN_STATE:=["chief_move","chief_serial","chief_shield","chief_guard_wait","chief_dash_cooldown","chief_active_hit"]
 const CANID_STATE := ["canid_warn_left","canid_warn_clip","canid_cower_left","canid_circle_time","canid_hunt_time","canid_leap_ready","canid_leap","canid_pose","canid_pose_phase"]
 
 var plan: Dictionary
@@ -106,12 +107,17 @@ func floor_seed()->int:return int(floor_state.get("layout_seed",expedition.run.s
 
 func is_boss_one()->bool:return depth==Layout.BOSS_FLOOR and plan.get("custom_floor","")=="Boss-1"
 func is_boss_two()->bool:return depth==Layout.BOSS_TWO_FLOOR and plan.get("custom_floor","")=="Boss-2"
+func is_chieftain_boss()->bool:return is_boss_two() and bool(plan.get("boss2_chieftain_v1",false))
+func is_idol_boss()->bool:return is_boss_two() and not is_chieftain_boss()
+func boss_id()->String:
+	if is_boss_one():return BossOne.BOSS_ID
+	if is_chieftain_boss():return Layout.CHIEFTAIN_ID
+	if is_idol_boss():return BossTwo.BOSS_ID
+	return ""
 func boss_actor():
-	if is_boss_one():return actor_by_id.get(BossOne.BOSS_ID)
-	if is_boss_two():return actor_by_id.get(BossTwo.BOSS_ID)
-	return null
+	return actor_by_id.get(boss_id())
 func boss_room_contains(at:Vector2)->bool:
-	return (is_boss_one() and BossOne.OSSUARY.grow(-20.).has_point(at)) or (is_boss_two() and BossTwo.SANCTUM.grow(-20.).has_point(at))
+	return ((is_boss_one() or is_chieftain_boss()) and BossOne.OSSUARY.grow(-20.).has_point(at)) or (is_idol_boss() and BossTwo.SANCTUM.grow(-20.).has_point(at))
 
 func boss_intro_active()->bool:return boss_intro_elapsed>=0.
 func boss_encounter_seen()->bool:return is_boss_two() or (is_boss_one() and bool(floor_state.get("boss_intro_seen",false)))
@@ -119,7 +125,7 @@ func exit_unlocked()->bool:
 	if not is_boss_one() and not is_boss_two():return true
 	var boss=boss_actor()
 	if boss!=null:return boss.hp<=0.
-	return float(floor_state.enemies.get(BossOne.BOSS_ID if is_boss_one() else BossTwo.BOSS_ID,{}).get("hp",1.))<=0.
+	return float(floor_state.enemies.get(boss_id(),{}).get("hp",1.))<=0.
 
 func _begin_boss_intro()->void:
 	if not is_boss_one() or boss_intro_active() or boss_encounter_seen() or paused or hp<=0 or not boss_room_contains(player) or exit_unlocked():return
@@ -227,7 +233,11 @@ func configure(host, floor_index: int, layout: Dictionary, state: Dictionary, ar
 	if is_boss_one():
 		for fixture:Dictionary in plan.fixtures:
 			if fixture.get("arena",false):floor_state.lit_fixtures[fixture.id]=true
-	if is_boss_two() and not floor_state.get("idol_room_initialized",false):
+	if is_chieftain_boss() and not floor_state.get("chieftain_room_initialized",false):
+		for fixture:Dictionary in plan.fixtures:
+			if fixture.get("arena",false):floor_state.lit_fixtures[fixture.id]=true
+		floor_state.chieftain_room_initialized=true
+	if is_idol_boss() and not floor_state.get("idol_room_initialized",false):
 		for fixture:Dictionary in plan.fixtures:
 			floor_state.lit_fixtures[fixture.id]=true
 		floor_state.idol_room_initialized=true
@@ -356,7 +366,8 @@ func _ready() -> void:
 	_bind_roof_fissures()
 	if is_boss_one() or is_boss_two():
 		boss_bar=BossOneBar.new()
-		if is_boss_two():boss_bar.title="Idol"
+		if is_chieftain_boss():boss_bar.title="Dog-Headed Chieftain"
+		elif is_idol_boss():boss_bar.title="Idol"
 		boss_bar.game=self
 		frame.add_child(boss_bar)
 	if follower_party!=null:
@@ -534,7 +545,7 @@ func _resolve_player(pos: Vector2) -> Vector2:
 	var clear:=_resolve(padded,11.) if padded!=physical else physical
 	# Staged figures are fixed in space; displace the player rather than
 	# allowing their guard or footsteps to push the stone effigy.
-	if is_boss_two():
+	if is_idol_boss():
 		for actor in enemies:
 			if actor.hp<=0. or (actor.creature!="idol" and not actor.bandit_data.get("idol_worship",false)):continue
 			var distance:float=actor.radius+11.
@@ -1171,7 +1182,7 @@ func _enemy_killed(foe:Devil,axis:Vector2)->void:
 				fall_axis=_drake_fall_axis(foe)
 				foe.recoil_facing=fall_axis.normalized()
 			_remember_corpse(_death_source(id,foe),foe.pos,fall_axis)
-			if foe.boss_one or foe.creature=="idol":expedition.checkpoint()
+			if foe.boss_one or foe.creature=="idol" or (is_chieftain_boss() and id==Layout.CHIEFTAIN_ID):expedition.checkpoint()
 			return
 	# The curated arena has no persisted map; debug actors registered in
 	# this floor are handled above. Unregistered test actors retain base behavior.
@@ -1333,6 +1344,9 @@ func _spawn() -> void:
 		if EnemyKind.natural_animal(foe.creature):
 			for key:String in ANIMAL_STATE:
 				if record.has(key):foe.set(key,record[key])
+		if foe.creature=="dog_chieftain":
+			for key:String in CHIEFTAIN_STATE:
+				if record.has(key):foe.set(key,record[key])
 		if EnemyKind.canid(foe.creature):
 			for key:String in CANID_STATE:
 				if record.has(key):foe.set(key,record[key])
@@ -1357,7 +1371,7 @@ func _spawn() -> void:
 		if foe.creature=="bandit":
 			if record.has("bandit_data"):foe.bandit_data.merge(record.bandit_data.duplicate(true),true)
 			Bandits.normalize_morale(foe)
-			if is_boss_two() and source.get("idol_worship",false):
+			if is_idol_boss() and source.get("idol_worship",false):
 				var data:Dictionary=foe.bandit_data
 				data.idol_worship=true
 				data.look.merge({"tunic":false,"garment":"habit","habit_color":"white","cloth":Color("d9d4bf"),"hood":"hood_up","hood_color":Color("d9d4bf"),"head":"","coif_layer":"","padding_layer":"","mail_layer":"","chest":"","surcoat":false,"right_arm":"","left_arm":"","beard":false},true)
@@ -1401,7 +1415,7 @@ func _spawn() -> void:
 		# one of the new brazier feet. Resolve only invalid positions.
 		if foe.boss_one and not _actor_position_clear(foe.pos,foe.radius):
 			foe.pos=_resolve(foe.pos,foe.radius)
-		if is_boss_two() and source.id==BossTwo.BOSS_ID:
+		if is_idol_boss() and source.id==BossTwo.BOSS_ID:
 			foe.pos=BossTwo.BOSS_POSITION
 			foe.mode="idle"
 			foe.velocity=Vector2.ZERO
@@ -1603,7 +1617,7 @@ func choose_mercy(foe:Devil,spare:bool)->void:
 	DungeonFlight.clear_route(foe)
 
 func _dungeon_flight_step(foe:Devil,dt:float)->bool:
-	if is_wilderness() or foe.boss_one or foe.hp<=0. or EnemyKind.wildlife(foe.creature):return false
+	if is_wilderness() or foe.boss_one or foe.creature=="dog_chieftain" or foe.hp<=0. or EnemyKind.wildlife(foe.creature):return false
 	if foe.mode in ["beg","helpless"]:
 		foe.velocity=Vector2.ZERO
 		foe.bandit_data.face=foe.pos.direction_to(player)
@@ -1735,7 +1749,18 @@ func _devil(foe: Devil, dt: float) -> void:
 	if foe.hp<=0. or foe.mode=="dead":
 		super._devil(foe,dt)
 		return
-	if is_boss_two() and (foe.creature=="idol" or foe.bandit_data.get("idol_worship",false)):
+	# The Chieftain has an independent bounded action machine. Gate the
+	# authored boss's initial approach until the knight reaches the arena,
+	# then leave committed strikes/dashes to that machine even on retreat.
+	if foe.creature=="dog_chieftain":
+		if is_chieftain_boss() and foe==boss_actor() and not floor_state.get("chieftain_awake",false):
+			if not boss_room_contains(player):
+				foe.velocity=Vector2.ZERO
+				return
+			floor_state.chieftain_awake=true
+		super._devil(foe,dt)
+		return
+	if is_idol_boss() and (foe.creature=="idol" or foe.bandit_data.get("idol_worship",false)):
 		foe.velocity=Vector2.ZERO
 		foe.landing_slide=Vector2.ZERO
 		foe.hit_stun=maxf(0.,foe.hit_stun-dt)
@@ -2374,6 +2399,8 @@ func snapshot() -> void:
 		for key:String in FLIGHT_STATE:status[key]=foe.get(key)
 		if EnemyKind.natural_animal(foe.creature):
 			for key:String in ANIMAL_STATE:status[key]=foe.get(key)
+		if foe.creature=="dog_chieftain":
+			for key:String in CHIEFTAIN_STATE:status[key]=foe.get(key)
 		if EnemyKind.canid(foe.creature):
 			for key:String in CANID_STATE:status[key]=foe.get(key)
 		if foe.creature=="giant_toad":

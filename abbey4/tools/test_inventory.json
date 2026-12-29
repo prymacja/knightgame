@@ -906,8 +906,28 @@
       "args": [], "expected": ["Menu tapestry audit: 23 checks, failures 0"]
     },
     {
+      "script": "dog_chieftain_art_test.gd", "gpu_only": false,
+      "reason": "Native directional choreography, jointed terminal art, body size, material/palette/receiver registration and identical thumbnail pixels.",
+      "args": [], "expected": ["Dog-Headed Chieftain art audit:", "0 failures"]
+    },
+    {
+      "script": "dog_chieftain_ai_test.gd", "gpu_only": false,
+      "reason": "Actual boss tactics, contact timing, native guard reach, retreat, finite hit sweep, directional hysteresis and worn shield close-range recovery.",
+      "args": [], "expected": ["Dog Chieftain AI audit:", "0 failures"]
+    },
+    {
+      "script": "dog_chieftain_render_test.gd", "gpu_only": false,
+      "reason": "Native twofold caster, height receiver, body-only contact, actual selected Studio/Test move and in-arena captures.",
+      "args": [], "expected": ["Dog-Headed Chieftain render audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
+      "script": "boss_chieftain_floor_test.gd", "gpu_only": false,
+      "reason": "Actual Boss-1 descent, copied native geometry, independent versioned Chieftain encounter, real gate and bar, persisted committed action and deterministic one-time physical reward; historical layout cache isolation.",
+      "args": [], "expected": ["Chieftain floor audit:", "0 failures"], "timeout_seconds": 300
+    },
+    {
       "script": "boss_two_test.gd", "gpu_only": false,
-      "reason": "Actual Boss-2 Navigation, fixed Idol and prostrate robe actors, real geometry and shadows, contact, locked gate and save/resume.",
+      "reason": "Actual legacy Boss-2 Navigation, fixed Idol and prostrate robe actors, real geometry and shadows, contact, locked gate and save/resume.",
       "args": [], "expected": ["Boss-2 staging:", "0 failures"], "timeout_seconds": 300
     },
     {

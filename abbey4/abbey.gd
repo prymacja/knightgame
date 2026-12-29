@@ -8,6 +8,7 @@ const IncenseRuntime=preload("res://incense_runtime.gd")
 var incense:IncenseRuntime
 const ToadTongue=preload("res://toad_tongue.gd")
 const EnemyKind = preload("res://enemy_kind.gd")
+const Chief=preload("res://dog_chieftain.gd")
 const WolfPack = preload("res://wolf_pack.gd")
 const CanidTactics = preload("res://canid_tactics.gd")
 const BatSwarm=preload("res://bat_swarm.gd")
@@ -62,6 +63,13 @@ class Devil:
 	var death_order:=-1
 	var terminal_atlas_art:Dictionary={} # shared atlas crop only, not a saved texture
 	var boss_one:=false # stable Boss-1 instance only; not a species flag
+	# Chieftain-only committed choreography (saved by the floor ledger).
+	var chief_move:="smash"
+	var chief_serial:=0
+	var chief_shield:=1.
+	var chief_guard_wait:=0.
+	var chief_dash_cooldown:=0.
+	var chief_active_hit:=false
 	var wound_seed:=0
 	var pos: Vector2
 	var velocity := Vector2.ZERO
@@ -681,7 +689,7 @@ func _configure_enemy(d:Devil,sprite:String,bandit_seed:Variant=null,bandit_dept
 	d.wound_seed=posmod(hash([sprite,bandit_seed]),16)
 	d.dragon=sprite=="dragon"
 	d.cantor=sprite=="cantor"
-	d.elite=d.dragon or d.creature=="drake"
+	d.elite=d.dragon or d.creature in ["drake","dog_chieftain"]
 	# The authored boss must be identified before this one-time species
 	# prewarm: its local physical clearance is not the ordinary Basilisk.
 	var profile:=EnemyKind.combat_profile(d) if d.boss_one and d.creature=="basilisk" else EnemyKind.profile(d.creature)
@@ -1163,6 +1171,7 @@ func _sync_style() -> void:
 # Native model-derived occupancy is registered to the exact sprite frame,
 # heading and snapped ground pivot. The small black demon uses a cylinder.
 const SHADOW_VOXELS=preload("res://art/enemy_shadow_voxels.res")
+var chief_receiver_texture:Texture2D
 func _bind_actor_shadows() -> void:
 	var bodies:=PackedVector4Array()
 	var axes:=PackedVector4Array()
@@ -1173,6 +1182,10 @@ func _bind_actor_shadows() -> void:
 	var count:=0
 	var soft_mask:=0
 	var large_mask:=0
+	var double_mask:=0
+	var chief_receiver_slot:=-1
+	var chief_receiver_origin:=Vector2.ZERO
+	var chief_receiver_rect:=Vector4.ZERO
 	var boss_receiver_origin:=Vector2.ZERO
 	var boss_receiver_rect:=Vector4.ZERO
 	var bee_fades:=PackedFloat32Array()
@@ -1237,12 +1250,29 @@ func _bind_actor_shadows() -> void:
 				var pivot:Vector2=atlas.get_meta("anchors")[index]
 				boss_receiver_origin=center-pivot*6.
 				boss_receiver_rect=Vector4(region.position.x,region.position.y,region.size.x,region.size.y)
+			elif kind=="dog_chieftain":
+				double_mask|=1<<i
+				if chief_receiver_slot<0:
+					chief_receiver_slot=i
+					var atlas:Resource=painting._creature_atlas(kind)
+					var index:int=int(info.frame)*8+int(info.heading)
+					var region:Rect2i=atlas.get_meta("cells")[index]
+					var pivot:Vector2=atlas.get_meta("anchors")[index]
+					chief_receiver_origin=center-pivot*2.
+					chief_receiver_rect=Vector4(region.position.x,region.position.y,region.size.x,region.size.y)
 		count=i+1
 	light.set_shader_parameter("actor_shadow_large_mask",large_mask)
+	light.set_shader_parameter("actor_shadow_double_mask",double_mask)
+	light.set_shader_parameter("chief_receiver_slot",chief_receiver_slot if large_mask==0 else -1)
 	if large_mask!=0:
 		light.set_shader_parameter("boss_receiver_atlas",load("res://art/basilisk_boss_receiver.png"))
 		light.set_shader_parameter("boss_receiver_origin",boss_receiver_origin)
 		light.set_shader_parameter("boss_receiver_rect",boss_receiver_rect)
+	elif chief_receiver_slot>=0:
+		if chief_receiver_texture==null:chief_receiver_texture=load("res://art/dog_chieftain_turn_receiver.png")
+		light.set_shader_parameter("boss_receiver_atlas",chief_receiver_texture)
+		light.set_shader_parameter("boss_receiver_origin",chief_receiver_origin)
+		light.set_shader_parameter("boss_receiver_rect",chief_receiver_rect)
 	light.set_shader_parameter("actor_shadow_count",count)
 	light.set_shader_parameter("actor_shadow_body",bodies)
 	light.set_shader_parameter("actor_shadow_axis",axes)
@@ -2047,6 +2077,10 @@ func _sweep(mounted_contacts:Dictionary={}) -> void:
 			var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
 			applied_damage=protection.damage
 			blocked=protection.blocked
+		if d.creature=="dog_chieftain":
+			var protection:Dictionary=Chief.incoming(self,d,applied_damage,origin)
+			applied_damage=protection.damage
+			blocked=protection.blocked
 		if _skeleton_blocks(d,origin):
 			_guard_sound(Skeletons.shield(d))
 			blocked=true
@@ -2149,6 +2183,12 @@ func apply_rocket_hit(d:Devil,origin:Vector2,axis:Vector2,point:Vector2)->void:
 			painting.impact_sparks(point-Vector2(0,22),axis,8)
 			return
 		damage=protection.damage
+	if d.creature=="dog_chieftain":
+		var protection:Dictionary=Chief.incoming(self,d,damage,origin)
+		if protection.blocked:
+			painting.impact_sparks(point-Vector2(0,22),axis,8)
+			return
+		damage=protection.damage
 	if Skeletons.modular(d):damage=Skeletons.armor_damage(d,damage)
 	damage=d.hp if d.mode=="helpless" else EnemyKind.weapon_strike_damage(d.creature,d.hp,damage)
 	d.hp-=damage
@@ -2184,6 +2224,12 @@ func apply_follower_hit(d:Devil,origin:Vector2,axis:Vector2,weapon:String,zone:i
 		return
 	if d.creature=="bandit" and d.mode!="helpless":
 		var protection:Dictionary=Bandits.incoming(self,d,applied_damage,origin)
+		if protection.blocked:
+			painting.impact_sparks(painting.follower_contact_point,axis,8)
+			return
+		applied_damage=protection.damage
+	if d.creature=="dog_chieftain":
+		var protection:Dictionary=Chief.incoming(self,d,applied_damage,origin)
 		if protection.blocked:
 			painting.impact_sparks(painting.follower_contact_point,axis,8)
 			return
@@ -2665,6 +2711,9 @@ func _devil_step(d: Devil, dt: float) -> void:
 		d.ally_target=next
 	var target:=_enemy_target_point(d)
 	if d.ally_target!=null and d.ally_target.alive():d.ally_mark=target
+	if d.creature=="dog_chieftain":
+		Chief.advance(self,d,dt,target,previous_timer)
+		return
 	var to_player := target-d.pos
 	var dist := to_player.length()
 	var shield_range := _contact_distance(-to_player.normalized(),d.radius) if d.ally_target==null else 0.
@@ -3152,6 +3201,7 @@ func _receive_enemy_target(d:Devil,guard_hit:=Vector2.INF)->void:
 	elif follower_party!=null:follower_party.receive(d,d.ally_target)
 
 func _enemy_attack_damage(d:Devil)->float:
+	if d.creature=="dog_chieftain":return Chief.damage(d)
 	return Bandits.attack_damage(d) if d.creature=="bandit" else float(Skeletons.profile(d).damage) if Skeletons.modular(d) else float(EnemyKind.profile(d.creature).get("damage",28. if d.elite else 16.))
 
 func bandit_light_item(d:Devil)->String:

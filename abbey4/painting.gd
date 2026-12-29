@@ -8,6 +8,8 @@ const ToadTongue=preload("res://toad_tongue.gd")
 const Bees=preload("res://bee_swarm.gd")
 const AmbientIdle=preload("res://ambient_idle.gd")
 const DeathPose=preload("res://death_presentation.gd")
+const Chief=preload("res://dog_chieftain.gd")
+var chief_contact_mask:BitMap
 const MortalBlood=preload("res://human_fall_motion.gd")
 
 const REGENT = preload("res://art/regent.png")
@@ -365,7 +367,7 @@ func _trace_margin_enemies(full_sword:bool,torch_jab:bool,head_contacts:Dictiona
 		var overlap:=margin_area.intersection(data[0])
 		if not overlap.has_area():continue
 		var mask:=_build_contact_margin()
-		var body:=_mask(data[1])
+		var body:=_body_contact_mask(enemy,data[1])
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
 		var first:=Vector2i((overlap.position*.5).floor())
@@ -416,6 +418,13 @@ func _trace_margin_enemies(full_sword:bool,torch_jab:bool,head_contacts:Dictiona
 			head_touched[enemy]=Vector2i(game.swing_id,best_rank)
 			contact_points[enemy]=best_point
 
+
+func _body_contact_mask(enemy,tex:Texture2D)->BitMap:
+	if enemy.creature=="dog_chieftain":
+		if chief_contact_mask==null and ResourceLoader.exists("res://art/dog_chieftain_turn_body_hit_mask.res"):
+			chief_contact_mask=load("res://art/dog_chieftain_turn_body_hit_mask.res")
+		if chief_contact_mask!=null:return chief_contact_mask
+	return _mask(tex)
 
 func _mask(tex:Texture2D) -> BitMap:
 	if BAKED_MASKS.has(tex): return BAKED_MASKS[tex]
@@ -617,7 +626,7 @@ func _trace_head_stroke(box:Rect2)->void:
 		if not overlap.has_area(): continue
 		var first:=Vector2i(((overlap.position-trace_top)*.5).floor())
 		var last:=Vector2i(((overlap.end-trace_top)*.5).ceil())
-		var body:=_mask(data[1])
+		var body:=_body_contact_mask(enemy,data[1])
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
 		var best:=2147483647
@@ -660,7 +669,7 @@ func follower_hit_zone(model,foot:Vector2,enemy)->int:
 	var box:=Rect2(top+Vector2(ink_box.position)*2.,Vector2(ink_box.size)*2.)
 	var overlap:=box.intersection(data[0])
 	if not overlap.has_area() and (not contact_margin_enabled or not box.grow(WEAPON_MARGIN_PX*2.).intersects(data[0])):return 0
-	var body:=_mask(data[1])
+	var body:=_body_contact_mask(enemy,data[1])
 	var inv:Transform2D=data[2]
 	var region:Rect2=data[3]
 	var zone:=0
@@ -744,7 +753,7 @@ func _trace_trail() -> void:
 		var data:Array=enemy_poses[enemy]
 		var overlap:=active.intersection(data[0])
 		if not overlap.has_area():continue
-		var body:=_mask(data[1])
+		var body:=_body_contact_mask(enemy,data[1])
 		var inv:Transform2D=data[2]
 		var region:Rect2=data[3]
 		var found_outer:=false
@@ -2608,6 +2617,7 @@ func _creature_sheet(id:String)->Dictionary:
 	return creature_sheets[id]
 
 func creature_pose(d)->Dictionary:
+	if d.creature=="dog_chieftain":return Chief.visual(d,game.clock)
 	if d.boss_one and game.has_method("boss_intro_pose"):
 		var reveal:Dictionary=game.boss_intro_pose(d)
 		if not reveal.is_empty():return reveal

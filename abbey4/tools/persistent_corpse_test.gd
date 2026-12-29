@@ -141,6 +141,8 @@ func run()->void:
 		var returned=actor_at(g,at);check(returned!=null and ink(g,returned)==boss_pose and g.exit_unlocked(),"Boss-1 3x final body and defeated gate persist")
 	else:check(false,"Actual Boss-1 available")
 	# The developer Idol's stone fragments persist, not a second live boss.
+	# Historical developer Idol keeps its original exact stone rubble.
+	demo._state(10).erase("boss2_chieftain_v1")
 	demo._enter_floor(10);await frames();g=demo.stage;freeze(g)
 	var idol=g.boss_actor()
 	if idol!=null:
